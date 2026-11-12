@@ -1,7 +1,7 @@
 {
-  "appName": "SquidBots Server",
-  "launcherUpdateUrl": "https://github.com/Zyth45/squidbots-updates/releases/download/launcher/",
-  "launcherUpdateKey": "AX5UARixwzb0fFDAnLbdKS0Se+NBpl00eVdzgwlghfQ=",
+  "appName": "lrrry登录器",
+  "launcherUpdateUrl": "",
+  "launcherUpdateKey": "",
   "discordUrl": "https://discord.gg/Vhg9NktJf",
   "trustedLocalHosts": [
     "127.0.0.1",
@@ -16,21 +16,22 @@
     ],
     "manifestUrl": "",
     "addonCatalogUrl": "",
-    "releaseKey": "AX5UARixwzb0fFDAnLbdKS0Se+NBpl00eVdzgwlghfQ=",
+    "releaseKey": "rCCtoyXqdE9k1SGjPyuGW2rpuCzgJg7nfYEbTrcWz9k=",
     "realmlists": [
       {
-        "name": "Mon serveur local",
+        "name": "lrrry 本地服",
         "address": "127.0.0.1"
       }
     ]
   },
   "server": {
     "description": {
-      "en": "The CoA repack by Jealous: core, maps and a ready database.",
-      "fr": "Le repack CoA de Jealous : cœur, cartes et base de données prête.",
-      "ru": "Репак CoA от Jealous: ядро, карты и готовая база данных."
+      "en": "lrrry's own CoA repack: core, maps and a ready database.",
+      "fr": "Le repack CoA de lrrry : cœur, cartes et base de données prête.",
+      "ru": "Репак CoA от lrrry: ядро, карты и готовая база данных.",
+      "zh": "lrrry 自用 CoA 服务端：核心、地图、机器人模块与数据库。"
     },
-    "releaseKey": "AX5UARixwzb0fFDAnLbdKS0Se+NBpl00eVdzgwlghfQ=",
+    "releaseKey": "rCCtoyXqdE9k1SGjPyuGW2rpuCzgJg7nfYEbTrcWz9k=",
     "requiredExecutable": "Core/worldserver.exe",
     "services": [
       {
@@ -121,14 +122,15 @@
       "timeout": 600
     },
     "bots": {
-      "name": "CoA Bots",
+      "name": "lrrry 机器人",
       "description": {
         "en": "Playerbots for Conquest of Azeroth: a bot-enabled worldserver, its database and the SquidBots settings.",
         "fr": "Les bots de Conquest of Azeroth : un worldserver avec bots, leur base de données et les réglages SquidBots.",
-        "ru": "Боты для Conquest of Azeroth: worldserver с ботами, их база данных и настройки SquidBots."
+        "ru": "Боты для Conquest of Azeroth: worldserver с ботами, их база данных и настройки SquidBots.",
+        "zh": "CoA 玩家机器人：带机器人的 worldserver、独立机器人数据库与机器人设置。"
       },
       "folder": "CoA-Bots",
-      "releaseKey": "AX5UARixwzb0fFDAnLbdKS0Se+NBpl00eVdzgwlghfQ=",
+      "releaseKey": "rCCtoyXqdE9k1SGjPyuGW2rpuCzgJg7nfYEbTrcWz9k=",
       "requiredExecutable": "Core/worldserver.exe",
       "install": {
         "script": "Installer-Bots.ps1",
@@ -143,13 +145,16 @@
       "addon": "squidbots-lite"
     },
     "repackSource": {
-      "fr": "le repack complet CoA Bots (bouton « Télécharger le serveur » de l’accueil)",
-      "en": "the full CoA Bots repack (the « Download the server » button of the home page)",
-      "ru": "полный репак CoA Bots (кнопка «Скачать сервер» на главной)"
+      "fr": "le repack complet lrrry-coa-Repack",
+      "en": "the full lrrry-coa-Repack package",
+      "ru": "полный пакет lrrry-coa-Repack",
+      "zh": "完整的 lrrry-coa-Repack 服务端包"
     },
-    "updatesUrl": "https://github.com/Zyth45/squidbots-updates/releases/latest/download/update.json",
-    "multirace": false
+    "updatesUrl": "http://127.0.0.1:5082/downloads/update.json",
+    "multirace": false,
+    "componentsUrl": "http://127.0.0.1:5082/downloads/components/",
+    "mmapsUrl": "http://127.0.0.1:5082/downloads/mmaps/"
   },
   "edition": "server",
-  "feedUrl": "https://github.com/Zyth45/squidbots-updates/releases/download/launcher/feed.json"
+  "feedUrl": "http://127.0.0.1:5082/feed.json"
 }

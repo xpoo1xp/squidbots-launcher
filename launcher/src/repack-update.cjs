@@ -120,17 +120,29 @@ async function unpack(zips, folder, packageFolder, onZip = () => {}) {
   return target;
 }
 
+// By lrrry 2026-11-11
+// 本机更新包：<repack>\Updates\CoA-Update-x\（云编译下载后放这里）或 repack 根下的同名文件夹。
+// 有它就不联网下载，登录器与手动两条路走的是同一个 coa_update.py。
+function localPackage(folder, packageFolder) {
+  for (const base of [path.join(folder, 'Updates', packageFolder), path.join(folder, packageFolder)]) {
+    try { if (fsSync.existsSync(path.join(base, 'update', 'coa_update.py'))) return base; } catch { /* 读不到就当没有 */ }
+  }
+  return null;
+}
+
 // Runs the package's tool. Every line it prints is one JSON event; the last error event carries the code.
-function runTool(folder, packageFolder, command, extra, onEvent) {
+// packageRoot: 更新包所在的绝对路径（本机包在 Updates 下时与 repack\<folder> 不同）。
+function runTool(folder, packageFolder, command, extra, onEvent, packageRoot = null) {
+  const base = packageRoot || path.join(folder, packageFolder);
   const python = path.join(folder, 'Runtime', 'python', 'python.exe');
-  const tool = path.join(folder, packageFolder, 'update', 'coa_update.py');
+  const tool = path.join(base, 'update', 'coa_update.py');
   const args = ['-B', '-X', 'utf8', tool, command, '--json', '--yes', '--repack', folder, ...extra];
   // A launcher installed inside the repack is not « a program of the repack still running » (code 13).
   // The files of a package before 2.9 bring back the manage.py and coa_common.py that Windows 26H2 stops (code 50
   // at the test start): fixed again as soon as they are laid, while the installer runs.
   const refix = () => fixManage(folder).catch(() => false);
-  return Promise.all([fixUpdateTool(path.join(folder, packageFolder)).catch(() => false), refix()]).then(() => new Promise(resolve => {
-    const child = spawn(python, args, { cwd: path.join(folder, packageFolder), windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+  return Promise.all([fixUpdateTool(base).catch(() => false), refix()]).then(() => new Promise(resolve => {
+    const child = spawn(python, args, { cwd: base, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
     // Decoded as a stream: a character cut between two chunks is not broken.
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
@@ -261,4 +273,4 @@ async function fillSql(folder, packageFolder, onEvent = () => {}, options = {}) 
   return true;
 }
 
-module.exports = { cleanManifest, compareVersions, forRelease, packageSize, installed, status, fetchPackage, unpack, runTool, fillSql, fillSqlLocal };
+module.exports = { cleanManifest, compareVersions, forRelease, packageSize, installed, status, fetchPackage, unpack, runTool, fillSql, fillSqlLocal, localPackage };

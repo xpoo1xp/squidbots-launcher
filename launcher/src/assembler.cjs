@@ -31,7 +31,9 @@ function state(folder) {
   const database = fs.existsSync(path.join(folder, 'mysql', 'data', 'mysql'));
   // A repack the player already had (Jealous's, with its Data and its database): nothing to assemble, its files are
   // kept as they are; only a folder without them is assembled from the client.
-  const existing = !saved.steps && database && fs.existsSync(path.join(folder, 'Data', 'dbc', 'Map.dbc')) && fs.existsSync(path.join(folder, 'Data', 'maps'));
+  // By lrrry 2026-11-11: 只要有 Data 的 DBC/maps 和数据库，就当「已有数据」，不再看 assemble.json 的 steps。
+  // 之前 -Clean 重新组装会留下模板/旧的 steps，导致装配页误报「此服务器不含任何游戏数据」。
+  const existing = database && fs.existsSync(path.join(folder, 'Data', 'dbc', 'Map.dbc')) && fs.existsSync(path.join(folder, 'Data', 'maps'));
   // A database build that was cut (launcher closed, PC off, MySQL stuck) leaves mysql/data and its marker: it is not
   // a database yet, the next run builds it again from the start.
   const cut = !steps.db && fs.existsSync(path.join(folder, '.state', 'assemble-db-started'));

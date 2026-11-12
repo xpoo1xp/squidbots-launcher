@@ -114,7 +114,22 @@ function subscribe() {
   api.onAddonProgress(({ done, total }) => { if (total) toast(t('addon.downloading', 'Downloading addons… {pct}%', { pct: Math.floor((100 * done) / total) })); });
   api.onRepackNotice(notice => toast(t(notice.key, notice.text), 'success'));
   api.onComponents(state => { App.state.components = state; if (App.state.tab === 'home' && !$('#dialog').open) App.render(); });
-  api.onUpdateState(state => { App.state.update.state = state; if (App.state.tab === 'home' && !$('#dialog').open) App.render(); });
+  api.onUpdateState(state => {
+    // By lrrry 2026-11-12: 新版本就绪时直接提示（云编译/一条龙发布完，登录器 2 分钟内自己发现）
+    const before = App.state.update?.state?.state;
+    App.state.update.state = state;
+    if (state?.state === 'available' && before !== 'available') {
+      toast(t('update.readyToast', '新版本 {version} 已就绪，点「更新」即可安装。', { version: state.manifest?.version || '' }), 'success');
+    }
+    if (App.state.tab === 'home' && !$('#dialog').open) App.render();
+  });
+  // 上游检测结果推过来（启动后一次、之后每 30 分钟、手动刷新也算）
+  api.onUpstreamState?.(state => {
+    const before = App.state.upstream?.behind;
+    App.state.upstream = state;
+    if (before !== state?.behind && state?.behind) toast(t('updates.upstream', '上游有新提交：可以同步编译成新版本了'), 'success');
+    if (['home', 'verify'].includes(App.state.tab) && !$('#dialog').open) App.render();
+  });
   api.onUpdateEvent(event => onUpdateEvent(event));
   api.onFeed(feed => { App.state.feed = feed; if (['home', 'server'].includes(App.state.tab) && !$('#dialog').open) App.render(); });
   api.onLauncherUpdate(status => {
@@ -142,8 +157,16 @@ App.reloadAll = async () => {
   if (App.state.config.edition !== 'server') return;
   if (typeof refreshAddon === 'function') refreshAddon(true);
   App.api.notes().then(notes => { App.state.notes = notes; if (App.state.tab === 'home' && !$('#dialog').open) App.render(); }).catch(() => {});
+  // By lrrry 2026-11-11: 上游有没有新提交（有的话主页卡片换成「更新预告」）
+  App.api.upstreamState().then(state => { App.state.upstream = state; if (App.state.tab === 'home' && !$('#dialog').open) App.render(); }).catch(() => {});
   App.api.updateRefresh().then(state => { if (state && !App.state.update.run) App.state.update.state = state; if (App.state.tab === 'home' && !$('#dialog').open) App.render(); }).catch(() => {});
   App.api.componentsRefresh().then(state => { App.state.components = state; if (App.state.tab === 'home' && !$('#dialog').open) App.render(); }).catch(() => {});
+  // By lrrry 2026-11-12: 云端编译版（GitHub Release）也查一次，红点提示要用它
+  const lookCloud = () => App.api.cloudCheck()
+    .then(state => { App.state.cloud = state; if (App.state.tab === 'home' && !$('#dialog').open) App.render(); })
+    .catch(() => {});
+  lookCloud();
+  setInterval(lookCloud, 10 * 60 * 1000);
   if (App.state.server?.path && !App.state.server.assembly?.needed && typeof runVerify === 'function') runVerify(false);
 };
 
@@ -214,6 +237,13 @@ App.actions['whats-new-ok'] = () => dialog.close();
   // Compare the game with its latest release at start (nothing is downloaded without asking).
   if (data.config.edition === 'server') { refreshAddon(true); App.api.updateRefresh().then(state => { if (state) { App.state.update.state = state; if (App.state.tab === 'home') App.render(); } }).catch(() => {}); App.api.componentsRefresh().then(state => { App.state.components = state; if (App.state.tab === 'home') App.render(); }).catch(() => {}); App.api.notes().then(notes => { App.state.notes = notes; if (App.state.tab === 'home') App.render(); }).catch(() => {}); App.api.updateState().then(state => { if (!App.state.update.state) App.state.update.state = state; if (App.state.tab === 'home') App.render(); }).catch(() => {}); loadNews(); App.api.feed().then(feed => { App.state.feed = feed; if (App.state.tab === 'home') App.render(); }).catch(() => {}); }
   else if (data.client.installed && data.config.game.hasClient) checkClient(false, true).catch(error => { App.state.client.progress = { phase: 'error', message: error.message }; App.refresh('play'); });
+  // By lrrry 2026-11-12: 云端编译版（GitHub Release）—— 启动查一次、之后每 10 分钟；
+  // 主页/设置页的红点与「云端编译版」窗口都用这个状态。
+  const lookCloud = () => App.api.cloudCheck()
+    .then(state => { App.state.cloud = state; if (App.state.tab === 'home' && !$('#dialog').open) App.render(); })
+    .catch(() => {});
+  lookCloud();
+  setInterval(lookCloud, 10 * 60 * 1000);
   if (data.config.edition !== 'server' && data.config.game.hasAddons && (data.settings.autoCheckAddons || data.client.installed)) loadAddons();
   if (data.config.server) App.api.serverInfo().then(info => { App.state.server = info; if (info.installed) checkServer(false, true).catch(() => {}); refreshUpdates(); }).catch(() => {});
   // New releases are looked for every 30 minutes (only the small signed manifests are read).

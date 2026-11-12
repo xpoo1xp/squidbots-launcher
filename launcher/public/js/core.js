@@ -66,7 +66,14 @@ const App = {
 window.App = App;
 
 // New core or bots published? Drives the red dots on "Local server" and on its sub-tabs.
-const hasUpdates = () => !!(App.state.updates.core || App.state.updates.bots);
+// By lrrry 2026-11-12: 红点提示要覆盖三种"有新东西"：
+//   上游有新提交（更新预告）、云端 Release 有新版本、本地站的整合包/机器人更新
+const hasUpdates = () => !!(
+  App.state.updates.core ||
+  App.state.updates.bots ||
+  App.state.cloud?.state === 'available' ||
+  App.state.upstream?.behind
+);
 async function refreshUpdates() {
   if (!App.state.config?.server) return;
   const before = JSON.stringify(App.state.updates);

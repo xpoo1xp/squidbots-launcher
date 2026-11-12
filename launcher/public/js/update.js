@@ -172,7 +172,7 @@ function showUpdate() {
       <ol class="notes"><li>${esc(t('update.what1', 'downloads the update and checks its signature;'))}</li><li>${esc(t('update.what2', 'makes a full backup (database and files);'))}</li><li>${esc(t('update.what3', 'stops the server cleanly, installs the new version and keeps your settings;'))}</li><li>${esc(t('update.what4', 'starts the server once to check it.'))}</li></ol>
       <div class="line-action">${icon('addons')}<span>${u.addonClient ? esc(t('update.addonTo', 'The SquidBots addon is also installed in your game: {path}', { path: u.addonClient })) : esc(t('update.addonNone', 'SquidBots addon: choose your game folder to install it too (otherwise it is left as it is).'))}</span><button class="button ghost small" data-action="update-client">${esc(u.addonClient ? t('update.addonChange', 'Change') : t('update.addonPick', 'Choose the game folder'))}</button></div>
       <p class="muted">${esc(t('update.time', 'About 5 to 20 minutes. If anything goes wrong, your server is put back as it was.'))}</p>
-      ${m?.notes ? `<details class="update-notes"><summary>${esc(t('update.notes', 'What is new'))}</summary><div class="patch-notes">${markdownLite(m.notesI18n?.[App.state.settings.language] || m.notes)}</div></details>` : ''}`;
+      ${m?.notes ? `<details class="update-notes" open><summary>${esc(t('update.notes', 'What is new'))}</summary><div class="patch-notes">${markdownLite(m.notesI18n?.[App.state.settings.language] || m.notes)}</div></details>` : ''}`;
   const big = !running && u.state === 'available' && !u.last?.error ? bigUpdate(u) : null;
   if (big) body = big.html + body;
   const foot = running ? '' : u.state === 'available' && !u.last?.error && !big?.blocked

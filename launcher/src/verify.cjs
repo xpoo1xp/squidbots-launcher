@@ -155,8 +155,22 @@ async function runChecks({ root, inspect, control, backup, repack, botsPackage, 
   }
 
   // ---- services
+  // By lrrry 2026-11-11
+  // 服务状态文件偶尔落后于真实进程（刚启动、或由 start-all 拉起）：端口在听就别报「已停止」。
   const services = control ? await control.status() : [];
+  const portOpen = port => new Promise(resolve => {
+    const socket = require('node:net').connect({ port: Number(port), host: '127.0.0.1' });
+    const finish = value => { socket.destroy(); resolve(value); };
+    socket.setTimeout(1200);
+    socket.once('connect', () => finish(true));
+    socket.once('timeout', () => finish(false));
+    socket.once('error', () => finish(false));
+  });
   for (const service of services) {
+    if (service.state !== 'running' && service.state !== 'foreign' && service.port && await portOpen(service.port)) {
+      service.state = 'running';
+      service.other = service.other || '端口已在监听';
+    }
     const state = service.state === 'running' ? 'ok' : service.state === 'foreign' ? 'bad' : 'info';
     add('services', `service.${service.state === 'foreign' ? 'foreign' : service.state === 'running' ? 'running' : 'stopped'}`, state, { name: service.name, port: service.port, other: service.other || '', variant: service.variant || '' }, service.state === 'stopped' ? 'start' : '');
   }

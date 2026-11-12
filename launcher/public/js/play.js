@@ -263,6 +263,194 @@ function launcherLine(version, status) {
   }
 }
 
+// By lrrry 2026-11-11
+// 设置页那行「上游状态」：检测中 / 有新提交 / 已最新 / 正在后台编译
+function upstreamLine() {
+  const up = App.state.upstream;
+  if (!up || !up.checked) return t('settings.upstreamUnknown', '正在检查上游（js main / CoA Bots coa）…');
+  if (up.error) return t('settings.upstreamError', '上游检测失败：{error}', { error: up.error });
+  if (up.sync?.running) return t('settings.upstreamRunning2', '正在后台编译，点「编译进度」看实时阶段与日志（约 1 小时）。');
+  if (!up.behind) {
+    // 已跟上时显示本机版本（本地 core），别拿上游的 hash 冒充
+    return t('settings.upstreamSame', '已跟上上游：核心 {core}，机器人 {bots}。', {
+      core: (up.local?.core || '').slice(0, 8),
+      bots: up.local?.botsVersion ? `${up.local.botsVersion} · ${(up.local?.bots || '').slice(0, 8)}` : (up.local?.bots || '').slice(0, 8),
+    });
+  }
+  return t('settings.upstreamBehind', '上游有新提交：核心 {core}（{date}），机器人 {bots}。点「同步上游并编译」约 1 小时出包；出包后主页会显示新版本可更新。', {
+    core: up.core?.short || '', date: up.core?.date || '', bots: up.bots?.short || '',
+  });
+}
+
+// By lrrry 2026-11-11
+// 「编译进度」窗口：阶段 + ninja 的 [N/M] + 日志尾部，每 2 秒刷新一次（关闭后编译继续）。
+let buildTimer = null;
+function buildBody(p) {
+  const STAGES = [['sync', '同步上游'], ['build', '编译核心'], ['assemble', '组装 repack'], ['publish', '出包与发布']];
+  const idx = p.stage === 'done' ? STAGES.length : STAGES.findIndex(([key]) => key === p.stage);
+  const steps = STAGES.map(([key, label], i) => {
+    const state = i < idx ? 'on' : i === idx ? (p.running ? 'busy' : 'on') : 'off';
+    return `<span class="build-step ${state}"><i></i>${esc(label)}</span>`;
+  }).join('');
+  const pct = p.total ? p.percent : (p.stage === 'done' ? 100 : 0);
+  const bar = `<div class="progress"><span style="display:block;height:100%;width:${pct}%"></span></div>` +
+    (p.total ? `<p class="muted small">${formatNumber(p.done)} / ${formatNumber(p.total)}（${p.percent}%）${p.note ? ` · ${esc(p.note)}` : ''}</p>` : `<p class="muted small">${esc(p.running ? '准备中…' : '')}</p>`);
+  const log = p.tail.length
+    ? `<pre class="build-log">${esc(p.tail.join('\n'))}</pre>`
+    : `<p class="muted small">正在启动编译进程…</p>`;
+  const head = `<h2>${icon(p.stage === 'failed' ? 'bug' : p.stage === 'done' ? 'check' : 'refresh')}${esc(p.stageLabel)}${p.running ? '…' : ''}</h2>`;
+  // By lrrry 2026-11-12: 没在编译时，这条日志是「上一次」的结果，必须写清楚，
+  // 否则打开窗口看到红色报错会以为又失败了（实际正在跑的是更新那份日志）。
+  let hint = '';
+  if (!p.running) {
+    const when = p.logTime ? new Date(p.logTime).toLocaleString(I18N.lang, { dateStyle: 'short', timeStyle: 'short' }) : '';
+    hint = `<p class="muted small">${esc(t('build.lastRun', '没有正在进行的编译，下面是最近一次（{time}）的结果。', { time: when || '—' }))}</p>`;
+  }
+  return `${head}${hint}<div class="build-steps">${steps}</div>${bar}${log}`;
+}
+
+// By lrrry 2026-11-11
+// 编译进度窗口原来每 2 秒调一次 dialog.open（重建整个弹窗），所以点关闭/叉号会被下一帧重新打开，
+// 看起来「关不掉」；编译失败后状态又一直 running，定时器永远不停。现在：
+//   只开一次窗，之后只替换 #build-live 的内容；弹窗被关掉就停定时器；出错/完成也立刻停。
+function buildFootHtml(p) {
+  return `<button class="button ghost" data-action="build-log-open">${icon('external')}${esc(t('build.openLog', '打开日志文件'))}</button>` +
+    `<button class="button primary" data-action="dialog-close">${esc(p.running ? t('build.background', '后台继续') : t('common.close', 'Close'))}</button>`;
+}
+
+function stopBuildTimer() {
+  if (buildTimer) { clearInterval(buildTimer); buildTimer = null; }
+}
+
+function showBuildProgress() {
+  stopBuildTimer();
+  const paintBody = p => {
+    const host = document.getElementById('build-live');
+    const shell = document.getElementById('dialog');
+    // 弹窗被关掉（dialog 的 open 属性没了）就停：内容还在 DOM 里，只看 host 会误判
+    if (!host || !shell || !shell.open) { stopBuildTimer(); return false; }
+    host.innerHTML = buildBody(p);
+    const log = host.querySelector('.build-log');
+    if (log) log.scrollTop = log.scrollHeight;
+    const foot = document.getElementById('build-foot');
+    if (foot) foot.innerHTML = buildFootHtml(p);
+    return true;
+  };
+  const paint = async () => {
+    let p;
+    try { p = await App.api.upstreamProgress(); }
+    catch (error) { p = { running: false, stage: 'failed', stageLabel: '读不到进度', tail: [error.message], percent: 0 }; }
+    if (!paintBody(p)) return;
+    if (!p.running || p.stage === 'done' || p.stage === 'failed') stopBuildTimer();
+  };
+  // 先开窗（容器先放着），再开始刷新：之后只替换容器内容，绝不重开弹窗
+  dialog.open(`${dialog.header(t('build.title', '编译进度'), '')}<div class="dialog-content build-view" id="build-live"><p class="muted small">${esc(t('build.waiting', '正在读取…'))}</p></div><footer class="dialog-foot" id="build-foot"></footer>`, 'wide');
+  paint();
+  buildTimer = setInterval(paint, 2000);
+}
+
+// By lrrry 2026-11-12
+// 「检查上游」：只查不改。把本机/上游的 core 与机器人版本、以及上游到底改了什么（中文清单）摆出来，
+// 用户看清楚再决定要不要点「开始编译」——不再是一点就直接开干一小时。
+function upstreamCheckBody(state) {
+  if (!state || !state.checked) return `<p class="muted">${esc(t('upstream.reading', '正在读取上游…'))}</p>`;
+  if (state.error) return `<p class="muted">${esc(t('upstream.error', '检查失败：{error}', { error: state.error }))}</p>`;
+  const cell = (label, value) => `<div><small>${esc(label)}</small><strong>${esc(value || '—')}</strong></div>`;
+  const rows = [
+    cell(t('upstream.localCore', '本机核心'), (state.local?.core || '').slice(0, 8)),
+    cell(t('upstream.upCore', '上游核心'), state.core ? `${state.core.short}（${state.core.date || ''}）` : ''),
+    cell(t('upstream.localBots', '本机机器人'), `${state.local?.botsVersion || ''} ${(state.local?.bots || '').slice(0, 8)}`.trim()),
+    cell(t('upstream.upBots', '上游机器人'), state.bots ? `${state.bots.short}（${state.bots.date || ''}）` : ''),
+  ].join('');
+  const count = (state.notes || '').split('\n').filter(line => /^-\s/.test(line)).length;
+  const verdict = state.behind
+    ? `<p class="upstream-verdict behind">${icon('download')}${esc(t('upstream.canUpdate', '上游有新提交，可以更新：共 {n} 项改动', { n: count }))}</p>`
+    : `<p class="upstream-verdict ok">${icon('check')}${esc(t('upstream.nothing', '已经是最新，不需要更新。'))}</p>`;
+  const notes = state.notes ? `<div class="patch-notes upstream-notes">${markdownLite(state.notes)}</div>` : '';
+  return `<div class="kv">${rows}</div>${verdict}${notes}`;
+}
+
+function upstreamCheckFoot(state) {
+  const canBuild = !!state?.behind;
+  return `<footer class="dialog-foot">` +
+    `<button class="button ghost" data-action="upstream-check">${icon('refresh')}${esc(t('upstream.recheck', '重新检查'))}</button>` +
+    (canBuild
+      ? `<button class="button primary" data-action="upstream-build">${icon('download')}${esc(t('upstream.startBuild', '开始编译'))}</button>`
+      : `<button class="button primary" data-action="dialog-close">${esc(t('common.close', 'Close'))}</button>`) +
+    `</footer>`;
+}
+
+async function showUpstreamCheck() {
+  toast(t('upstream.checking', '正在检查上游（js main / CoA Bots coa）…'));
+  let state;
+  try { state = await App.api.upstreamRefresh(); }
+  catch (error) { toast(error.message, 'error'); return; }
+  App.state.upstream = state;
+  dialog.open(`${dialog.header(t('upstream.title', '上游检查'), state.core?.short || '')}<div class="dialog-content">${upstreamCheckBody(state)}</div>${upstreamCheckFoot(state)}`, 'wide');
+}
+
+// By lrrry 2026-11-12
+// 云端编译版（GitHub Release）：检查 → 走 gh-proxy 下载 → 落地出包 → 本地站就能更新
+function cloudBody(state, progress) {
+  if (!state) return '<p class="muted small">正在检查云端…</p>';
+  if (state.state === 'error') {
+    return `<p class="muted small">检查失败：${esc(state.error)}</p><p class="muted small">仓库：${esc(state.repo || '')}　中转：${esc(state.proxy || '')}</p>`;
+  }
+  if (state.state === 'none') {
+    return `<p class="muted small">云端还没有编译产物。跑完一次 Actions（产物会上传到 Release）后这里就会出现。</p>`;
+  }
+  const same = state.state === 'current';
+  const rows = [
+    ['云端版本', state.release],
+    ['发布时间', state.date || '—'],
+    ['产物', `${state.asset?.name || ''}（${formatBytes(state.asset?.size || 0)}）`],
+    ['本机版本', state.here || '—'],
+    ['下载中转', state.proxy || ''],
+  ].map(([k, v]) => `<div><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join('');
+  const verdict = same
+    ? `<p class="upstream-verdict ok">${icon('check')}本机已经是这一版（exe/配置/插件都已落地），点「启动服务器」即可，SQL 会在启动时自动应用。</p>`
+    : `<p class="upstream-verdict behind">${icon('download')}云端有新版本：下载后会自动落地、出包、发布到本地站。</p>`;
+  let extra = '';
+  if (progress?.phase === 'download') {
+    const pct = progress.total ? Math.min(100, Math.round((100 * progress.done) / progress.total)) : 0;
+    extra = `<div class="progress"><span style="display:block;height:100%;width:${pct}%"></span></div>` +
+      `<p class="muted small">下载中 ${formatBytes(progress.done)} / ${formatBytes(progress.total)}（${pct}%）</p>`;
+  } else if (progress?.phase === 'pack') {
+    extra = `<p class="muted small">正在落地并出包…</p><pre class="build-log">${esc((progress.lines || []).slice(-12).join('\n'))}</pre>`;
+  }
+  return `<div class="kv">${rows}</div>${verdict}${extra}`;
+}
+
+function cloudFoot(state, progress) {
+  const busy = progress?.phase === 'download' || progress?.phase === 'pack';
+  const canApply = state?.state === 'available';
+  return `<footer class="dialog-foot">` +
+    `<button class="button ghost" data-action="cloud-check" ${busy ? 'disabled' : ''}>${icon('refresh')}重新检查</button>` +
+    (canApply && !busy
+      ? `<button class="button primary" data-action="cloud-apply">${icon('download')}下载并发布</button>`
+      : `<button class="button primary" data-action="dialog-close">${esc(t('common.close', 'Close'))}</button>`) +
+    `</footer>`;
+}
+
+let cloudProgress = null;
+async function showCloudUpdate() {
+  toast(t('cloud.checking', '正在检查云端产物（GitHub Release）…'));
+  let state;
+  try { state = await App.api.cloudCheck(); }
+  catch (error) { toast(error.message, 'error'); return; }
+  App.state.cloud = state;
+  cloudProgress = null;
+  const paint = () => {
+    const host = document.getElementById('cloud-live');
+    if (!host) return;
+    host.innerHTML = cloudBody(state, cloudProgress);
+    const foot = document.getElementById('cloud-foot');
+    if (foot) foot.innerHTML = cloudFoot(state, cloudProgress);
+  };
+  dialog.open(`${dialog.header(t('cloud.title', '云端编译版'), state.release || '')}<div class="dialog-content" id="cloud-live">${cloudBody(state, null)}</div><div id="cloud-foot">${cloudFoot(state, null)}</div>`, 'wide');
+  paint();
+}
+
 function showSettings() {
   const { settings, version, launcherUpdate, config } = App.state;
   const lang = code => `<option value="${code}" ${settings.language === code ? 'selected' : ''}>${{ fr: 'Français', en: 'English', ru: 'Русский', zh: '简体中文' }[code]}</option>`;
@@ -293,6 +481,10 @@ function showSettings() {
     <p class="muted small" id="launcher-line">${esc(config.appName)} · ${esc(launcherLine(version, launcherUpdate))}</p>
     ${config.edition === 'server' ? `<div class="button-row"><button class="button ghost small" data-action="launcher-check">${icon('refresh')}${esc(t('settings.checkLauncher', 'Check for a launcher update'))}</button>${config.hasUpdates ? `<button class="button ghost small" data-action="update-check">${icon('refresh')}${esc(t('settings.checkRepack', 'Check for a repack and bots update'))}</button>` : ''}</div>` : ''}
     ${config.edition === 'server' && config.hasBeta ? `${check('set-beta', 'betaUpdates', t('settings.beta', 'Receive beta versions (testers)'))}<p class="muted small">${esc(t('settings.betaHint', 'Betas come before the stable version and may have bugs. Backup and undo work as usual. Unticking never installs an older version: you stay on the beta until the next stable one.'))}</p>` : ''}
+    ${config.edition === 'server' ? `<h3>${icon('refresh')}${esc(t('settings.upstreamTitle', '跟随上游（js main）'))}</h3>
+    <p class="muted small" id="upstream-line">${esc(upstreamLine())}</p>
+    <div class="button-row"><button class="button small" data-action="cloud-check">${icon('globe')}${esc(t('settings.cloud', '云端编译版'))}</button><button class="button ghost small" data-action="upstream-check">${icon('search')}${esc(t('settings.checkUpstream', '检查上游'))}</button><button class="button ghost small" data-action="upstream-sync">${icon('download')}${esc(t('settings.syncUpstream', '同步上游并编译'))}</button><button class="button ghost small" data-action="build-progress">${icon('refresh')}${esc(t('settings.buildProgress', '编译进度'))}</button><button class="button ghost small" data-action="cleanup-run">${icon('database')}${esc(t('settings.cleanup', '清理旧备份与临时文件'))}</button></div>
+    <p class="muted small">${esc(t('settings.cleanupHint', '清理只动这些：超出保留数的更新备份、已应用的更新包、SQL 归档目录、轮转日志、登录器下载缓存。mysql\\data 与 Data\\ 不会碰。'))}</p>` : ''}
     ${config.edition === 'server' ? `<p class="small"><button class="link-button" data-action="source-link" data-id="launcher">${icon('external')}${esc(t('modules.launcherSource', 'Open source launcher: source code on GitHub'))}</button></p>` : ''}
   </div>`, 'wide');
 }
@@ -376,6 +568,68 @@ Object.assign(App.actions, {
     $('#wtf-list').innerHTML = list.length ? `<div class="history-list">${list.map(item => `<div class="history-row"><div><strong>${esc(when(item.id))}</strong><small>${esc(item.automatic ? t('settings.wtfAuto', 'automatic, before an update') : t('settings.wtfManual', 'made by you'))} · ${esc(formatBytes(item.size))}</small></div><button class="button ghost small" data-action="wtf-restore-one" data-id="${esc(item.id)}">${esc(t('common.restore', 'Restore'))}</button></div>`).join('')}</div>` : `<p class="muted small">${esc(t('settings.wtfNone', 'No copy yet.'))}</p>`;
   }, button),
   'wtf-restore-one': button => guard(async () => { await App.api.restoreGameSettings(button.dataset.id); $('#wtf-list').innerHTML = ''; toast(t('settings.wtfRestored', 'Settings put back. The ones you had are kept in a new copy.'), 'success'); }, button),
+  // By lrrry 2026-11-11: 同步上游（拉取→编译→组装→发布）与清理
+  'upstream-sync': button => guard(async () => {
+    const state = await App.api.upstreamState();
+    if (!state?.behind) { toast(t('settings.upstreamNothing', '上游没有新提交，不用重新编译。')); return; }
+    await App.api.upstreamSync();
+    App.state.upstream = await App.api.upstreamState();
+    toast(t('settings.upstreamStarted', '已开始后台编译（约 1 小时）。编译期间别关登录器。'), 'success');
+    showBuildProgress();     // 直接打开进度窗口
+  }, button),
+  // By lrrry 2026-11-12: 云端编译版（GitHub Release，走 gh-proxy 下载）
+  // By lrrry 2026-11-13: 主页核心卡的刷新按钮走这里 —— 一个入口同时做检测与更新
+  'cloud-open': () => showCloudUpdate(),
+  'cloud-check': () => showCloudUpdate(),
+  'cloud-apply': button => guard(async () => {
+    cloudProgress = { phase: 'download', done: 0, total: 0, lines: [] };
+    const repaint = () => {
+      const host = document.getElementById('cloud-live');
+      if (!host) return;
+      host.innerHTML = cloudBody(App.state.cloud, cloudProgress);
+      const foot = document.getElementById('cloud-foot');
+      if (foot) foot.innerHTML = cloudFoot(App.state.cloud, cloudProgress);
+    };
+    const off = App.api.onCloudEvent(event => {
+      if (event.event === 'phase') cloudProgress.phase = event.phase;
+      else if (event.event === 'bytes') { cloudProgress.done = event.done; cloudProgress.total = event.total; }
+      else if (event.event === 'line') cloudProgress.lines.push(event.text);
+      else if (event.event === 'done') cloudProgress.phase = 'done';
+      repaint();
+    });
+    try {
+      const result = await App.api.cloudApply();
+      toast(t('cloud.done', '已落地 {release}（exe/配置/插件已换新），启动服务器即可，SQL 会在启动时自动应用。', { release: result.release }), 'success');
+      App.state.cloud = await App.api.cloudCheck().catch(() => App.state.cloud);
+      App.state.update.state = await App.api.updateRefresh().catch(() => App.state.update.state);
+      repaint();
+      // By lrrry 2026-11-13: 落地完必须重绘主页，否则「红点」还挂在旧渲染上，
+      // 看着像「下载完了却没安装按钮」（其实本机已经是新版了）。
+      if (App.state.tab === 'home') App.render();
+    } catch (error) {
+      toast(error.message, 'error');
+    } finally {
+      off?.();
+      cloudProgress = null;
+      if (App.state.tab === 'home') App.render();
+    }
+  }, button),
+  // By lrrry 2026-11-12: 只检查（不动手）；用户看完清单再点「开始编译」
+  'upstream-check': () => showUpstreamCheck(),
+  'upstream-build': button => guard(async () => {
+    await App.api.upstreamSync();
+    App.state.upstream = await App.api.upstreamState();
+    toast(t('upstream.started', '已开始编译，进度窗口里能看实时阶段。'), 'success');
+    showBuildProgress();
+  }, button),
+  'build-progress': () => showBuildProgress(),
+  'build-log-open': () => guard(() => App.api.upstreamOpenLog()),
+  'cleanup-run': button => guard(async () => {
+    toast(t('settings.cleanupRunning', '正在清理…'));
+    const result = await App.api.cleanupRun();
+    toast(t('settings.cleanupDone', '清理完成：{summary}', { summary: result.summary }), 'success');
+    showSettings();
+  }, button),
   'clear-cache': button => guard(async () => { const result = await App.api.clearGameCache(); toast(t('settings.cacheCleared', 'Cache emptied ({size} freed).', { size: formatBytes(result.freed) }), 'success'); }, button),
   'support-report': button => guard(async () => {
     const result = await App.api.supportReport();

@@ -190,6 +190,17 @@ const GROUPS = [['core', 'layers', 'Core'], ['bots', 'bot', 'Bots'], ['services'
 function verifyView() {
   const v = App.state.verify;
   const running = App.state.verifying;
+  // By lrrry 2026-11-11: 服务是刚启动的时候，页面上的旧结果会说「已停止」。
+  // 进入检查页且数据超过 60 秒，自动重跑一次。
+  const stale = !v || Date.now() - new Date(v.at).getTime() > 60000;
+  if (stale && !running && !App.state.verifyLoading) {
+    App.state.verifyLoading = true;
+    setTimeout(async () => {
+      try { App.state.verify = await App.api.verify(false); } catch { /* 读不到就保持原样 */ }
+      App.state.verifyLoading = false;
+      if (['verify', 'home'].includes(App.state.tab)) App.render();
+    }, 0);
+  }
   const head = `<div class="verify-head"><div class="verify-score ${v ? (v.summary.bad ? 'bad' : v.summary.warn ? 'warn' : 'ok') : ''}">${v ? (v.summary.bad ? icon('warning') : v.summary.warn ? icon('info') : icon('check')) : icon('shield')}<div><strong>${esc(!v ? t('verify.never', 'Not checked yet') : v.summary.bad ? t('verify.bad', '{n} problem(s) to fix', { n: v.summary.bad }) : v.summary.warn ? t('verify.warn', '{n} point(s) to look at', { n: v.summary.warn }) : t('verify.ok', 'All good'))}</strong><small>${esc(v ? t('verify.when', 'Checked at {time}{deep}', { time: new Date(v.at).toLocaleTimeString(I18N.lang), deep: v.deep ? t('verify.withFiles', ', files included') : '' }) : t('verify.hint', 'A quick check reads the versions, the services and the logs.'))}</small></div></div>
     <div class="button-row"><button class="button ghost" data-action="verify-copy" title="${esc(t('verify.copyHint', 'For the support Discord: the versions of the core and the bots'))}">${icon('book')}${esc(t('verify.copy', 'Copy the versions'))}</button><button class="button ghost" data-action="verify-run" ${running ? 'disabled' : ''}>${icon('refresh')}${esc(t('verify.quick', 'Check again'))}</button><button class="button primary" data-action="verify-deep" ${running ? 'disabled' : ''}>${icon('shield')}${esc(t('verify.deep', 'Check every file'))}</button></div></div>`;
   if (!v) return `<div class="page verify">${head}${running ? `<div class="task-line">${icon('refresh')}<span>${esc(t('verify.running', 'Checking…'))}</span></div>` : ''}</div>`;
@@ -358,7 +369,7 @@ function homeView() {
   return `<div class="page classic">${asm?.applies ? clientBanner(asm) + mmapsBanner(asm.mmaps) : ''}${info.mmapsRestart ? `<div class="update-banner"><i class="dot"></i><span>${esc(t('assemble.mmapsRestart', 'The navigation maps of the bots are ready. Restart the server so it uses all of them.'))}</span><button class="button primary small" data-action="server-restart">${icon('refresh')}${esc(t('assemble.restart', 'Restart the server'))}</button></div>` : ''}
     <section class="hero classic-hero server-hero">${homeLinks()}
       <div class="classic-main">
-        <h1>SquidBots JS-CoA</h1>
+        <h1>LRRRY JS-COA</h1>
         <p class="status-line ${foreign ? 'bad' : ''}">${esc(status)}</p>
         <div class="mini-services">${lights}</div>
         <div class="play-row"><div class="split-button ${button[3]}">
@@ -372,7 +383,12 @@ function homeView() {
         <span class="chip classic-folder" title="${esc(info.path)}">${icon('folder')}<span>${esc(info.path)}</span></span>
       </div>
       <aside class="classic-side">${updateCard()}${componentCards()}
-        <button class="side-card" ${s.update?.state?.state === 'available' ? 'data-action="update-open"' : 'data-tab="verify"'}>${icon('layers')}<span><strong>${esc(t('home.core', 'Core'))}</strong><small>${esc(shortRelease(info.details?.release || info.version) || '—')}</small></span>${s.config.hasUpdates ? `<span class="card-tool" role="button" data-action="update-check" title="${esc(t('settings.checkRepack', 'Check for a repack and bots update'))}">${icon('refresh')}</span>` : ''}${s.updates.core || s.update?.state?.state === 'available' ? '<i class="dot"></i>' : icon('next')}</button>
+        ${(() => {
+          // By lrrry 2026-11-13：核心卡右侧那个刷新按钮就是「检测 + 更新」入口（用户指定）。
+          // 它一直显示；有云端新版本 / 本地站有包时，红点亮在按钮上，不再亮在整张卡片右上。
+          const pending = !!(s.cloud?.state === 'available' || s.updates?.core || s.update?.state?.state === 'available');
+          return `<button class="side-card" ${s.update?.state?.state === 'available' ? 'data-action="update-open"' : 'data-tab="verify"'}>${icon('layers')}<span><strong>${esc(t('home.core', 'Core'))}</strong><small>${esc(shortRelease(info.details?.release || info.version) || '—')}</small></span><span class="card-tool has-dot-host${pending ? ' pending' : ''}" role="button" data-action="cloud-open" title="${esc(t('cloud.entry', '检测并更新（云端编译版）'))}">${icon('refresh')}${pending ? '<i class="dot"></i>' : ''}</span></button>`;
+        })()}
         <button class="side-card" data-tab="verify">${icon('bot')}<span><strong>CoA Bots</strong><small>${esc(info.bots?.installed ? `${info.bots.version}${info.bots.builtFor ? ` · ${shortRelease(info.bots.builtFor)}` : ''}` : t('bots.notInstalled', 'Not installed'))}</small></span><span class="card-tool" role="button" data-action="srv-tab" data-id="settings" title="${esc(t('srv.tab.settings', 'Server settings'))}">${icon('settings')}</span>${s.updates.bots ? '<i class="dot"></i>' : icon('next')}</button>
         <button class="side-card verify-card ${verifyState}" data-tab="verify">${icon('shield')}<span><strong>${esc(t('tab.verify', 'Verification'))}</strong><small>${esc(verifyText)}</small></span>${icon('next')}</button>
         ${addonCard()}
@@ -407,11 +423,61 @@ function homeLinks() {
   return `<span class="news-links"><button class="link-button" data-action="source-link" data-id="botsHelp">${icon('book')}${esc(t('home.botsHelp', 'Bots help'))}</button>${App.state.feed?.discord?.invite ? `<button class="link-button" data-action="feed-open" data-kind="discord">${icon('discord')}${esc(t('home.discordJoin', 'Join the Discord'))}</button>` : ''}</span>`;
 }
 
+// By lrrry 2026-11-11
+// 上游有新提交、本机还没编译时，把「更新预告」放在说明列表最前面（和更新说明同一套渲染）。
+function notesView() {
+  const list = App.state.notes || [];
+  const up = App.state.upstream;
+  if (!up?.behind || !up.notes) return list;
+  const count = (up.notes.match(/^-\s+/gm) || []).length;
+  const first = ((up.notes.match(/^-\s+(.+)$/m) || [])[1] || '').replace(/\*\*|`/g, '');
+  return [{
+    upstream: true,
+    title: `更新预告 · 上游 ${up.core?.short || ''}`,
+    date: new Date().toISOString().slice(0, 10),
+    text: up.notes,
+    summary: `${count} 项待编译${first ? ` · ${first}` : ''}`,
+    url: '',
+  }, ...list];
+}
+
+// By lrrry 2026-11-11: 打开说明详情（卡片点击与「翻译后重开」共用）
+// By lrrry 2026-11-12
+// 条目常见形态是「修复 Send interface Lua only over the hot-patch channel (#12077)」——
+// 标签「修复」是中文、正文还是英文。判断必须看正文（去掉标签），否则会误判成「已翻译」，
+// 「翻译成中文」按钮就不出来了。
+const NOTE_KINDS = /^(修复|新增|性能|重构|回退|杂项|文档|其它)\s*/;
+function noteLine(line) {
+  if (!/^-\s/.test(line)) return null;
+  const body = line.replace(/^-\s+/, '').replace(/\*\*/g, '').replace(/`/g, '').trim();
+  const kind = (NOTE_KINDS.exec(body) || [])[1] || '';
+  const desc = (kind ? body.slice(kind.length) : body).trim();
+  return { kind, desc };
+}
+function noteNeedsTranslate(text) {
+  return String(text).split(/\r?\n/).some(line => {
+    const parts = noteLine(line);
+    return !!(parts && parts.desc && !/[\u4e00-\u9fa5]/.test(parts.desc));
+  });
+}
+
+function openNoteDialog(index) {
+  const item = notesView()[index];
+  if (!item) return;
+  App.state.noteIndex = index;
+  const needsTranslate = noteNeedsTranslate(item.text);
+  const foot = (needsTranslate || item.url)
+    ? `<footer class="dialog-foot">${needsTranslate ? `<button class="button ghost" data-action="note-translate">${icon('globe')}${esc(t('notes.translate', '翻译成中文'))}</button>` : ''}${item.url ? `<button class="button primary" data-action="note-link" data-index="${index}">${icon('external')}${esc(t('home.readMore', 'Read more'))}</button>` : ''}</footer>`
+    : '';
+  dialog.open(`${dialog.header(item.title, item.date)}<div class="dialog-content patch-notes">${markdownLite(item.text)}</div>${foot}`, 'wide');
+}
+
 function feedNewsRow(links = true) {
-  const notes = App.state.notes || [];
+  const notes = notesView();
+  const pending = !!notes[0]?.upstream;
   const news = notes.length ? notes : App.state.feed?.news || [];
   if (!news.length) return '';
-  const title = esc(notes.length ? t('home.lastPatch', 'Last patch note') : t('home.announcements', 'News'));
+  const title = esc(pending ? t('home.pendingPatch', 'Upcoming patch') : notes.length ? t('home.lastPatch', 'Last patch note') : t('home.announcements', 'News'));
   const discord = links ? homeLinks() : '';
   return `<section class="news-row">${discord}<div class="news-live"><div class="news-grid one">${news.slice(0, 1).map((item, index) => `<article class="news-card ${notes.length ? 'bots' : 'news'}" data-action="${notes.length ? 'note-open' : 'feed-news'}" data-index="${index}" tabindex="0" role="button"><div class="news-art"><h2>${title}</h2>${icon(notes.length ? 'bot' : 'book')}</div><div class="news-text"><small>${esc(item.date)}</small><strong>${esc(item.title)}</strong><p>${esc(item.summary || item.text)}</p></div></article>`).join('')}</div>${liveView()}</div></section>`;
 }
@@ -701,12 +767,14 @@ function markdownLite(text) {
     if (list && !bullet && !/^\s{2,}\S/.test(line)) { out.push('</ul>'); list = false; }
     if (/^#{1,2} /.test(line)) out.push(`<h3>${inline(line.replace(/^#+ /, ''))}</h3>`);
     else if (/^#{3,} /.test(line)) out.push(`<h4>${inline(line.replace(/^#+ /, ''))}</h4>`);
+    else if (/^-{3,}$/.test(line.trim())) out.push('<hr>');
+    else if (/^>\s?/.test(line)) out.push(`<p class="quote">${inline(line.replace(/^>\s?/, ''))}</p>`);
     else if (bullet) { if (!list) { out.push('<ul>'); list = true; } out.push(`<li>${inline(bullet[1])}</li>`); }
     else if (list && /^\s{2,}\S/.test(line)) out[out.length - 1] = out[out.length - 1].replace(/<\/li>$/, ` ${inline(line.trim())}</li>`);
     // Lines of the same paragraph (wrapped in the file) are joined back.
     else if (line.trim() && paragraph) out[out.length - 1] = out[out.length - 1].replace(/<\/p>$/, ` ${inline(line.trim())}</p>`);
     else if (line.trim()) out.push(`<p>${inline(line)}</p>`);
-    paragraph = !!line.trim() && !bullet && !/^#/.test(line) && !list;
+    paragraph = !!line.trim() && !bullet && !/^[#>]/.test(line) && !/^-{3,}$/.test(line.trim()) && !list;
   }
   if (list) out.push('</ul>');
   return out.join('');
@@ -884,11 +952,36 @@ Object.assign(App.actions, {
     if (!item) return;
     dialog.open(`${dialog.header(item.title, item.date)}<div class="dialog-content patch-notes">${markdownLite(item.text)}</div>${item.url ? `<footer class="dialog-foot"><button class="button primary" data-action="feed-news-link" data-index="${esc(target.dataset.index)}">${icon('external')}${esc(t('home.readMore', 'Read more'))}</button></footer>` : ''}`, 'wide');
   },
-  'note-open': target => {
-    const item = App.state.notes?.[Number(target.dataset.index)];
+  'note-open': target => openNoteDialog(Number(target.dataset.index)),
+  // By lrrry 2026-11-11: 说明里还有英文条目时，一键用免费在线翻译（MyMemory）转中文
+  'note-translate': button => guard(async () => {
+    const index = Number(App.state.noteIndex || 0);
+    const item = notesView()[index];
     if (!item) return;
-    dialog.open(`${dialog.header(item.title, item.date)}<div class="dialog-content patch-notes">${markdownLite(item.text)}</div>${item.url ? `<footer class="dialog-foot"><button class="button primary" data-action="note-link" data-index="${esc(target.dataset.index)}">${icon('external')}${esc(t('home.readMore', 'Read more'))}</button></footer>` : ''}`, 'wide');
-  },
+    const lines = String(item.text).split(/\r?\n/);
+    const spots = [];
+    lines.forEach((line, i) => {
+      const parts = noteLine(line);
+      if (parts && parts.desc && !/[\u4e00-\u9fa5]/.test(parts.desc)) spots.push({ i, kind: parts.kind, text: parts.desc });
+    });
+    if (!spots.length) { toast(t('notes.nothing', '没有需要翻译的条目。')); return; }
+    toast(t('notes.translating', '正在翻译 {n} 条，请稍等…', { n: spots.length }));
+    const zh = await App.api.translateTexts(spots.map(spot => spot.text));
+    let done = 0;
+    spots.forEach((spot, k) => {
+      if (!zh[k]) return;
+      // 保留下「修复/新增」这个中文标签，只替换正文
+      lines[spot.i] = spot.kind ? `- **${spot.kind}** ${zh[k]}` : `- ${zh[k]}`;
+      done += 1;
+    });
+    if (!done) { toast(t('notes.failed', '翻译服务没有返回结果，检查网络或代理。'), 'error'); return; }
+    item.text = lines.join('\n');
+    if (item.upstream) App.state.upstream.notes = item.text;
+    else if (App.state.notes?.[index]) App.state.notes[index].text = item.text;
+    toast(t('notes.translated', '翻译完成：{n} 条。', { n: done }), 'success');
+    openNoteDialog(index);
+    if (App.state.tab === 'home') App.render();
+  }, button),
   'note-link': target => guard(() => App.api.openNote(target.dataset.index)),
   'feed-news-link': target => guard(() => App.api.openFeedLink(`news:${target.dataset.index}`)),
   'news-open': target => showNews(target.dataset.area),

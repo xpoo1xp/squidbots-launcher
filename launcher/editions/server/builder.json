@@ -1,11 +1,11 @@
 {
-  "appId": "org.squidbots.server",
-  "productName": "SquidBots Server",
-  "artifactName": "SquidBots-Server-Setup-${version}.${ext}",
+  "appId": "org.lrrry.server",
+  "productName": "lrrry登录器",
+  "artifactName": "lrrry-Setup-${version}.${ext}",
   "publish": [
     {
       "provider": "generic",
-      "url": "https://github.com/Zyth45/squidbots-updates/releases/download/launcher/"
+      "url": "http://127.0.0.1:5082/launcher/"
     }
   ]
 }

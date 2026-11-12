@@ -145,8 +145,20 @@ function botsTarget(root) {
 }
 
 function botsInGame(root) {
-  const status = readJson(path.join(root, 'Core', 'Logs', 'bot-status.json'));
-  if (!status || !Array.isArray(status.bots)) return null;
+  // By lrrry 2026-11-11
+  // 状态文件写在 worldserver 的工作目录下：CoA-Bots 启动时是 CoA-Bots\Core，manage.py 启动时是 repack 根。
+  // 两处都读，取时间戳较新的那份。
+  const candidates = [
+    path.join(root, 'Core', 'Logs', 'bot-status.json'),
+    path.join(root, 'CoA-Bots', 'Core', 'Logs', 'bot-status.json'),
+  ];
+  let status = null;
+  for (const file of candidates) {
+    const data = readJson(file);
+    if (!data || !Array.isArray(data.bots)) continue;
+    if (!status || Number(data.at || 0) > Number(status.at || 0)) status = data;
+  }
+  if (!status) return null;
   // The world writes it every 5 s: older than a minute, it is the one of a world that stopped (not shown).
   const fresh = !status.at || Date.now() / 1000 - Number(status.at) < 60;
   return fresh ? { count: status.bots.length, inCombat: status.bots.filter(bot => bot.combat).length, target: botsTarget(root) } : null;

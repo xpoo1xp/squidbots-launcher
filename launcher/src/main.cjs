@@ -28,6 +28,9 @@ const network = require('./network.cjs');
 const repackImport = require('./repack-import.cjs');
 const { cleanFeed } = require('./feed.cjs');
 const repackUpdate = require('./repack-update.cjs');
+const { Upstream } = require('./upstream.cjs');
+const { translate: translateTexts } = require('./translate.cjs');
+const cloud = require('./cloud.cjs');
 const addonSync = require('./addon-sync.cjs');
 const manastormClient = require('./manastorm-client.cjs');
 const components = require('./components.cjs');
@@ -43,6 +46,8 @@ const { mysqlLender } = require('./mysql-lender.cjs');
 const { fixManage } = require('./manage-fix.cjs');
 // The repack's own updates (squidbots-updates releases): the signed list, the run in progress, its last result.
 const update = { manifest: null, error: null, busy: false, phase: null, last: null };
+// By lrrry 2026-11-11: 上游基线（js main / CoA Bots coa）的检测状态，见 upstream.cjs
+let upstream = null;
 let feed = null;
 // Who is online on the community server: Discord's public widget (only when the server owner enabled it).
 async function discordWidget(id) {
@@ -83,8 +88,8 @@ const smokeArg = process.argv.find(arg => arg.startsWith('--smoke='));
 const smokeDir = smokeArg ? path.resolve(smokeArg.slice('--smoke='.length)) : '';
 
 if (process.env.COA_LAUNCHER_PROFILE) app.setPath('userData', path.resolve(process.env.COA_LAUNCHER_PROFILE));
-app.setName('CoA Launcher Lite');
-if (process.platform === 'win32') app.setAppUserModelId('org.coa.launcher-lite');
+app.setName('lrrry登录器');
+if (process.platform === 'win32') app.setAppUserModelId('org.lrrry.server');
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 let config;
@@ -900,8 +905,28 @@ function registerIpc() {
   });
   handle('assemble:mmapsRebuild', async () => { await assembler.rebuildMmaps(serverPath()); return assembler.state(serverPath()); });
   handle('feed:get', () => feed || refreshFeed());
+  // By lrrry 2026-11-11
+  // 上游基线：js 官方 main 与 CoA Bots 的 coa 分支。有新提交但没编译时给「更新预告」；
+  // 一键同步跑 tools/lrrry-all.ps1（拉取→编译→组装→发布），清理跑 tools/lrrry-cleanup.ps1。
+  upstream = new Upstream({ serverPath, userData: app.getPath('userData'), send });
+  handle('upstream:state', () => upstream.state);
+  handle('upstream:refresh', () => upstream.check());
+  handle('upstream:sync', () => upstream.sync());
+  handle('upstream:progress', () => upstream.progress());
+  // By lrrry 2026-11-12: 云编译产物（GitHub Release）检测与一键落地
+  handle('cloud:check', () => cloudCheck());
+  handle('cloud:apply', () => cloudApply());
+  handle('upstream:openLog', async () => {
+    const progress = await upstream.progress();
+    if (!progress.log) throw new Error('还没有编译日志。');
+    await shell.openPath(progress.log);
+    return progress.log;
+  });
+  handle('cleanup:run', () => upstream.cleanup());
   handle('update:state', () => repackUpdateState());
   handle('notes:list', () => patchNotes());
+  // By lrrry 2026-11-11: 免费在线翻译（MyMemory），给更新说明里没翻译的英文条目用
+  handle('translate:texts', texts => translateTexts(texts));
   handle('notes:open', async index => { const link = notesCache.list[Number(index)]?.url; if (link) await shell.openExternal(link); });
   handle('update:refresh', () => refreshRepackUpdate());
   // ---- components published on their own (addon, dashboard): no full update, the server is not touched
@@ -978,24 +1003,32 @@ function registerIpc() {
       // A realm still saving stops the update before anything is changed (MySQL must stay up for it).
       await realms.stopAll(serverPath()).catch(error => { throw Object.assign(new Error(error.message), { launcherCode: 'realm' }); });
       const wanted = repackUpdate.forRelease(update.manifest, state.here?.release);
-      phase('download', { total: repackUpdate.packageSize(wanted) });
-      const controller = new AbortController();
-      updateAbort = controller;
-      const zip = await repackUpdate.fetchPackage(wanted, path.join(app.getPath('userData'), 'updates'), { fetchImpl: netFetch, signal: controller.signal, onBytes: have => send('update:event', { event: 'bytes', done: have, total: repackUpdate.packageSize(wanted) }) })
-        .catch(error => { throw Object.assign(new Error(error.message), { launcherCode: controller.signal.aborted ? 'cancelled' : 'download' }); });
-      updateAbort = null;
-      phase('unpack');
-      await repackUpdate.unpack(zip, folder, update.manifest.package.folder, (done, total) => send('update:event', { event: 'unpack', done, total })).catch(error => { throw Object.assign(new Error(error.message), { launcherCode: 'unpack' }); });
-      // A package without game data: the core's public SQL are fetched now, checked by coa_update.py right after.
-      await repackUpdate.fillSql(folder, update.manifest.package.folder, event => send('update:event', event), { fetchImpl: netFetch }).catch(error => { throw Object.assign(new Error(error.message), { launcherCode: 'unpack' }); });
+      // By lrrry 2026-11-11
+      // 本机更新包优先：云编译下载的包解压到 <repack>\Updates\CoA-Update-x 后，这里不联网、不解压，
+      // 直接用那份 coa_update.py（与手动放进 Updates 的包完全一样）。
+      const localRoot = repackUpdate.localPackage(folder, update.manifest.package.folder);
+      if (localRoot) {
+        send('update:event', { event: 'info', text: `使用本机更新包：${localRoot}` });
+      } else {
+        phase('download', { total: repackUpdate.packageSize(wanted) });
+        const controller = new AbortController();
+        updateAbort = controller;
+        const zip = await repackUpdate.fetchPackage(wanted, path.join(app.getPath('userData'), 'updates'), { fetchImpl: netFetch, signal: controller.signal, onBytes: have => send('update:event', { event: 'bytes', done: have, total: repackUpdate.packageSize(wanted) }) })
+          .catch(error => { throw Object.assign(new Error(error.message), { launcherCode: controller.signal.aborted ? 'cancelled' : 'download' }); });
+        updateAbort = null;
+        phase('unpack');
+        await repackUpdate.unpack(zip, folder, update.manifest.package.folder, (done, total) => send('update:event', { event: 'unpack', done, total })).catch(error => { throw Object.assign(new Error(error.message), { launcherCode: 'unpack' }); });
+        // A package without game data: the core's public SQL are fetched now, checked by coa_update.py right after.
+        await repackUpdate.fillSql(folder, update.manifest.package.folder, event => send('update:event', event), { fetchImpl: netFetch }).catch(error => { throw Object.assign(new Error(error.message), { launcherCode: 'unpack' }); });
+      }
       // The navigation maps being built are programs of the repack (code 13): paused, they go on after the update.
       mmapsPaused = assembler.state(folder).applies && assembler.pauseForUpdate(folder);
       phase('check');
-      let result = await runUpdateTool(folder, update.manifest.package.folder, 'check', []);
+      let result = await runUpdateTool(folder, update.manifest.package.folder, 'check', [], localRoot);
       if (!result.code) {
         phase('apply');
         const client = settings.installPaths.addon && fs_exists(settings.installPaths.addon) ? ["--client", settings.installPaths.addon] : ['--no-addon'];
-        result = await runUpdateTool(folder, update.manifest.package.folder, 'apply', client);
+        result = await runUpdateTool(folder, update.manifest.package.folder, 'apply', client, localRoot);
       }
       update.last = result;
       if (!result.code && !result.error) await cleanAchievementsOnce(folder).catch(error => send('update:event', { event: 'warn', text: `Bot achievements not cleaned: ${error.message}` }));
@@ -1049,16 +1082,17 @@ function registerIpc() {
   handle('update:undo', async mode => {
     const folder = serverPath();
     if (update.busy) throw new Error('An update is already running.');
-    const packageFolder = await packageInRepack(folder);
-    if (!packageFolder) throw new Error('The update tool is not in the server folder any more: use Backups\\<backup>\\Retour-Arriere.bat.');
+    const packageDir = await packageInRepack(folder);
+    if (!packageDir) throw new Error('The update tool is not in the server folder any more: use Backups\\<backup>\\Retour-Arriere.bat.');
+    const packageFolder = path.basename(packageDir);
     update.busy = true;
     const mmapsPaused = assembler.state(folder).applies && assembler.pauseForUpdate(folder);
     try {
       update.phase = mode === 'finish' ? 'apply' : 'undo';
       send('update:event', { event: 'phase', phase: update.phase });
       update.last = mode === 'finish' || mode === 'undo-cut'
-        ? await runUpdateTool(folder, packageFolder, 'apply', ['--on-cut', mode === 'finish' ? 'finish' : 'undo', '--no-addon'])
-        : await runUpdateTool(folder, packageFolder, 'rollback', []);
+        ? await runUpdateTool(folder, packageFolder, 'apply', ['--on-cut', mode === 'finish' ? 'finish' : 'undo', '--no-addon'], packageDir)
+        : await runUpdateTool(folder, packageFolder, 'rollback', [], packageDir);
     } finally { update.busy = false; update.phase = null; if (mmapsPaused) Promise.resolve(assembler.startMmaps(folder)).catch(() => {}); }
     const state = repackUpdateState();
     send('update:state', state);
@@ -2247,6 +2281,37 @@ async function refreshComponents() {
 }
 
 // Testers (betaUpdates in the settings) also read the beta list and get the newer of the two.
+// By lrrry 2026-11-12
+// 云端编译版：查 GitHub Release 里最新的 lrrry-core-*.zip，和本机 releaseId 比一比。
+async function cloudCheck() {
+  const here = repackUpdate.installed(serverPath()).release || '';
+  try {
+    const latest = await cloud.latestRelease(netFetch);
+    if (!latest) return { state: 'none', repo: cloud.REPO, proxy: cloud.PROXY, here };
+    return { state: latest.release === here ? 'current' : 'available', ...latest, here };
+  } catch (error) {
+    return { state: 'error', error: error.message, repo: cloud.REPO, proxy: cloud.PROXY, here };
+  }
+}
+
+// 下载云端产物（先走 gh-proxy，失败退回直链）→ 交给 tools\lrrry-cloud.mjs pack 落地出包
+async function cloudApply() {
+  const latest = await cloud.latestRelease(netFetch);
+  if (!latest) throw new Error('云端还没有可下载的编译产物。');
+  const folder = path.join(cloud.WORKSPACE, 'TempFiles', 'cloud');
+  await fs.mkdir(folder, { recursive: true }).catch(() => {});
+  const zip = path.join(folder, `${latest.release}.zip`);
+  send('cloud:event', { event: 'phase', phase: 'download', total: latest.asset.size, release: latest.release });
+  const got = await cloud.download(netFetch, latest.asset.url, zip, (done, total) => {
+    send('cloud:event', { event: 'bytes', done, total: total || latest.asset.size });
+  });
+  send('cloud:event', { event: 'phase', phase: 'pack' });
+  await cloud.pack(zip, text => send('cloud:event', { event: 'line', text }));
+  await refreshRepackUpdate().catch(() => {});
+  send('cloud:event', { event: 'done', release: latest.release, via: got.via });
+  return { release: latest.release, zip, size: got.size, via: got.via };
+}
+
 async function refreshRepackUpdate() {
   const url = config.server?.updatesUrl;
   if (!url) return null;
@@ -2285,14 +2350,22 @@ function repackUpdateState() {
 }
 
 // The newest CoA-Update-x folder already in the repack (for an undo or the end of a cut update).
+// By lrrry 2026-11-11: also looks in <repack>\Updates (packages put there by hand or by the cloud updater),
+// and returns the absolute path so both places work.
 async function packageInRepack(folder) {
-  const names = (await fs.readdir(folder).catch(() => [])).filter(name => /^CoA-Update-[0-9A-Za-z.-]+$/.test(name) && fs_exists(path.join(folder, name, 'update', 'coa_update.py')));
-  return names.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).pop() || null;
+  const found = [];
+  for (const root of [folder, path.join(folder, 'Updates')]) {
+    const names = (await fs.readdir(root).catch(() => [])).filter(name => /^CoA-Update-[0-9A-Za-z.-]+$/.test(name) && fs_exists(path.join(root, name, 'update', 'coa_update.py')));
+    for (const name of names) found.push({ name, dir: path.join(root, name) });
+  }
+  found.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+  return found.length ? found[found.length - 1].dir : null;
 }
 
 // One run of the update tool, with its events sent to the window and its whole log kept on disk.
-async function runUpdateTool(folder, packageFolder, command, extra) {
-  const result = await repackUpdate.runTool(folder, packageFolder, command, extra, event => send('update:event', event));
+// packageRoot: 更新包的绝对路径（本机包在 <repack>\Updates 下时用它）。
+async function runUpdateTool(folder, packageFolder, command, extra, packageRoot = null) {
+  const result = await repackUpdate.runTool(folder, packageFolder, command, extra, event => send('update:event', event), packageRoot);
   const logs = path.join(app.getPath('userData'), 'logs');
   await fs.mkdir(logs, { recursive: true });
   const file = path.join(logs, `update-${new Date().toISOString().replace(/[:.]/g, '-')}-${command}.log`);
@@ -2304,7 +2377,7 @@ async function runUpdateTool(folder, packageFolder, command, extra) {
 function supportReport() {
   const last = update.last || {};
   const here = serverPath() ? repackUpdate.installed(serverPath()) : {};
-  return [`SquidBots Server ${app.getVersion()} · Windows ${require('node:os').release()}`,
+  return [`lrrry登录器 ${app.getVersion()} · Windows ${require('node:os').release()}`,
     `Repack: ${serverPath() || '-'} · release ${here.release || '-'} · CoA Bots ${here.bots || '-'}`,
     `Update: ${update.manifest?.version || '-'} (${update.manifest?.release || '-'})`,
     last.error ? `Error [${last.error.code}] ${last.error.text}` : 'No error',
@@ -2337,7 +2410,33 @@ async function installedNotes() {
     });
   } catch { return []; }
 }
+// By lrrry 2026-11-11
+// 本机更新说明：发布时写进 repack 的 RELEASE_NOTES.md（中文，翻译自上游提交）。
+// 有它就先用它，上游 CHANGELOG / GitHub releases 只是退路。
+async function localNotes() {
+  if (!serverPath()) return [];
+  try {
+    const text = await fs.readFile(path.join(serverPath(), 'RELEASE_NOTES.md'), 'utf8');
+    if (!text.trim()) return [];
+    const here = repackUpdate.installed(serverPath());
+    const count = (text.match(/^-\s+/gm) || []).length;
+    const first = plain(/^-\s+(.+)$/m.exec(text)?.[1] || '');
+    const summary = count ? `${count} 项改动${first ? ` · ${first}` : ''}` : noteSummary(text);
+    return [{
+      title: `更新说明 · ${here.release || '本次版本'}`,
+      version: here.bots || '',
+      date: new Date().toISOString().slice(0, 10),
+      text: text.slice(0, 60000),
+      summary: summary.slice(0, 300),
+      url: '',
+    }];
+  } catch { return []; }
+}
+
 async function patchNotes() {
+  // 本机说明优先：它已经是中文，和更新弹窗里看到的是同一份
+  const mine = await localNotes();
+  if (mine.length) return mine.map(({ version, ...note }) => ({ ...note, ...localNote(note.text) }));
   let list = notesCache.list;
   if (!(Date.now() - notesCache.at < 25 * 60 * 1000 && list.length)) {
     list = [];
@@ -2377,7 +2476,7 @@ function localNote(body) {
 let dashboardWindow = null;
 function openDashboardWindow(url) {
   if (dashboardWindow && !dashboardWindow.isDestroyed()) { dashboardWindow.loadURL(url); dashboardWindow.show(); dashboardWindow.focus(); return; }
-  dashboardWindow = new BrowserWindow({ width: 1320, height: 860, minWidth: 900, minHeight: 600, title: 'SquidBots Dashboard', backgroundColor: '#04121c', autoHideMenuBar: true,
+  dashboardWindow = new BrowserWindow({ width: 1320, height: 860, minWidth: 900, minHeight: 600, title: 'lrrry 机器人仪表盘', backgroundColor: '#04121c', autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
   dashboardWindow.removeMenu();
   const local = target => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(target);
@@ -2480,7 +2579,7 @@ async function main() {
     await writeSettings(settingsFile, settings).catch(() => {});
   }
   // Windows shows notifications only for an app with its own id (the installer's appId; the exe itself when run from the sources).
-  if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? (config.edition === 'server' ? 'org.squidbots.server' : 'org.coa.launcher-lite') : process.execPath);
+  if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? (config.edition === 'server' ? 'org.lrrry.server' : 'org.lrrry.launcher') : process.execPath);
   createUpdaters();
   launcherUpdates = createLauncherUpdates(app, { feedUrl: config.launcherUpdateUrl, key: config.launcherUpdateKey, fetchImpl: netFetch }, status => send('launcher:update', status), async () => {
     if (busyFiles || updater?.busy) throw new Error('Wait for the current operation to finish.');
@@ -2491,6 +2590,8 @@ async function main() {
   session.defaultSession.setPermissionCheckHandler(() => false);
   registerProtocol();
   registerIpc();
+  // By lrrry 2026-11-11: 启动 8 秒后查一次上游，之后每 30 分钟（有 window 了才会真正推送到界面）
+  upstream?.start();
 
   window = new BrowserWindow({
     // The server edition's home with the server live (its tiles and the game account) shows whole in 820 px, on a
@@ -2548,7 +2649,9 @@ async function main() {
   setInterval(() => launcherUpdates.check(), 30 * 60 * 1000).unref();
   setTimeout(() => refreshFeed(), 3000).unref();
   setInterval(() => refreshFeed(), 30 * 60 * 1000).unref();
-  setInterval(() => { if (!update.busy) refreshRepackUpdate(); }, 30 * 60 * 1000).unref();
+  // By lrrry 2026-11-12: 2 分钟一次（读的是本地站 1 KB 的 update.json，开销可忽略）。
+  // 云编译/一条龙发布完之后，登录器最多 2 分钟就会自己发现新版本并弹提示，不用手点「检查更新」。
+  setInterval(() => { if (!update.busy) refreshRepackUpdate().catch(() => {}); }, 2 * 60 * 1000).unref();
   setTimeout(() => refreshComponents(), 6000).unref();
   setInterval(() => refreshComponents(), 30 * 60 * 1000).unref();
 }

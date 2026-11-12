@@ -9,7 +9,7 @@ const PAGES = new Set(['play', 'server']);
 const THEMES = new Set(['classic', 'abyss']);
 const CHANNELS = new Set(['stable', 'test']);
 const defaults = Object.freeze({
-  language: 'fr', theme: 'abyss', channel: 'stable', startPage: 'play', realmlist: '', minimizeOnLaunch: true, reduceMotion: false,
+  language: 'zh', theme: 'abyss', channel: 'stable', startPage: 'play', realmlist: '', minimizeOnLaunch: true, reduceMotion: false,
   autoCheckAddons: true, betaUpdates: false, hideCloseNotice: false, trayOnClose: false, notifications: true, startWithWindows: false, startServerOnOpen: false, restartWorldOnCrash: false, dailyBackup: true, lastSeenVersion: '', installPaths: {}, components: {}, instances: [], modules: { squidbots: true },
 });
 
