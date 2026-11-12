@@ -22,6 +22,13 @@ const REALM_EMBLEMS = {
     <path d="M32 7c6 9 11 15 8 26-1 6-5 10-8 23-3-13-7-17-8-23-3-11 2-17 8-26Z" fill="url(#re-wr)"/>
     <path d="M32 21c2.5 4 4 7 2.8 11.5-.6 2.4-1.8 4-2.8 7.5-1-3.5-2.2-5.1-2.8-7.5C28 28 29.5 25 32 21Z" fill="#fff3d6"/>
     <path d="M18 58h28" stroke="url(#re-wr)" stroke-width="2.6" stroke-linecap="round" opacity=".6"/></svg>`,
+  living: `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="re-lv" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f8f4e"/><stop offset=".6" stop-color="#7fd17a"/><stop offset="1" stop-color="#e6ffb0"/></linearGradient></defs>
+    <path d="M32 50V27" stroke="url(#re-lv)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M32 32C30 20 21 13 9 13c1 12 9 20 23 19Z" fill="url(#re-lv)"/>
+    <path d="M32 27c1-10 9-16 21-16-1 11-8 17-21 16Z" fill="url(#re-lv)" opacity=".85"/>
+    <path d="M32 30c-4-5-10-8-16-9" stroke="#173d22" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>
+    <circle cx="48" cy="44" r="2.2" fill="#e6ffb0"/><circle cx="15" cy="40" r="1.8" fill="#e6ffb0" opacity=".8"/>
+    <path d="M10 52h44M18 58h28" stroke="url(#re-lv)" stroke-width="2.6" stroke-linecap="round" opacity=".6"/></svg>`,
   dawnrise: `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="re-fp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2e9bd6"/><stop offset="1" stop-color="#ffe38a"/></linearGradient></defs>
     <path d="M14 42a18 18 0 0 1 36 0Z" fill="url(#re-fp)"/>
     <path d="M32 10v8M15 17l5 5.5M49 17l-5 5.5M7 31h7M50 31h7" stroke="url(#re-fp)" stroke-width="2.6" stroke-linecap="round"/>
@@ -33,11 +40,12 @@ const REALMS_INFO = {
   wildcard: { color: '#c27bff', title: 'Wildcard', sub: 'Darkmoon', textKey: 'realms.wildcardText', text: 'One class, the Hero: its spells and talents are drawn at random. A new game every time.' },
   reborn: { color: '#ff8a3d', title: 'Warcraft Reborn', sub: 'Bronzebeard', textKey: 'realms.rebornText', text: 'The ten original classes, reworked: classic Warcraft, plus.' },
   dawnrise: { color: '#5cc8ff', title: 'Free Pick', sub: 'Dawnrise', textKey: 'realms.dawnriseText', text: 'One class, the Hero: choose every spell and talent yourself, from every class.', experimental: true, noBots: true, since: '2.8.2' },
+  living: { color: '#7fd17a', title: 'Squid World', sub: 'Our take on levelling', since: '3.0', textKey: 'realms.livingText2', text: 'Our own take on levelling and a living world, next to your classic CoA realm: a fresh realm, 1000 bots from level 1, self-loot, a growing auction house, server firsts.' },
 };
 const realmEmblem = (key, size = 56) => `<span class="realm-emblem realm-${key} s${size}">${REALM_EMBLEMS[key] || ''}</span>`;
 const realmTitle = key => REALMS_INFO[key]?.title || key;
 // Short names, for the lights of the home page.
-const realmShort = key => ({ coa: 'CoA', wildcard: 'Wildcard', reborn: 'Reborn', dawnrise: 'Free Pick' }[key] || key);
+const realmShort = key => ({ coa: 'CoA', wildcard: 'Wildcard', reborn: 'Reborn', dawnrise: 'Free Pick', living: 'Squid World' }[key] || key);
 
 async function loadRealms() {
   const before = !!App.state.realms?.available;
@@ -45,6 +53,7 @@ async function loadRealms() {
   // The Realms tab exists only from CoA Bots 2.6 (or when realms were made): redraw the tabs when that changes.
   if (!!App.state.realms?.available !== before) { App.render(); return; }
   if (['realms', 'server', 'console', 'modules'].includes(App.state.tab)) App.refresh(App.state.tab);
+  if (typeof livingOfferDialog === 'function') livingOfferDialog();
   // A realm started or stopped from its card: the home page (status line, lights, Start/Stop) follows.
   const worlds = list => (list || []).filter(realm => ['running', 'starting'].includes(realm.state)).map(realm => `${realm.key}:${realm.state}`).sort().join(',');
   if (App.state.server && worlds(App.state.realms?.realms) !== worlds(App.state.server.realmsOn)) {
@@ -53,13 +62,17 @@ async function loadRealms() {
   }
 }
 // The home page reads the realms too (every 10 s): a realm started from its card shows there without visiting its tab.
-setInterval(() => { if (App.state.tab === 'home' && App.state.realms?.available && !App.state.realmBusy) loadRealms(); }, 10000);
+// It also reads them while a card works: a realm starting for minutes shows on the home page meanwhile.
+setInterval(() => { if (App.state.tab === 'home' && App.state.realms?.available) loadRealms(); }, 10000);
 
-// Every realm in the order of the page: CoA first, then the extra ones (created or not).
+// Every realm in the order of the page (user, 11/11): CoA, Squid World on the first row; Wildcard, Reborn, then Free
+// Pick (Dawnrise) last on the next one. A realm not in that list comes after them.
+const REALM_ORDER = ['living', 'wildcard', 'reborn', 'dawnrise'];
+const realmRank = key => (REALM_ORDER.includes(key) ? REALM_ORDER.indexOf(key) : REALM_ORDER.length);
 function realmList() {
   const r = App.state.realms;
   if (!r || r.error) return [];
-  return [{ key: 'coa', ...r.coa, main: true }, ...r.realms];
+  return [{ key: 'coa', ...r.coa, main: true }, ...[...r.realms].sort((a, b) => realmRank(a.key) - realmRank(b.key))];
 }
 const createdRealms = () => realmList().filter(realm => realm.main || !['absent', 'disabled'].includes(realm.state));
 
@@ -101,13 +114,13 @@ function realmCard(realm, busy) {
     const r = App.state.realms;
     const creatable = r.supported && realm.ready;
     const why = !r.supported && r.version ? t('realms.needVersion', 'Comes with CoA Bots 2.6 (this server: {version}).', { version: r.version })
-      : r.supported && info.since ? t('realms.needSince', 'Comes with CoA Bots {version}: its update tool must know the databases of this realm.', { version: info.since })
+      : r.supported && info.since ? t('realms.needSince2', 'Needs CoA Bots {version} or later (installed: {installed}).', { version: info.since, installed: r.version || '?' })
       : r.supported ? t('realms.needNewer', 'Comes with CoA Bots 2.6: its update tool must know the databases of this realm.')
       : t('realms.needBots', 'Needs CoA Bots in this server.');
     return `<article class="realm-card realm-${realm.key} absent">${head}
-      <ul class="realm-promise"><li>${icon('user')}${esc(t('realms.ownChars', 'Its own characters (your CoA characters stay where they are)'))}</li>${info.noBots ? '' : `<li>${icon('bot')}${esc(t('realms.ownBots', 'Its own bots, {n} to start with', { n: 150 }))}</li>`}<li>${icon('key')}${esc(t('realms.sameAccount', 'The same game accounts'))}</li></ul>
-      <div class="realm-buttons">${creatable ? `<button class="button primary small wide" data-action="realm-create" data-key="${realm.key}" ${busy ? 'disabled' : ''}>${icon('play')}${esc(working ? t('realms.creating', 'Switching on…') : t('realms.activate', 'Switch on'))}</button>` : `<small class="muted">${esc(why)}</small>`}</div>
-      <footer class="realm-more"><small class="muted">${creatable ? esc(working && App.state.realmLine ? App.state.realmLine : t('realms.createTime', 'About a minute.')) : ''}</small></footer>
+      <ul class="realm-promise"><li>${icon('user')}${esc(t('realms.ownChars', 'Its own characters (your CoA characters stay where they are)'))}</li>${info.noBots ? '' : `<li>${icon('bot')}${esc(t('realms.ownBots', 'Its own bots, {n} to start with', { n: realm.key === 'living' ? 1000 : 500 }))}</li>`}<li>${icon('key')}${esc(t('realms.sameAccount', 'The same game accounts'))}</li></ul>
+      <div class="realm-buttons">${creatable ? `<button class="button primary small wide" data-action="realm-create" data-key="${realm.key}" ${busy ? 'disabled' : ''}>${icon('play')}${esc(working ? t('realms.creating', 'Switching on…') : t('realms.activate', 'Switch on'))}</button>` : `<button class="button primary small wide" disabled title="${esc(why)}">${icon('play')}${esc(t('realms.activate', 'Switch on'))}</button>`}</div>
+      <footer class="realm-more"><small class="muted">${esc(creatable ? (working && App.state.realmLine ? App.state.realmLine : t('realms.createTime', 'About a minute.')) : why)}</small></footer>
     </article>`;
   }
   // Switched off: out of the realm list, everything kept; one click puts it back.
@@ -118,23 +131,77 @@ function realmCard(realm, busy) {
       <footer class="realm-more"><small class="muted">${esc(t('realms.nothingDeleted', 'Nothing is deleted: switch it on whenever you want.'))}</small></footer>
     </article>`;
   }
-  const on = ['running', 'starting'].includes(realm.state) || working;
+  const on = ['running', 'starting', 'stopping'].includes(realm.state) || working;
   const stat = (label, value, hint, of) => `<div${hint ? ` title="${esc(hint)}"` : ''}><dt>${esc(label)}</dt><dd>${value === null || value === undefined || value === '' ? '—' : esc(String(value))}${of ? `<small>/${esc(String(of))}</small>` : ''}</dd></div>`;
   const stats = `<dl class="realm-stats">${stat(t('realms.players', 'Players'), realm.state === 'running' ? realm.players : null)}${realm.state === 'running' && Number.isFinite(realm.online) ? stat(t('realms.bots', 'Bots'), realm.online, t('realms.botsHint', 'Bots in game now, out of the number set for this realm.'), realm.bots) : stat(t('realms.bots', 'Bots'), realm.bots)}${stat(t('realms.port', 'Port'), realm.worldPort, t('realms.portHint', 'The game reaches this realm on this port (the realm list gives it to the client).'))}</dl>`;
   const startStop = on
-    ? `<button class="button ghost small" data-action="realm-stop" data-key="${realm.key}" ${busy || realm.state === 'starting' ? 'disabled' : ''}>${icon('pause')}${esc(t('realms.stop', 'Stop'))}</button>`
+    ? `<button class="button ghost small" data-action="realm-stop" data-key="${realm.key}" ${busy || ['starting', 'stopping'].includes(realm.state) ? 'disabled' : ''}>${icon('pause')}${esc(t('realms.stop', 'Stop'))}</button>`
     : `<button class="button primary small" data-action="realm-start" data-key="${realm.key}" ${busy || realm.state === 'queued' ? 'disabled' : ''}>${icon('play')}${esc(t('realms.start', 'Start'))}</button>`;
   const more = realm.main
-    ? `<label class="realm-auto"><input type="checkbox" data-action="realm-auto" data-key="coa" ${realm.autostart !== false ? 'checked' : ''}>${esc(t('realms.autostart', 'Start with the server'))}</label>${ecoSwitch(realm)}<small class="muted">${esc(t('realms.mainFoot', 'Its settings are the base of the other realms.'))}</small>`
+    ? `<label class="realm-auto"><input type="checkbox" data-action="realm-auto" data-key="coa" ${realm.autostart !== false ? 'checked' : ''}>${esc(t('realms.autostart', 'Start with the server'))}</label>${ecoSwitch(realm)}${realm.autostart === false && realmList().some(other => !other.main && other.autostart && !['absent', 'disabled'].includes(other.state)) ? `<small class="muted">${esc(t('realms.coaAlone', 'One start per realm: "Start" on the home page leaves this realm stopped; the realms ticked start without it.'))}</small>` : ''}<small class="muted">${esc(t('realms.mainFoot', 'Its settings are the base of the other realms.'))}</small>`
     : `<label class="realm-auto"><input type="checkbox" data-action="realm-auto" data-key="${realm.key}" ${realm.autostart ? 'checked' : ''}>${esc(t('realms.autostart', 'Start with the server'))}</label>${ecoSwitch(realm)}
        <span class="realm-links"><button class="link-button" data-action="realm-logs" data-key="${realm.key}">${icon('book')}${esc(t('realms.logs', 'Logs'))}</button>
        <button class="link-button" data-action="realm-purge" data-key="${realm.key}" ${on || busy ? 'disabled' : ''} title="${esc(t('realms.purgeHint', 'Deletes the random bots of this realm only; they are made again at its next start.'))}">${icon('refresh')}${esc(t('realms.purge', 'New bots'))}</button>
-       <button class="link-button" data-action="realm-disable" data-key="${realm.key}" ${busy ? 'disabled' : ''} title="${esc(t('realms.disableHint', 'Stops it and takes it out of the realm list; nothing is deleted.'))}">${icon('close')}${esc(t('realms.disable', 'Switch off'))}</button></span>`;
+       </span>
+       <div class="realm-off"><button class="button ghost small" data-action="realm-disable" data-key="${realm.key}" ${busy ? 'disabled' : ''}>${icon('close')}${esc(t('realms.disable', 'Switch off'))}</button><small class="muted">${esc(t('realms.disableLine', 'Switch off takes it out of the realm list of the game, without deleting anything. Stopped, it stays in the list as Offline.'))}</small></div>`;
   return `<article class="realm-card realm-${realm.key}${on ? ' on' : ''}">${head}${stats}
     <div class="realm-buttons">${startStop}<button class="button ghost small" data-action="realm-settings" data-key="${realm.key}">${icon('settings')}${esc(t('realms.settings', 'Settings'))}${realm.changed ? `<em class="count" title="${esc(t('realms.ownHint', 'Settings changed for this realm only'))}">${realm.changed}</em>` : ''}</button><button class="button ghost small" data-action="realm-console" data-key="${realm.key}" ${realm.state === 'running' ? '' : 'disabled'}>${icon('terminal')}${esc(t('realms.console', 'Console'))}</button>${App.state.dashboard?.available ? `<button class="button ghost small" data-action="realm-dashboard" data-key="${realm.key}">${icon('chart')}${esc(t('realms.dashboard', 'Dashboard'))}</button>` : ''}</div>
-    <footer class="realm-more">${more}</footer>
+    <footer class="realm-more">${realmQuick(realm)}${more}</footer>
   </article>`;
 }
+
+// Two quick switches per realm: Bot chat and Self-loot, the same keys as in Server settings, in this realm's own values.
+// Self-loot changes only what comes next (no bot is made again, nothing is taken off). Applied at the realm's next start.
+const SELFLOOT_KEY = 'AiPlayerbot.CoaSelfFound';
+// Bots catch up with the players (SquidBot 5576aa9f): only on the Squid World realm, where CoaFreshStart is on.
+const CATCHUP_KEY = 'AiPlayerbot.CoaFreshStart.CatchUp.Enable';
+// A realm's Bot chat and Self-loot values ('' = the main realm), read once, then kept until a save.
+function quickOf(target) {
+  const cache = App.state.realmQuick ||= {};
+  if (!(target in cache)) {
+    cache[target] = null;
+    App.api.serverSettings(target).then(conf => {
+      const value = key => String(conf.settings.find(setting => setting.key === key)?.value ?? '').trim();
+      const has = key => conf.settings.some(setting => setting.key === key);
+      cache[target] = { chat: value(CHAT_KEY), selfloot: value(SELFLOOT_KEY), catchup: value(CATCHUP_KEY), hasChat: has(CHAT_KEY), hasLoot: has(SELFLOOT_KEY), hasCatchup: has(CATCHUP_KEY) };
+      App.refresh('realms'); App.refresh('server');
+    }).catch(() => { cache[target] = { error: true }; });
+  }
+  return cache[target];
+}
+function realmQuick(realm) {
+  const target = realm.main ? '' : realm.key;
+  const q = quickOf(target);
+  if (!q || q.error) return '';
+  const locked = realm.key === 'living';
+  const row = (action, on, disabled, title, hint) => `<div class="realm-quick-row"><span title="${esc(hint)}">${esc(title)}</span>${moduleSwitch(action, on, disabled).replace('<button', `<button data-key="${esc(target)}"`)}</div>`;
+  const chat = q.hasChat ? row('realm-chat', CHAT_READY && q.chat === '1', !CHAT_READY, t('lw.chat', 'Bot chat'), CHAT_READY ? t('lw.chatText', 'Bots talk in the chat channels, greet and answer. Off: they stay silent, everything else goes on.') : t('lw.chatSoon', 'Coming with the next bots build.')) : '';
+  const loot = q.hasLoot ? row('realm-selfloot', locked || q.selfloot === '1', locked, t('gear.selfloot', 'Self-loot'), locked ? t('realms.selflootLocked', 'Always on for the Squid World realm.') : t('gear.note', 'Your bots keep their level and what they wear today: only what comes next changes. Then Save.')) : '';
+  const help = loot && !locked ? ` ${t('realms.selflootHelp', 'Self-loot until level 59; at 60 bots are geared as usual.')}` : '';
+  const catchup = locked && q.hasCatchup ? row('realm-catchup', q.catchup === '1', false, t('realms.catchup', 'Bots catch up with players'), t('realms.catchupHint', 'Random bots behind the human players earn more experience.')) : '';
+  return chat || loot || catchup ? `<div class="realm-quick">${chat}${loot}${catchup}<small class="muted">${esc(t('realms.quickNext', 'Applied at the next start of this realm.') + help)}</small></div>` : '';
+}
+// Bot chat and the bots' catch-up are read again by a running world (.reload config): applied at once. Self-loot is read
+// at the start of the world only.
+const QUICK_RELOAD = ['AiPlayerbot.CoaLive.Chat.Enable', 'AiPlayerbot.CoaFreshStart.CatchUp.Enable'];
+async function realmQuickSet(target, key, on) {
+  await App.api.saveServerSettings([{ file: 'playerbots.conf', key, value: on ? '1' : '0' }], target);
+  delete App.state.realmQuick?.[target];
+  const running = target ? realmList().some(item => item.key === target && item.state === 'running') : worldRunning(App.state.server);
+  if (running && QUICK_RELOAD.includes(key)) {
+    await App.api.consoleRun('reload config', target)
+      .then(() => toast(t('conf.reloaded', 'Applied at once: the server read its settings again.'), 'success'))
+      .catch(() => toast(t('conf.reloadFailed', 'The server did not answer: these settings apply at its next start.'), 'info'));
+  } else if (running) toast(t('realms.quickNextStart', 'Saved: it applies at the next start of this realm.'), 'info');
+  // Server settings of that realm show the new value too.
+  if (App.state.conf && !App.state.conf.error && confRealm() === target) for (const setting of App.state.conf.settings) if (setting.key === key) setting.value = on ? '1' : '0';
+  App.refresh('realms'); App.refresh('server');
+}
+Object.assign(App.actions, {
+  'realm-chat': button => guard(() => realmQuickSet(button.dataset.key, CHAT_KEY, button.dataset.on !== '1'), button),
+  'realm-catchup': button => guard(() => realmQuickSet(button.dataset.key, CATCHUP_KEY, button.dataset.on !== '1'), button),
+  'realm-selfloot': button => guard(() => realmQuickSet(button.dataset.key, SELFLOOT_KEY, button.dataset.on !== '1'), button),
+});
 
 // Eco mode (CoA Bots 2.9.1 and later): the bots far from players mostly sleep while nobody plays on this realm.
 function ecoSwitch(realm) {
@@ -196,9 +263,11 @@ Object.assign(App.actions, {
     const name = realmTitle(key);
     if (!await confirmDialog({ title: t('realms.activateTitle', 'Switch the {name} realm on?', { name }), body: esc(t('realms.activateBody', 'The first time, its two databases are made (its characters and its bots, about a minute) and it is added to the realm list of the game. Your Conquest of Azeroth characters and bots are not touched. You can switch it off again at any time.')), confirm: t('realms.activate', 'Switch on') })) return;
     const off = App.api.onRealmsProgress(line => { App.state.realmLine = line; App.refresh('realms'); });
-    try { await realmAction(key, () => App.api.realmsCreate(key, {})); }
+    let result = null;
+    try { await realmAction(key, async () => { result = await App.api.realmsCreate(key, {}); }); }
     finally { off(); App.state.realmLine = ''; }
     toast(t('realms.activated', '{name} is on: start it, then pick it in the realm list of the game.', { name }), 'success');
+    if (result?.cardsLater) toast(t('realms.cardsLater', 'Its look in the realm list of the game (background, text) appears at the next start of the server.'));
   }, button),
   'realm-start': button => guard(async () => {
     const key = button.dataset.key;
@@ -341,7 +410,7 @@ async function realmCardDialog(key) {
   App.state.cardsData = data;
   $('#card-image').addEventListener('change', event => { $('#card-title-note').hidden = !titled(event.target.value); });
 }
-const CARD_DEFAULTS = { coa: { mode: 11, image: 'Voljin', description: 13977864, subtitle: '' }, wildcard: { mode: 6, image: 'Darkmoon', description: 13977904, name: 'Darkmoon', subtitle: '' }, reborn: { mode: 12, image: 'Bronzebeard', description: 1397607, name: 'Bronzebeard', subtitle: 'Warcraft Reborn' }, dawnrise: { mode: 9, image: 'Dawnrise', description: 13977920, name: 'Dawnrise', subtitle: 'Free Pick' } };
+const CARD_DEFAULTS = { coa: { mode: 11, image: 'Voljin', description: 13977864, subtitle: '' }, wildcard: { mode: 6, image: 'Darkmoon', description: 13977904, name: 'Darkmoon', subtitle: '' }, reborn: { mode: 12, image: 'Bronzebeard', description: 1397607, name: 'Bronzebeard', subtitle: 'Warcraft Reborn' }, dawnrise: { mode: 9, image: 'Dawnrise', description: 13977920, name: 'Dawnrise', subtitle: 'Free Pick' }, living: { mode: 11, image: 'Thrall1', description: 13977864, name: '', subtitle: 'New server' } };
 Object.assign(App.actions, {
   'realm-card': button => guard(() => realmCardDialog(button.dataset.key), button),
   'realm-card-default': button => {
@@ -359,7 +428,7 @@ Object.assign(App.actions, {
     const realms = { ...cards.realms, [key]: { mode: Number($('#card-mode').value), image: $('#card-image').value, description: Number($('#card-description').value), name: $('#card-name').value.trim(), subtitle: $('#card-subtitle').value.trim() } };
     const result = await App.api.cardsSave({ expansion: Number($('#card-expansion').value), realms });
     dialog.close();
-    toast(result.authRunning ? t('cards.savedRunning', 'Saved: the realm list shows it after the next start of the server.') : t('cards.saved', 'Saved: the realm list shows it at the next start of the server.'), 'success');
+    toast(result.shown === 'now' ? t('cards.savedNow', 'Saved: the realm list of the game shows it now (open the realm list again).') : result.authRunning ? t('cards.savedRunning', 'Saved: the realm list shows it after the next start of the server.') : t('cards.saved', 'Saved: the realm list shows it at the next start of the server.'), 'success');
     loadRealms();
   }, button),
 });

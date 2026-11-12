@@ -48,7 +48,12 @@ function servicesView(info) {
       ${service.state === 'running' ? `<button class="button ghost small" data-action="service-stop" data-id="${esc(service.id)}">${esc(t('server.stop', 'Stop'))}</button>` : `<button class="button ghost small" data-action="service-start" data-id="${esc(service.id)}" ${info.installed && service.state === 'stopped' ? '' : 'disabled'}>${esc(t('server.start', 'Start'))}</button>`}</div>`;
   }).join('');
   const restart = `<label class="check page-option"><input type="checkbox" data-setting="restartWorldOnCrash" data-page-setting="1" ${App.state.settings.restartWorldOnCrash ? 'checked' : ''}><span>${esc(t('settings.restartOnCrash', 'Start the world again after a crash (3 times an hour at most)'))}</span></label>`;
-  return `${restart}<div class="grid-2">
+  // A machine with several NUMA nodes (two-socket servers): the world and MySQL kept on one node, chosen here or by
+  // the launcher (most free memory). Not shown on a one-node machine.
+  if (App.state.numaNodes === undefined) { App.state.numaNodes = null; App.api.numaNodes().then(nodes => { App.state.numaNodes = nodes || []; if (nodes?.length > 1) App.refresh(App.state.tab); }).catch(() => { App.state.numaNodes = []; }); }
+  const nodes = App.state.numaNodes || [];
+  const numa = nodes.length > 1 ? `<label class="field page-option"><span>${esc(t('settings.numaNode', 'Processor node (NUMA) of the world and MySQL'))}</span><select data-setting="numaNode" data-page-setting="1" data-numeric="1"><option value="auto" ${App.state.settings.numaNode === 'auto' ? 'selected' : ''}>${esc(t('settings.numaAuto', 'Automatic (the node with the most free memory)'))}</option>${nodes.map(node => `<option value="${node.node}" ${App.state.settings.numaNode === node.node ? 'selected' : ''}>${esc(t('settings.numaNodeN', 'Node {n} ({free} free)', { n: node.node, free: formatBytes(node.free) }))}</option>`).join('')}</select><small class="muted">${esc(t('settings.numaHint', 'Applied at the next start of the world.'))}</small></label>` : '';
+  return `${restart}${numa}<div class="grid-2">
     <section class="panel" id="srv-services"><header><h2>${icon('layers')}${esc(t('server.services', 'Services'))}</h2><div class="button-row"><button class="button primary small" data-action="service-start-all" ${info.installed ? '' : 'disabled'}>${icon('play')}${esc(t('server.startAll', 'Start all'))}</button><button class="button ghost small" data-action="service-stop-all" ${any ? '' : 'disabled'}>${icon('pause')}${esc(t('server.stopAll', 'Stop all'))}</button></div></header>
       ${summary}<div class="service-list">${list}</div></section>
     <section class="panel"><header><h2>${icon('user')}${esc(t('server.account', 'Game account'))}</h2></header>
@@ -295,6 +300,25 @@ function moduleSwitch(action, on, disabled) {
   return `<button class="switch ${on ? 'on' : ''}" data-action="${action}" data-on="${on ? '1' : '0'}" ${disabled ? 'disabled' : ''} role="switch" aria-checked="${on}"><span></span></button>`;
 }
 
+// SquidChat: the bot chat of SquidBots 3.0 (CoA Live lines, night bank). Its switch is "Bot chat" of the main realm
+// (CoaLive.Chat.Enable), the same as on the realm card and in Server settings > Living world. The AI answers come later.
+function squidchatCard() {
+  const q = quickOf('');
+  const ready = q && !q.error && q.hasChat;
+  const on = ready && q.chat === '1';
+  return `<section class="panel module-card">${moduleArt('squidchat')}<header><h2>${icon('chat')}SquidChat</h2>${moduleSwitch('squidchat-switch', on, !ready)}</header>
+      <p class="muted">${esc(t('modules.squidchatText', 'Your server will never be quiet again: bots chat, cheer the good loot, laugh at the wipes and have an opinion on everything. Even on Jealous.'))}</p>
+      <ul class="module-facts"><li class="ok">${icon('check')}<span>${esc(t('modules.iatalkBank', 'A bank of lines written in advance.'))}</span></li></ul>
+      <div class="module-extra soon"><span class="soon-tag">${esc(t('conf.soon', 'Coming soon'))}</span><span>${esc(t('modules.iatalkAi', 'Optional AI for the answers: Ollama on this PC or on your network, or an online service with your own key and a daily cap.'))}</span></div>
+      <div class="button-row module-actions"><button class="button ghost small" data-action="squidchat-settings">${icon('settings')}${esc(t('modules.squidchatSettings', 'Chat settings'))}</button><small class="muted">${esc(t('modules.squidchatRealm', 'Conquest of Azeroth realm; each other realm has its own switch on its card.'))}</small></div>
+      <p class="module-credit">${esc(t('modules.by', 'By {author}', { author: 'SquidBots (Zyth45)' }))}</p>
+    </section>`;
+}
+Object.assign(App.actions, {
+  'squidchat-switch': button => guard(() => realmQuickSet('', CHAT_KEY, button.dataset.on !== '1'), button),
+  'squidchat-settings': () => { App.state.confRealm = 'coa'; App.state.pending = {}; App.state.conf = null; App.state.srvTab = 'settings'; App.state.confGroup = 'lw-social'; App.go('server'); loadConf(); },
+});
+
 // The Enchanter NPC: working once the server has its module (CoA Bots 2.8.4), a "coming soon" preview before.
 function enchanterCard(e, running, stopFirst) {
   const live = !!e?.available;
@@ -344,12 +368,13 @@ function modulesView() {
       <p class="small">${esc(r.enabled ? (r.bots ? t('modules.multiraceOnBots', 'On, bots included.') : t('modules.multiraceOn', 'On, players only.')) : t('modules.multiraceOff', 'Off.'))}</p>${stopFirst}
       ${moduleCredit('multirace', 'Ilusixn')}
     </section>` : ''}
-    <section class="panel module-card ${m.ahbot.available ? '' : 'soon'}">${moduleArt('ahbot')}<header><h2>${icon('coin')}${esc(t('modules.ahbot', 'Auction house'))}</h2>${moduleSwitch('modules-ahbot', m.ahbot.enabled, m.worldRunning || !m.ahbot.available)}</header>
-      <p class="muted">${esc(t('modules.ahbotText2', 'Gavelgrin, an auctioneer with its own account, keeps about 3000 auctions of items you can get in game (up to level 60, nothing from TBC or WotLK) and buys what players sell. Its account is never removed when the bots are recreated.'))}</p>
+    ${m.ahbot.kind === 'squidbots' ? `<section class="panel module-card ${m.ahbot.available ? '' : 'soon'}">${moduleArt('ahbot')}<header><h2>${icon('coin')}${esc(m.ahbot.kind === 'squidbots' ? 'SquidBots-AH' : t('modules.ahbot', 'Auction house'))}</h2>${moduleSwitch('modules-ahbot', m.ahbot.enabled, m.worldRunning || !m.ahbot.available)}</header>
+      ${m.ahbot.kind === 'squidbots' ? `<p class="muted">${esc(t('modules.ahbotSquid', 'The auction house bot is now part of SquidBots: Gavelgrin keeps the auction house busy and buys what players sell, with our recommended settings. It replaces the old auction house module (mod-ah-bot-plus), which left CoA Bots in 3.0. Its finer options are in Server settings > Living world > Economy and auction house.'))}</p>` : ''}
+      <p class="muted" ${m.ahbot.kind === 'squidbots' ? 'hidden' : ''}>${esc(t('modules.ahbotText2', 'Gavelgrin, an auctioneer with its own account, keeps about 3000 auctions of items you can get in game (up to level 60, nothing from TBC or WotLK) and buys what players sell. Its account is never removed when the bots are recreated.'))}</p>
       ${m.ahbot.available ? '' : ''}${m.ahbot.available ? stopFirst : ''}
       ${m.ahbot.available ? `<div class="button-row module-actions"><button class="button ghost small" data-action="ahbot-settings">${icon('settings')}${esc(t('ah.settings', 'Settings'))}</button><button class="button ghost small" data-action="modules-ahbot-empty" ${m.worldRunning ? '' : `disabled title="${esc(t('modules.ahbotEmptyStopped', 'Start the server to empty the auction house.'))}"`}>${icon('trash')}${esc(t('modules.ahbotEmpty', 'Empty the auction house'))}</button>${m.worldRunning ? '' : `<small class="muted">${esc(t('modules.ahbotEmptyStopped', 'Start the server to empty the auction house.'))}</small>`}</div>` : ''}
-      ${moduleCredit('ahbot', 'Nathan Handley')}
-    </section>
+      ${moduleCredit('squidbots', 'SquidBots (Zyth45), from mod-ah-bot-plus by Nathan Handley')}
+    </section>` : ''}
     ${m.dungeonclear?.available ? `<section class="panel module-card">${moduleArt('dungeonclear')}<header><h2>${icon('shield')}Dungeon Clear</h2>${moduleSwitch('modules-dungeon', m.dungeonclear.enabled, m.worldRunning)}</header>
       <p class="muted">${esc(t('modules.dungeonText', 'The bots of your group clear the dungeon on their own: start it from the SquidBots Lite addon, they pull, fight and loot room after room.'))}</p>
       <div class="module-extra"><span class="pill warn">${esc(t('modules.experimental', 'Experimental'))}</span><span>${esc(t('modules.raidWithBots', 'Raids too: start it the same way in a raid with your bots. Boss health counts a bot as 0.3 of a player (Settings > Creature difficulty).'))}</span></div>
@@ -357,11 +382,7 @@ function modulesView() {
       ${stopFirst}
       <p class="module-credit long"><span>${esc(t('modules.dungeonCredit', 'SquidBots version (AGPL) · original module by Jared Wright'))}</span><span class="credit-links"><button class="link-button" data-action="source-link" data-id="dungeonclear">${icon('external')}${esc(t('modules.source', 'Source code'))}</button><button class="link-button" data-action="source-link" data-id="dungeonclearOriginal">${icon('external')}${esc(t('modules.enchanterOriginal', 'Original module'))}</button></span></p>
     </section>` : ''}
-    <section class="panel module-card soon coming">${moduleArt('squidchat')}<header><h2>${icon('chat')}SquidChat</h2><span class="pill info">${esc(t('modules.comingSoon', 'Coming soon'))}</span></header>
-      <p class="muted">${esc(t('modules.squidchatText', 'Your server will never be quiet again: bots chat, cheer the good loot, laugh at the wipes and have an opinion on everything. Even on Jealous.'))}</p>
-      <ul class="module-facts">${[t('modules.iatalkBank', 'A bank of lines written in advance.'), t('modules.iatalkAi', 'Optional AI for the answers: Ollama on this PC or on your network, or an online service with your own key and a daily cap.')].map(text => `<li class="ok">${icon('check')}<span>${esc(text)}</span></li>`).join('')}</ul>
-      <p class="module-credit">${esc(t('modules.by', 'By {author}', { author: 'SquidBots (Zyth45)' }))}</p>
-    </section>
+    ${squidchatCard()}
     ${enchanterCard(m.enchanter, m.worldRunning, stopFirst)}
     ${(App.state.realms?.realms || []).some(realm => realm.key === 'reborn' && !['absent', 'disabled'].includes(realm.state)) ? `<section class="panel module-card soon coming">${moduleArt('enchanter')}<header><h2>${icon('star')}${esc(t('modules.enchanterWcr', 'Enchanter NPC: Warcraft Reborn'))}</h2><span class="pill info">${esc(t('modules.comingSoon', 'Coming soon'))}</span></header>
       <p class="muted">${esc(t('modules.enchanterWcrText', 'The Enchanter NPC on the Warcraft Reborn realm too, with the enchantments of that realm.'))}</p>
@@ -436,19 +457,25 @@ function settingsView() {
   const purge = realmKey ? `<button class="button ghost small" data-action="realm-purge" data-key="${realmKey}" ${realmOn || purging ? 'disabled' : ''}>${icon(purging ? 'refresh' : 'bot')}${esc(purging ? t('realms.purging', 'Recreating its bots…') : t('realms.purge', 'Recreate its bots'))}</button>` : info.bots?.installed && info.canPurgeBots ? `<button class="button ghost small" data-action="purge-bots" ${worldRunning(info) ? `disabled title="${esc(t('server.purgeStop', 'Stop the server first.'))}"` : `title="${esc(t('conf.purgeHint', 'Recreate the random bots (after changing their number, classes or levels): your characters stay. The server must be stopped.'))}"`}>${icon('bot')}${esc(t('server.purge', 'Recreate the bots'))}</button>` : '';
   const logs = `<button class="button ghost small" data-action="open-logs" title="${esc(t('conf.logsHint', 'The server logs (Server.log, errors, bots): the console scrolls too fast, these files keep everything.'))}">${icon('book')}${esc(t('conf.openLogs', 'Open the logs'))}</button>`;
   const bar = `<div class="conf-bar${count ? ' dirty' : ''}" id="conf-bar"><span>${esc(count ? t('conf.pending', '{n} unsaved change(s)', { n: count }) : t('conf.savedShort', 'All saved.'))}</span><span class="spacer"></span>${count ? `<button class="button ghost small" data-action="conf-discard">${esc(t('conf.discard', 'Discard'))}</button><button class="button primary small" data-action="conf-save">${esc(t('common.save', 'Save'))}</button>${(realmKey ? realmOn : worldRunning(App.state.server)) ? `<button class="button primary small" data-action="conf-save-restart">${esc(t('conf.saveRestart', 'Save and restart'))}</button>` : ''}` : realmKey ? `<button class="button ghost small" data-action="realm-logs" data-key="${realmKey}">${icon('book')}${esc(t('conf.openLogs', 'Open the logs'))}</button>${purge}` : `${logs}${purge}<button class="button ghost small" data-action="conf-history" title="${esc(t('conf.saved', 'Saved. A copy of each file is kept before any change.'))}">${icon('refresh')}${esc(t('conf.history', 'History'))}</button>`}</div>`;
-  const tabs = groups.map(group => ({ id: group.id, icon: group.icon, label: loc(group.label) }));
-  if (!tabs.some(tab => tab.id === App.state.confGroup)) App.state.confGroup = tabs[0]?.id;
+  const advanced = !!App.state.settings?.advancedSettings;
+  const allTabs = groups.map(group => ({ id: group.id, icon: group.icon, label: loc(group.label) }));
+  // Essentials (default): a few entries a player understands; Advanced shows every tab as before. A tab opened from
+  // the Living world page stays open even when its entry is not in the column.
+  const tabs = advanced ? allTabs : essentialTabs(allTabs);
+  if (!tabs.some(tab => tab.id === App.state.confGroup) && !(App.state.confGroup && allTabs.some(tab => tab.id === App.state.confGroup))) App.state.confGroup = tabs[0]?.id;
   const changedIn = id => conf.settings.filter(setting => setting.group === id && App.state.pending[pendingKey(setting.file, setting.key)] !== undefined).length;
   const tabButton = tab => `<button class="conf-tab${App.state.confGroup === tab.id && !confSearching() ? ' active' : ''}" data-action="conf-group" data-id="${esc(tab.id)}">${icon(tab.icon)}<span>${esc(tab.label)}</span>${changedIn(tab.id) ? `<em>${changedIn(tab.id)}</em>` : ''}${(tab.id === 'presets' && isNew('wizard')) || (tab.id === 'damage' && isNew('damage')) || (tab.id === 'progression' && isNew('progression')) ? newDot() : ''}</button>`;
   // The tabs in sections (Start, Bots, World, Tools); a tab of no section goes at the end of the list.
   const placed = new Set((conf.sections || []).flatMap(section => section.groups));
-  const sections = [...(conf.sections || []).map(section => ({ label: loc(section.label), tabs: section.groups.map(id => tabs.find(tab => tab.id === id)).filter(Boolean) })), { label: '', tabs: tabs.filter(tab => !placed.has(tab.id)) }].filter(section => section.tabs.length);
-  const nav = `<nav class="conf-nav" id="conf-nav">${sections.map(section => `${section.label ? `<div class="conf-section">${esc(section.label)}</div>` : ''}${section.tabs.map(tabButton).join('')}`).join('')}</nav>`;
+  const sections = advanced ? [...(conf.sections || []).map(section => ({ label: loc(section.label), tabs: section.groups.map(id => tabs.find(tab => tab.id === id)).filter(Boolean) })), { label: '', tabs: tabs.filter(tab => !placed.has(tab.id)) }].filter(section => section.tabs.length) : [{ label: '', tabs }];
+  const switchAdvanced = `<label class="check conf-advanced"><input type="checkbox" data-setting="advancedSettings" data-page-setting="1" ${advanced ? 'checked' : ''}><span>${esc(t('conf.advanced', 'Advanced settings'))}</span></label>`;
+  const nav = `<nav class="conf-nav" id="conf-nav">${sections.map(section => `${section.label ? `<div class="conf-section">${esc(section.label)}</div>` : ''}${section.tabs.map(tabButton).join('')}`).join('')}${switchAdvanced}</nav>`;
   // A card announced for later (soon) shows greyed out, next to the recipe it belongs to, and writes nothing.
-  const quick = conf.recipes.filter(recipe => ['coa-recommended', 'fresh-level-1', 'self-found-world', 'bots-around-my-level', 'rexxar-like'].includes(recipe.id))
+  const quick = conf.recipes.filter(recipe => App.state.settings?.advancedSettings && ['coa-recommended', 'fresh-level-1', 'self-found-world', 'bots-around-my-level', 'rexxar-like'].includes(recipe.id))
     .filter(recipe => !recipe.soon || conf.recipes.some(item => item.id === 'self-found-world'));
   const recipes = quick.length ? `<div class="recipes">${quick.map(recipe => `<div class="recipe-cell"><button class="recipe${recipe.soon ? ' soon' : ''}" ${recipe.soon ? 'disabled aria-disabled="true"' : `data-action="conf-recipe" data-id="${esc(recipe.id)}"`}><strong>${esc(loc(recipe.title))}${recipe.soon ? `<span class="soon-tag">${esc(t('conf.soon', 'Coming soon'))}</span>` : ''}</strong><small>${esc(loc(recipe.summary))}</small></button></div>`).join('')}</div>` : '';
-  const body = groups.filter(group => group.id === App.state.confGroup).map(group => `<section class="conf-group"><h3>${icon(group.icon)}${esc(loc(group.label))}</h3>${group.id === 'presets' ? presetsView(recipes) : group.id === 'population' ? ramAdvice(conf) : group.id === 'damage' ? damageView() : group.id === 'progression' ? progressionView() : ''}${group.id === 'levels' && selfFoundOn() ? `<p class="status-line self-found-note">${icon('info')}${esc(t('conf.selfFoundLevels', 'Solo self-found is on: the bots only level up by playing (up to 59 without generated gear, geared as usual at 60). The level settings below do not apply, except the bots online around your level.'))}</p>` : ''}${conf.settings.filter(setting => setting.group === group.id && !DAMAGE_KEYS.includes(setting.key) && setting.key !== THREAT_KEY).map(settingRow).join('')}</section>`).join('');
+  const virtual = VIRTUAL_TABS[App.state.confGroup];
+  const body = virtual ? `<section class="conf-group"><h3>${icon(virtual.icon)}${esc(virtual.label())}</h3>${virtual.view()}</section>` : groups.filter(group => group.id === App.state.confGroup).map(group => `<section class="conf-group"><h3>${icon(group.icon)}${esc(loc(group.label))}</h3>${group.id === 'presets' ? presetsView(recipes) : group.id === 'population' ? ramAdvice(conf) : group.id === 'damage' ? damageView() : group.id === 'progression' ? progressionView() : ''}${group.id === 'levels' && selfFoundOn() ? `<p class="status-line self-found-note">${icon('info')}${esc(t('conf.selfFoundLevels', 'Solo self-found is on: the bots only level up by playing (up to 59 without generated gear, geared as usual at 60). The level settings below do not apply, except the bots online around your level.'))}</p>` : ''}${conf.settings.filter(setting => setting.group === group.id && !DAMAGE_KEYS.includes(setting.key) && setting.key !== THREAT_KEY).map(settingRow).join('')}</section>`).join('');
   const key = realmKey || 'coa';
   const others = createdRealms().length > 1;
   const banner = !others ? '' : realmBanner(key, realmKey
@@ -585,7 +612,7 @@ function settingRow(setting) {
   const conf = App.state.conf;
   const warn = warnings(setting.key);
   const changed = App.state.pending[pendingKey(setting.file, setting.key)] !== undefined;
-  return `<div class="conf-row${changed ? ' changed' : ''}${setting.group === 'levels' && !setting.selfFoundOk && selfFoundOn() ? ' self-found-off' : ''}${settingOff(setting) ? ' conf-off' : ''}${setting.origin ? ` from-${setting.origin}` : ''}"${setting.offWhen ? ` data-off-file="${esc(setting.file)}" data-off-key="${esc(setting.key)}"` : ''}><div class="conf-label"><strong>${esc(loc(setting.label))}</strong>${originTag(setting)}<p>${esc(loc(setting.help))}</p><small class="when">${icon('refresh')}${esc(loc(conf.when?.[setting.when]))}</small><div class="conf-warn" data-warn="${esc(setting.key)}" ${warn.length ? '' : 'hidden'}>${icon('info')}<span>${esc(warn.join(' '))}</span></div></div><div class="conf-control">${control(setting)}</div></div>`;
+  return `<div class="conf-row${changed ? ' changed' : ''}${setting.group === 'levels' && !setting.selfFoundOk && selfFoundOn() ? ' self-found-off' : ''}${settingOff(setting) ? ' conf-off' : ''}${setting.hideOff ? ' conf-hide' : ''}${setting.origin ? ` from-${setting.origin}` : ''}"${setting.offWhen ? ` data-off-file="${esc(setting.file)}" data-off-key="${esc(setting.key)}"` : ''}><div class="conf-label"><strong>${esc(loc(setting.label))}</strong>${originTag(setting)}<p>${esc(loc(setting.help))}</p><small class="when">${icon('refresh')}${esc(loc(conf.when?.[setting.when]))}</small><div class="conf-warn" data-warn="${esc(setting.key)}" ${warn.length ? '' : 'hidden'}>${icon('info')}<span>${esc(warn.join(' '))}</span></div></div><div class="conf-control">${control(setting)}</div></div>`;
 }
 
 // ---------------------------------------------------------------- search in the settings
@@ -1010,7 +1037,29 @@ Object.assign(App.actions, {
   }, button),
   'conf-save': button => guard(() => saveConf(false), button),
   'conf-save-restart': button => guard(() => saveConf(true), button),
-  'conf-discard': () => { App.state.pending = {}; App.refresh('server'); },
+  'conf-discard': () => { App.state.pending = {}; App.state.packPrepared = null; App.state.packUndoPrepared = null; App.refresh('server'); },
+  // A Living world pack: its values are prepared like a recipe; nothing is written before Save.
+  'pack-prepare': button => {
+    const conf = App.state.conf;
+    const pack = conf.packs?.find(item => item.id === button.dataset.id);
+    if (!pack) return;
+    const previous = [];
+    for (const [key, value] of Object.entries(pack.changes)) {
+      const setting = conf.settings.find(item => item.key === key);
+      if (setting && String(setting.value).trim() !== value) previous.push({ file: setting.file, key, value: String(setting.value).trim() });
+    }
+    App.state.packPrepared = { id: pack.id, target: packTarget(), previous, changes: pack.changes };
+    App.state.packUndoPrepared = null;
+    prepareRecipe(pack);
+  },
+  // Back to the values the pack replaced, prepared the same way.
+  'pack-undo': () => {
+    const undo = App.state.conf.packUndo?.[packTarget()];
+    if (!undo) return;
+    App.state.packUndoPrepared = { target: packTarget(), previous: undo.previous };
+    App.state.packPrepared = null;
+    prepareRecipe({ title: { en: t('pack.undoTitle', 'The values before the pack') }, changes: Object.fromEntries(undo.previous.map(item => [item.key, item.value])) });
+  },
   'conf-history': button => guard(async () => {
     const list = await App.api.serverSettingsBackups();
     const when = id => { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(id); return m ? formatDate(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`, true) : id; };
@@ -1036,6 +1085,7 @@ Object.assign(App.actions, {
     const release = holdDialog(t('fresh.running', 'Remaking the world'), t('fresh.runningBody2', 'Settings saved, server stopped, backup made, random bots deleted, server started again: a few minutes. Keep the launcher open.'));
     try {
       await App.api.saveServerSettings(Object.values(App.state.pending), realm);
+      App.state.realmQuick = {};
       App.state.pending = {};
       // The bots deleted cannot come back: the databases are saved first (the realms' own ones too).
       if (realm) { await App.api.realmsStop(realm).catch(() => {}); await App.api.createBackup({ label: 'fresh-world' }); await App.api.realmsPurge(realm); await App.api.realmsStart(realm); }
@@ -1126,10 +1176,198 @@ App.actions['ahbot-save'] = button => guard(async () => {
   toast(result.reloaded ? t('ah.applied', 'Settings applied: the auction house uses them now.') : result.running ? t('ah.savedRestart', 'Settings saved: they apply at the next start (the world did not answer the reload).') : t('ah.saved', 'Settings saved: they apply at the next start of the server.'), 'success');
 }, button);
 
+// ---------------------------------------------------------------- Living world packs
+const packTarget = () => confRealm() || 'coa';
+
+// A card per pack at the top of the Living world tabs: Prepare, and Go back once a pack was saved.
+// One pack: Prepare (and Go back once saved); a pack announced for later is greyed, with nothing to prepare.
+function packCard(pack, undo) {
+  const soon = pack.soon ? `<span class="soon-tag">${esc(t('conf.soon', 'Coming soon'))}</span>` : '';
+  const count = pack.soon ? '' : ` ${esc(t('pack.count', '{n} setting(s), prepared for you to check, then Save.', { n: Object.keys(pack.changes).length }))}`;
+  const prepare = `<button class="button primary" ${pack.soon ? 'disabled aria-disabled="true"' : `data-action="pack-prepare" data-id="${esc(pack.id)}"`}>${icon('play')}${esc(t('pack.prepare', 'Prepare'))}</button>`;
+  const back = undo?.id === pack.id ? `<button class="button ghost" data-action="pack-undo">${icon('refresh')}${esc(t('pack.undo', 'Go back'))}</button>` : '';
+  return `<div class="preset-card pack-card${pack.soon ? ' soon' : ''}"><div><strong>${icon('star')}${esc(loc(pack.title))}${soon}</strong><p>${esc(loc(pack.summary))}${count}</p></div><div class="button-row">${prepare}${back}</div></div>`;
+}
+
+// The three ready-made worlds of 3.0: Classic, Living server (the realm as it is), New living server (a new realm,
+// announced for later). Offered once at the first launch and kept in Ready-made settings. Nothing applies by itself.
+function livingWorlds() {
+  const packs = App.state.conf?.packs || [];
+  const classic = packs.find(pack => pack.id === 'classic');
+  if (!classic) return [];
+  const living = packs.find(pack => pack.id === 'living') || { id: 'living', soon: true, title: { en: t('pack.livingTitle', 'Living server') }, summary: { en: '' } };
+  const realm = App.state.realms?.realms?.find(item => item.key === 'living');
+  const made = !!realm && realm.state !== 'absent';
+  const fresh = { id: 'new-living-realm', action: 'living-realm', soon: !made && !realm?.ready, title: { en: t('pack.newRealmTitle', 'New living server') }, summary: { en: made ? t('pack.newRealmMade', 'Made: it is in the Realms tab.') : t('pack.newRealmText2', 'A new realm beside yours, its world opening like an official server: bots from level 1, solo self-found, an auction house that fills up as the realm grows, "server first" announcements. Your realms are not touched.') } };
+  return [classic, living, fresh];
+}
+
+// The new living server: its name, what is made, then the realm is created like the other realms (its two databases,
+// its line in the realm list, its values written once). Nothing else of the server changes.
+function livingRealmDialog() {
+  return new Promise(resolve => {
+    dialog.open(`${dialog.header(t('pack.newRealmTitle', 'New living server'))}<div class="dialog-content">
+      <p>${esc(t('pack.newRealmSteps', 'The launcher makes a new realm beside yours: its own characters (none yet) and its own bots, created at level 1 and growing with the age of the server. It takes the Solo self-found settings, the Living server values and an auction house that fills up as the realm grows. One more world runs: about 2 GB of memory with 150 bots. Your realms, characters and settings are not touched.'))}</p>
+      <label class="field"><span>${esc(t('pack.newRealmName', 'Its name in the realm list'))}</span><input id="living-name" type="text" maxlength="32" value="${esc(t('pack.newRealmDefault', 'Malfurion'))}"></label>
+    </div><footer class="dialog-foot"><button class="button ghost" data-choice="no">${esc(t('common.cancel', 'Cancel'))}</button><button class="button primary" data-choice="yes">${icon('play')}${esc(t('pack.newRealmCreate', 'Make the realm'))}</button></footer>`);
+    const element = $('#dialog');
+    const done = value => { element.removeEventListener('click', onClick); element.removeEventListener('close', onClose); dialog.close(); resolve(value); };
+    const onClick = event => { const choice = event.target.closest('[data-choice]')?.dataset.choice; if (choice) done(choice === 'yes' ? $('#living-name').value.trim() || t('pack.newRealmDefault', 'Malfurion') : null); };
+    const onClose = () => { if (!element.open) done(null); };
+    element.addEventListener('click', onClick);
+    element.addEventListener('close', onClose, { once: true });
+  });
+}
+
+Object.assign(App.actions, {
+  'living-realm': button => guard(async () => {
+    const realm = App.state.realms?.realms?.find(item => item.key === 'living');
+    if (realm && realm.state !== 'absent') { App.go('realms'); return; }
+    const name = await livingRealmDialog();
+    if (!name) return;
+    const off = App.api.onRealmsProgress(line => { App.state.realmLine = line; App.refresh(App.state.tab); });
+    let result = null;
+    try { await realmAction('living', async () => { result = await App.api.realmsCreate('living', { name }); }); }
+    finally { off(); App.state.realmLine = ''; }
+    toast(t('pack.newRealmDone', '"{name}" is made: start it in the Realms tab, then pick it in the realm list of the game.', { name }), 'success');
+    if (result?.cardsLater) toast(t('realms.cardsLater', 'Its look in the realm list of the game (background, text) appears at the next start of the server.'));
+    App.go('realms');
+  }, button),
+});
+
+function livingRecipes() {
+  const worlds = livingWorlds();
+  if (!worlds.length) return '';
+  return `<h4 class="preset-head">${esc(t('pack.worldsTitle', 'Living world'))}</h4><div class="recipes">${worlds.map(pack => `<div class="recipe-cell"><button class="recipe${pack.soon ? ' soon' : ''}" ${pack.soon ? 'disabled aria-disabled="true"' : pack.action ? `data-action="${esc(pack.action)}"` : `data-action="pack-prepare" data-id="${esc(pack.id)}"`}><strong>${esc(loc(pack.title))}${pack.soon ? `<span class="soon-tag">${esc(t('conf.soon', 'Coming soon'))}</span>` : ''}</strong><small>${esc(loc(pack.summary))}</small></button></div>`).join('')}</div>`;
+}
+
+// Once (first launch, or the first 3.0 launch): the three worlds, the player picks one or closes. Picking prepares its
+// values among the unsaved changes; nothing is written before Save.
+function livingChoiceDialog() {
+  const worlds = livingWorlds();
+  if (!worlds.length || !isNew('livingChoice') || $('#dialog')?.open) return;
+  markSeen('livingChoice');
+  dialog.open(`${dialog.header(t('pack.choiceTitle', 'What kind of world?'), t('pack.choiceSub', 'You can change your mind later, in Server settings > Ready-made settings.'))}<div class="dialog-content"><div class="recipes">${worlds.map(pack => `<div class="recipe-cell"><button class="recipe${pack.soon ? ' soon' : ''}" ${pack.soon ? 'disabled aria-disabled="true"' : `data-choice="${esc(pack.id)}"`}><strong>${esc(loc(pack.title))}${pack.soon ? `<span class="soon-tag">${esc(t('conf.soon', 'Coming soon'))}</span>` : ''}</strong><small>${esc(loc(pack.summary))}</small></button></div>`).join('')}</div></div><footer class="dialog-foot"><button class="button ghost" data-choice="later">${esc(t('pack.choiceLater', 'Decide later'))}</button></footer>`);
+  const element = $('#dialog');
+  const onClick = event => {
+    const choice = event.target.closest('[data-choice]')?.dataset.choice;
+    if (!choice) return;
+    element.removeEventListener('click', onClick);
+    dialog.close();
+    const pack = (App.state.conf?.packs || []).find(item => item.id === choice);
+    if (choice === 'new-living-realm') { App.actions['living-realm']({}); return; }
+    if (pack) { App.state.srvTab = 'settings'; App.state.confGroup = 'presets'; App.actions['pack-prepare']({ dataset: { id: pack.id } }); }
+  };
+  element.addEventListener('click', onClick);
+}
+
+// Once, at the first launch where the realm can be made: the Squid World realm (1000 bots, self-loot). "Later" keeps
+// it in the Realms tab. Nothing is made without "Create it".
+function livingOfferDialog() {
+  const r = App.state.realms;
+  const realm = r?.realms?.find(item => item.key === 'living');
+  if (!r?.supported || !realm?.ready || realm.state !== 'absent' || !isNew('livingOffer') || $('#dialog')?.open) return;
+  markSeen('livingOffer');
+  dialog.open(`${dialog.header(t('offer.title', 'New: the Squid World realm'))}<div class="dialog-content"><p>${esc(t('offer.text', 'Squid World is our own take on levelling and a living world, next to your classic CoA realm: a fresh realm, 1000 bots from level 1, self-loot, a growing auction house, server firsts. Your CoA realm and characters are not touched.'))}</p></div><footer class="dialog-foot"><button class="button ghost" data-choice="later">${esc(t('offer.later', 'Later'))}</button><button class="button primary" data-choice="create">${icon('play')}${esc(t('offer.create', 'Create it'))}</button></footer>`);
+  const element = $('#dialog');
+  const onClick = event => {
+    const choice = event.target.closest('[data-choice]')?.dataset.choice;
+    if (!choice) return;
+    element.removeEventListener('click', onClick);
+    dialog.close();
+    if (choice === 'create') App.actions['living-realm']({});
+  };
+  element.addEventListener('click', onClick);
+}
+
+// ---------------------------------------------------------------- Essentials
+// The entries of the left column without "Advanced settings": the wizard and profile, the bots, their gear, the living
+// world, the realm and its rates, the dashboard. Two of them are pages of the launcher (VIRTUAL_TABS), not .conf groups.
+const ESSENTIALS = ['presets', 'population', 'lw-home', 'realm', 'rates', 'dashboard'];
+function essentialTabs(all) {
+  const conf = App.state.conf;
+  const living = conf.sections?.find(section => section.id === 'living')?.groups || [];
+  const virtual = { 'bot-gear': VIRTUAL_TABS['bot-gear'], 'lw-home': living.length ? VIRTUAL_TABS['lw-home'] : null };
+  return ESSENTIALS.map(id => virtual[id] ? { id, icon: virtual[id].icon, label: virtual[id].label() } : all.find(tab => tab.id === id)).filter(Boolean);
+}
+const settingOf = key => App.state.conf?.settings.find(setting => setting.key === key);
+const pendingOr = setting => App.state.pending[pendingKey(setting.file, setting.key)] ?? String(setting.value ?? '').trim();
+const VIRTUAL_TABS = {
+  // The bots' gear: Classic (generated for their level) or Self-loot (only what they loot or craft). One setting, no
+  // recreation: on an existing server the bots keep their level and what they wear; only the future changes.
+  'bot-gear': {
+    icon: 'shield', label: () => t('gear.title', 'Bot gear'),
+    view() {
+      const setting = settingOf('AiPlayerbot.CoaSelfFound');
+      if (!setting) return `<p class="muted">${esc(t('gear.missing', 'This server has no Self-loot setting (it comes with CoA Bots 2.9).'))}</p>`;
+      const selfloot = pendingOr(setting) === '1';
+      const card = (value, on, title, text) => `<div class="recipe-cell"><button class="recipe${on ? ' selected' : ''}" data-action="gear-pick" data-value="${value}"><strong>${on ? icon('check') : ''}${esc(title)}</strong><small>${esc(text)}</small></button></div>`;
+      return `<div class="recipes">${card('0', !selfloot, t('gear.classic', 'Classic'), t('gear.classicText', 'Bots get gear made for their level (our item level rules).'))}${card('1', selfloot, t('gear.selfloot', 'Self-loot'), t('gear.selflootText', 'Bots only wear what they loot or craft; nothing is generated.'))}</div>
+        <p class="status-line">${icon('info')}${esc(t('gear.note', 'Your bots keep their level and what they wear today: only what comes next changes. Then Save.'))}</p>`;
+    },
+  },
+  // The living world in one page: the bot chat switch first, then one line per theme with the way to its settings.
+  'lw-home': {
+    icon: 'globe', label: () => t('lw.title', 'Living world'),
+    view() {
+      const conf = App.state.conf;
+      const groups = conf.sections?.find(section => section.id === 'living')?.groups || [];
+      const chat = settingOf(CHAT_KEY);
+      const chatOn = chat && CHAT_READY && pendingOr(chat) === '1';
+      const banner = `<div class="preset-card chat-card"><div><strong>${icon('chat')}${esc(t('lw.chat', 'Bot chat'))}</strong><p>${esc(t('lw.chatText', 'Bots talk in the chat channels, greet and answer. Off: they stay silent, everything else goes on.'))}${CHAT_READY ? '' : ` <em>${esc(t('lw.chatSoon', 'Coming with the next bots build.'))}</em>`}</p></div>${moduleSwitch('chat-switch', chatOn, !CHAT_READY || !chat)}</div>`;
+      const lines = groups.map(id => conf.groups.find(group => group.id === id)).filter(Boolean).map(group => {
+        const count = conf.settings.filter(setting => setting.group === group.id).length;
+        return `<button class="line-action lw-line" data-action="conf-group" data-id="${esc(group.id)}">${icon(group.icon)}<span>${esc(loc(group.label))}</span><small class="muted">${esc(t('lw.count', '{n} setting(s)', { n: count }))}</small>${icon('arrow')}</button>`;
+      }).join('');
+      return `${banner}<p class="muted">${esc(t('lw.base', 'The living world is the base of SquidBots 3.0: on by default, applied as a layer on your server (levels and gear untouched). Every setting stays yours to change.'))}</p><div class="lw-lines">${lines}</div>`;
+    },
+  },
+};
+// The bot chat switch: CoaLive.Chat.Enable (CoA SquidBot 4555e923): the bots write no line any more (channels, guild,
+// night bank, whisper answers, Trade); everything else goes on. Default on (user's decision, 11/11).
+const CHAT_KEY = 'AiPlayerbot.CoaLive.Chat.Enable';
+const CHAT_READY = true;
+Object.assign(App.actions, {
+  'gear-pick': button => {
+    const setting = settingOf('AiPlayerbot.CoaSelfFound');
+    if (!setting) return;
+    const value = button.dataset.value;
+    const k = pendingKey(setting.file, setting.key);
+    if (String(setting.value ?? '').trim() === value) delete App.state.pending[k]; else App.state.pending[k] = value;
+    App.refresh('server');
+  },
+  'chat-switch': button => {
+    const setting = settingOf(CHAT_KEY);
+    if (!setting || !CHAT_READY) return;
+    const value = button.dataset.on === '1' ? '0' : '1';
+    const k = pendingKey(setting.file, setting.key);
+    if (String(setting.value ?? '').trim() === value) delete App.state.pending[k]; else App.state.pending[k] = value;
+    App.refresh('server');
+  },
+});
+
+// After a save: a pack saved keeps the values it replaced (to go back); going back saved forgets them.
+async function packAfterSave(changes, realm) {
+  const target = realm || 'coa';
+  const saved = (key, value) => changes.some(change => change.key === key && String(change.value).trim() === value);
+  const prepared = App.state.packPrepared;
+  if (prepared?.target === target) {
+    const replaced = prepared.previous.filter(item => saved(item.key, prepared.changes[item.key]));
+    if (replaced.length) await App.api.rememberPack(prepared.id, replaced, realm).catch(() => {});
+  }
+  const undo = App.state.packUndoPrepared;
+  if (undo?.target === target && undo.previous.every(item => saved(item.key, item.value) || String(App.state.conf.settings.find(setting => setting.key === item.key)?.value ?? '').trim() === item.value)) {
+    await App.api.forgetPack(realm).catch(() => {});
+  }
+  App.state.packPrepared = null;
+  App.state.packUndoPrepared = null;
+}
+
 async function saveConf(restart) {
   const realm = confRealm();
   const changes = Object.values(App.state.pending);
   const result = await App.api.saveServerSettings(changes, realm);
+  await packAfterSave(changes, realm);
   App.state.pending = {};
   toast(result.written.length ? t('conf.savedFiles', 'Saved in {files}.', { files: result.written.join(', ') }) : t('conf.nothing', 'Nothing changed.'), 'success');
   // Settings the world reads again with .reload config (bot damage, tank threat...): applied at once when it runs;

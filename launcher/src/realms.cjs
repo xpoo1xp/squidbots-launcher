@@ -17,7 +17,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { portOpen } = require('./server-control.cjs');
 const { validate } = require('./server-config.cjs');
-const CATALOG = require('./data/server-settings.json');
+const CATALOG = require('./catalog.cjs');
 const live = require('./live.cjs');
 const eco = require('./eco.cjs');
 const os = require('node:os');
@@ -63,12 +63,24 @@ const MODES = {
       'worldserver.conf': { 'PlayerStart.CustomSpells': '1', 'AlwaysMaxSkillForLevel': '1', 'CharacterCreating.Disabled.ClassMask': '4294966783' },
     },
   },
+  // 3.0 "New living server": a CoA realm opening like an official server (docs/LIVING-WORLDS-3.0.md). Its characters
+  // database starts empty (no character, no auction); the launch mode and the auction house launch curve are imposed,
+  // the rest (Solo self-found, the Living pack, the economy) is written once as the realm's own values.
+  living: {
+    id: 5, name: 'Malfurion', prefix: 'rndlv', step: 4,
+    keys: {
+      'playerbots.conf': { 'AiPlayerbot.CoaFreshStart.Enable': '1', 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable': '1' },
+    },
+  },
 };
 // Tables the new characters database needs filled (the world fails or misbehaves without them).
 const SEED_TABLES = ['updates', 'updates_include', 'worldstates', 'active_arena_season', 'playerbots_names', 'playerbots_guild_names',
   'playerbots_arena_team_names', 'coa_build_creator', 'coa_build_creator_enchant', 'coa_build_creator_item_type', 'coa_build_creator_spell',
   'instance_reset', 'pool_quest_save'];
-const DEFAULT_BOTS = 150;
+// Wildcard and Reborn start with 500 bots (user, 11/11): only a realm being created; one made before keeps its count.
+const DEFAULT_BOTS = 500;
+// The Squid World realm (user's decision, 11/11): 1000 bots, editable like any realm's count.
+const LIVING_BOTS = 1000;
 const KEY = /^[a-z]{3,12}$/;
 const CONF_KEY = /^[A-Za-z][A-Za-z0-9_.-]{0,99}$/;
 const FILE_ID = /^[A-Za-z0-9_.-]{1,60}\.conf$/;
@@ -121,9 +133,15 @@ function copyDump(root, args, target) {
     load.once('error', reject);
   });
 }
-const hasDatabase = async (root, name) => (await sql(root, `SHOW DATABASES LIKE '${name}'`)) === name;
 
 // ---------------------------------------------------------------- realm files
+// The values the player changed for a realm (the number on its Settings button): on the living server, those written
+// at its creation and left as they were are its starting values, not changes (0.4.1-beta.9 showed « 101 » on a realm
+// nobody had touched).
+function changedCount(key, own) {
+  const start = key === 'living' ? livingOwn() : {};
+  return Object.entries(own).reduce((sum, [file, keys]) => sum + Object.entries(keys).filter(([name, value]) => String(value) !== start[file]?.[name]).length, 0);
+}
 async function realmFile(root, key) { return readJson(path.join(dirOf(root, key), 'realm.json')); }
 async function ownSettings(root, key) {
   const own = (await readJson(path.join(dirOf(root, key), 'settings.json'))) || {};
@@ -156,6 +174,15 @@ async function processOf(root, key) {
   return state?.pid && pidAlive(state.pid) ? Number(state.pid) : 0;
 }
 
+// What the realm imposes, with what depends on the installed core: on a core that still has mod-ah-bot-plus, the new
+// living server keeps the old AH bot off (it would fill the auction house with epics on day 1). On a core with
+// SquidBots-AH nothing is forced: that master key also drives the merged bot.
+async function imposedNow(root, key, saved) {
+  const out = imposed(key, saved);
+  if (key === 'living' && (await require('./modules.cjs').ahbotKind(root)) !== 'squidbots') out['mod_ahbot.conf'] = { ...out['mod_ahbot.conf'], 'AuctionHouseBot.Enable': '0' };
+  return out;
+}
+
 // What the realm imposes (layer 3), by settings file: the keys of its mode and those that make it a realm of its own.
 function imposed(key, saved) {
   const m = mode(key);
@@ -175,6 +202,9 @@ function imposed(key, saved) {
   // CoA tells its random bots from alts by this prefix: it must be the realm's bot prefix (else its bots count as alts).
   out['coa.conf'] = { ...out['coa.conf'], 'CoA.RandomBotAccountPrefix': `"${m.prefix}"` };
   out['playerbots.conf'] = { ...out['playerbots.conf'], 'AiPlayerbot.RandomBotAccountPrefix': `"${m.prefix}"`, 'AiPlayerbot.CoaStatusFile': '"Logs/bot-status.json"', 'AiPlayerbot.CommandServerPort': '0' };
+  // The bots' data files (world.json for the dashboard) in the realm's own Logs/squidbot: a folder the player set on CoA
+  // is never copied, or two worlds would write the same files.
+  out['playerbots.conf']['AiPlayerbot.CoaDataDir'] = '""';
   return out;
 }
 
@@ -207,7 +237,7 @@ async function status(root, { live: withLive = true } = {}) {
     const open = await portOpen(p.worldPort);
     const pid = await processOf(root, key);
     const own = await ownSettings(root, key);
-    const changed = Object.values(own).reduce((sum, keys) => sum + Object.keys(keys).length, 0);
+    const changed = changedCount(key, own);
     let bots = Number(own['playerbots.conf']?.[BOT_COUNT[1]]);
     if (!Number.isFinite(bots)) bots = Number(confValue(await fsp.readFile(path.join(BOTS_CONFIGS(root), 'modules', 'playerbots.conf'), 'utf8').catch(() => ''), BOT_COUNT[1])) || null;
     let info = null;
@@ -247,7 +277,7 @@ async function writeConfigs(root, key, saved) {
   const edits = new Map();
   const add = (fileId, keys) => edits.set(fileId, { ...edits.get(fileId), ...keys });
   for (const [fileId, keys] of Object.entries(await ownSettings(root, key))) add(fileId, keys);
-  for (const [fileId, keys] of Object.entries(imposed(key, saved))) add(fileId, keys);
+  for (const [fileId, keys] of Object.entries(await imposedNow(root, key, saved))) add(fileId, keys);
   const ws = await fsp.readFile(path.join(target, 'worldserver.conf'), 'utf8');
   const chars = confValue(ws, 'CharacterDatabaseInfo') || '';
   if (chars.split(';').length < 5) throw new Error('CharacterDatabaseInfo cannot be read in worldserver.conf.');
@@ -278,7 +308,7 @@ async function settingsOf(root, key, overview) {
   const saved = await realmFile(root, key);
   if (!saved) throw new Error('Create the realm first.');
   const own = await ownSettings(root, key);
-  const lock = imposed(key, saved);
+  const lock = await imposedNow(root, key, saved);
   const unquote = (setting, value) => (setting.kind === 'quoted' ? String(value).replace(/^"|"$/g, '') : String(value));
   const settings = overview.settings.map(setting => {
     const locked = lock[setting.file]?.[setting.key];
@@ -296,7 +326,7 @@ async function saveSettings(root, key, changes) {
   if (!saved) throw new Error('Create the realm first.');
   if (!Array.isArray(changes) || !changes.length || changes.length > 200) throw new Error('Nothing to save.');
   const own = await ownSettings(root, key);
-  const lock = imposed(key, saved);
+  const lock = await imposedNow(root, key, saved);
   const errors = {};
   for (const change of changes) {
     if (lock[change?.file]?.[change?.key] !== undefined) { errors[change.key] = 'Set by the game mode of this realm.'; continue; }
@@ -310,7 +340,11 @@ async function saveSettings(root, key, changes) {
   }
   if (Object.keys(errors).length) throw Object.assign(new Error(`Some values were refused: ${Object.entries(errors).map(([k, m]) => `${k}: ${m}`).join(' ')}`), { fields: errors });
   await writeOwn(root, key, own);
-  return { written: [saved.name], backup: null };
+  // A running world reads its own configs again on ".reload config": they are written now (before, only at its next
+  // start, so a reload read the old values: the Bot chat switch of a running realm did nothing until a restart).
+  const running = await portOpen(saved.worldPort);
+  if (running) await writeConfigs(root, key, saved);
+  return { written: [saved.name], backup: null, running };
 }
 
 // ---------------------------------------------------------------- modules of a realm
@@ -326,6 +360,16 @@ const MODULE_KEYS = {
   rotation: { file: 'coa.conf', key: 'CoA.RotationAssist.Enable', on: { 'CoA.RotationAssist.Enable': '1' }, off: { 'CoA.RotationAssist.Enable': '0' } },
   multirace: { file: 'coa_custom_races.conf', key: 'CoACustomRaces.Enable', on: { 'CoACustomRaces.Enable': '1' }, off: { 'CoACustomRaces.Enable': '0', 'CoACustomRaces.BotsEnable': '0' } },
 };
+// SquidBots-AH (CoA Bots 3.0, mod-ah-bot-plus out of the core): its own switch in playerbots.conf, and the master key of
+// mod_ahbot.conf put on with it (`also`), since the merged bot still reads it.
+const AH_SWITCH = 'AiPlayerbot.CoaEconomy.AHBot.Enable';
+const AH_MERGED = { file: 'playerbots.conf', key: AH_SWITCH, on: { [AH_SWITCH]: '1' }, off: { [AH_SWITCH]: '0' }, also: { file: 'mod_ahbot.conf', on: { 'AuctionHouseBot.Enable': 'true' } } };
+async function moduleKeysOf(root) {
+  // The old mod-ah-bot-plus is no longer shown by the launcher (user's decision, 09/11): only SquidBots-AH has a switch.
+  if ((await require('./modules.cjs').ahbotKind(root)) === 'squidbots') return { ...MODULE_KEYS, ahbot: AH_MERGED };
+  const { ahbot, ...rest } = MODULE_KEYS;
+  return rest;
+}
 
 async function coaModuleText(root, fileId) {
   const file = path.join(BOTS_CONFIGS(root), relOf(fileId));
@@ -336,9 +380,9 @@ async function modulesOf(root, key) {
   const saved = await realmFile(root, key);
   if (!saved) throw new Error('Create the realm first.');
   const own = await ownSettings(root, key);
-  const lock = imposed(key, saved);
+  const lock = await imposedNow(root, key, saved);
   const list = [];
-  for (const [id, module] of Object.entries(MODULE_KEYS)) {
+  for (const [id, module] of Object.entries(await moduleKeysOf(root))) {
     const text = await coaModuleText(root, module.file);
     if (text === null) continue;
     const coaOn = isOn(confValue(text, module.key));
@@ -353,17 +397,22 @@ async function modulesOf(root, key) {
 
 // state: 'on', 'off', or 'coa' (follow Conquest of Azeroth again). The realm must be stopped: modules are read at start.
 async function setModule(root, key, id, state) {
-  const module = MODULE_KEYS[id];
+  const module = (await moduleKeysOf(root))[id];
   if (!module || !['on', 'off', 'coa'].includes(state)) throw new Error('Unknown module.');
   const saved = await realmFile(root, key);
   if (!saved) throw new Error('Create the realm first.');
-  if (imposed(key, saved)[module.file]?.[module.key] !== undefined) throw new Error('Set by the game mode of this realm.');
+  if ((await imposedNow(root, key, saved))[module.file]?.[module.key] !== undefined) throw new Error('Set by the game mode of this realm.');
   if (await portOpen(saved.worldPort) || await processOf(root, key)) throw new Error('Stop this realm first: its modules are read when it starts.');
   const own = await ownSettings(root, key);
   const keys = { ...module.on, ...module.off };
   own[module.file] = { ...own[module.file] };
   for (const name of Object.keys(keys)) delete own[module.file][name];
   if (state !== 'coa') Object.assign(own[module.file], module[state]);
+  if (module.also) {
+    own[module.also.file] = { ...own[module.also.file] };
+    for (const name of Object.keys(module.also.on)) delete own[module.also.file][name];
+    if (state === 'on') Object.assign(own[module.also.file], module.also.on);
+  }
   await writeOwn(root, key, own);
   return modulesOf(root, key);
 }
@@ -412,8 +461,13 @@ async function skipCoaAtStart(root) {
 // ---------------------------------------------------------------- create
 // MySQL must run. Never touches a database that already exists (a realm removed by hand and created again keeps
 // its characters).
-async function create(root, key, { bots = DEFAULT_BOTS, notify = () => {} } = {}) {
+// db: the MySQL calls (tests give their own, to check what is written where).
+async function create(root, key, { bots = key === 'living' ? LIVING_BOTS : DEFAULT_BOTS, notify = () => {}, name, db = { sql, copyDump } } = {}) {
   const m = mode(key);
+  const run = { sql: (_root, query) => db.sql(root, query), copyDump: (_root, args, target) => db.copyDump(root, args, target) };
+  const exists = async database => (await run.sql(root, `SHOW DATABASES LIKE '${database}'`)) === database;
+  // The new living server takes the name the player gave it (letters, digits, spaces, ' and -).
+  const realmName = key === 'living' && typeof name === 'string' && /^[\p{L}\p{N} '-]{2,32}$/u.test(name.trim()) ? name.trim() : m.name;
   if (!fs.existsSync(worldExe(root))) throw new Error('The realms need CoA Bots installed in this server.');
   if (!versionReady(botsVersion(root)) || !updaterKnows(root, key)) throw new Error('This realm needs a newer CoA Bots: its update tool must know the realm databases.');
   await refreshBotConfigs(root);
@@ -423,53 +477,93 @@ async function create(root, key, { bots = DEFAULT_BOTS, notify = () => {} } = {}
   for (const port of [p.worldPort, p.raPort]) if (await portOpen(port) && !(await processOf(root, key))) throw new Error(`Port ${port} is already used by another program.`);
 
   // The realm id: the usual one, unless another realm of this server already has it.
-  const rows = (await sql(root, 'SELECT id, name FROM acore_auth.realmlist')).split(/\r?\n/).filter(Boolean).map(line => line.split('\t'));
+  const rows = (await run.sql(root, 'SELECT id, name FROM acore_auth.realmlist')).split(/\r?\n/).filter(Boolean).map(line => line.split('\t'));
   let id = m.id;
-  const same = rows.find(([, name]) => name === m.name);
+  const same = rows.find(([, listed]) => listed === realmName);
   if (same) id = Number(same[0]);
   else if (rows.some(([rid]) => Number(rid) === id)) id = Math.max(...rows.map(([rid]) => Number(rid))) + 1;
 
   const chars = `acore_characters_${key}`;
   const botsDb = `acore_playerbots_${key}`;
-  if (!(await hasDatabase(root, chars))) {
+  if (!(await exists(chars))) {
     notify(`Creating ${chars}…`);
-    await sql(root, `CREATE DATABASE ${chars} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
-    await copyDump(root, ['--no-data', '--skip-triggers', 'acore_characters'], chars);
-    const present = new Set((await sql(root, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'acore_characters'")).split(/\r?\n/));
+    await run.sql(root, `CREATE DATABASE ${chars} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    await run.copyDump(root, ['--no-data', '--skip-triggers', 'acore_characters'], chars);
+    const present = new Set((await run.sql(root, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'acore_characters'")).split(/\r?\n/));
     const seed = SEED_TABLES.filter(table => present.has(table));
-    if (seed.length) await copyDump(root, ['--no-create-info', 'acore_characters', ...seed], chars);
+    if (seed.length) await run.copyDump(root, ['--no-create-info', 'acore_characters', ...seed], chars);
   }
-  if (!(await hasDatabase(root, botsDb))) {
+  if (!(await exists(botsDb))) {
     notify(`Creating ${botsDb}…`);
-    await sql(root, `CREATE DATABASE ${botsDb} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
-    await copyDump(root, ['acore_playerbots'], botsDb);
+    await run.sql(root, `CREATE DATABASE ${botsDb} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    await run.copyDump(root, ['acore_playerbots'], botsDb);
     // The bot state of the CoA realm is not this realm's: its bots are made again with their own prefix.
-    const present = new Set((await sql(root, `SELECT table_name FROM information_schema.tables WHERE table_schema = '${botsDb}'`)).split(/\r?\n/));
-    for (const table of ['playerbots_random_bots', 'playerbots_coa_brain_usage', 'playerbots_account_type']) if (present.has(table)) await sql(root, `TRUNCATE ${botsDb}.${table}`);
+    const present = new Set((await run.sql(root, `SELECT table_name FROM information_schema.tables WHERE table_schema = '${botsDb}'`)).split(/\r?\n/));
+    for (const table of ['playerbots_random_bots', 'playerbots_coa_brain_usage', 'playerbots_account_type']) if (present.has(table)) await run.sql(root, `TRUNCATE ${botsDb}.${table}`);
   }
   // The worldserver logs in as the user of its DatabaseInfo, which only has rights on the repack's own databases.
   const ws = await fsp.readFile(path.join(BOTS_CONFIGS(root), 'worldserver.conf'), 'utf8');
   const user = ((confValue(ws, 'CharacterDatabaseInfo') || '').split(';')[2] || 'acore').replace(/'/g, '');
-  const hosts = (await sql(root, `SELECT host FROM mysql.user WHERE user = '${user}'`)).split(/\r?\n/).filter(Boolean);
-  for (const host of hosts) for (const db of [chars, botsDb]) await sql(root, `GRANT ALL PRIVILEGES ON ${db}.* TO '${user}'@'${host.replace(/'/g, '')}'`);
-  await listRealm(root, { id, name: m.name, worldPort: p.worldPort });
+  const hosts = (await run.sql(root, `SELECT host FROM mysql.user WHERE user = '${user}'`)).split(/\r?\n/).filter(Boolean);
+  for (const host of hosts) for (const database of [chars, botsDb]) await run.sql(root, `GRANT ALL PRIVILEGES ON ${database}.* TO '${user}'@'${host.replace(/'/g, '')}'`);
+  await listRealm(root, { id, name: realmName, worldPort: p.worldPort }, run.sql);
 
-  const saved = { key, id, name: m.name, worldPort: p.worldPort, raPort: p.raPort, autostart: true, created: new Date().toISOString() };
+  const saved = { key, id, name: realmName, worldPort: p.worldPort, raPort: p.raPort, autostart: true, created: new Date().toISOString() };
   await fsp.writeFile(path.join(dir, 'realm.json'), JSON.stringify(saved, null, 2));
   // A new realm starts with fewer bots than most CoA realms: one more world costs memory.
   const own = await ownSettings(root, key);
+  let changed = false;
   if (!own['playerbots.conf']?.[BOT_COUNT[1]]) {
     const count = String(Math.max(0, Math.min(2000, m.bots ?? (Number(bots) || DEFAULT_BOTS))));
     own['playerbots.conf'] = { ...own['playerbots.conf'], [BOT_COUNT[0]]: count, [BOT_COUNT[1]]: count };
-    await writeOwn(root, key, own);
+    changed = true;
   }
+  // The new living server: its own values written once (a value the player already set for this realm stays).
+  if (key === 'living') {
+    const ahMerged = (await require('./modules.cjs').ahbotKind(root)) === 'squidbots';
+    for (const [file, keys] of Object.entries(livingOwn({ ahMerged }))) own[file] = { ...keys, ...own[file] };
+    changed = true;
+  }
+  if (changed) await writeOwn(root, key, own);
   await writeConfigs(root, key, saved);
   return saved;
 }
 
+// The own values of the new living server (docs/LIVING-WORLDS-3.0.md), written once at its creation; the player changes
+// them later like any realm setting. Solo self-found as it is, the Living pack, the server firsts, and the economy of
+// CoA Economie: an auction house that fills up gradually from the start, never empty, with no epics at first.
+function livingOwn({ ahMerged = true } = {}) {
+  const own = {};
+  const fileOf = key => CATALOG.settings.find(setting => setting.key === key)?.file;
+  const put = (file, key, value) => { if (file) own[file] = { ...own[file], [key]: String(value) }; };
+  for (const [key, value] of Object.entries(CATALOG.recipes.find(recipe => recipe.id === 'self-found-world')?.changes || {})) put(fileOf(key), key, value);
+  for (const [key, value] of Object.entries(CATALOG.packs.find(pack => pack.id === 'living')?.changes || {})) if (ahMerged || key !== 'AiPlayerbot.CoaEconomy.AHBot.Enable') put(fileOf(key), key, value);
+  const E = 'AiPlayerbot.CoaEconomy.';
+  // A realm that opens like a new official server (Pilote, 11/11): fresh start, launch curve, server firsts, self-loot,
+  // bot chat on. Written on this new realm only; an existing realm keeps the core's defaults.
+  put('playerbots.conf', 'AiPlayerbot.CoaWorld.ServerFirst.Enable', 1);
+  put('playerbots.conf', 'AiPlayerbot.CoaFreshStart.Enable', 1);
+  put('playerbots.conf', `${E}LaunchCurve.Enable`, 1);
+  put('playerbots.conf', 'AiPlayerbot.CoaSelfFound', 1);
+  put('playerbots.conf', 'AiPlayerbot.CoaLive.Chat.Enable', 1);
+  // Bots need items: Need on real upgrades (user, 11/11); the other realms keep Greed.
+  put('playerbots.conf', 'AiPlayerbot.LootNeedRollLevel', 2);
+  for (const part of ['Filter', 'Buyer', 'Market', 'Rarity']) put('playerbots.conf', `${E}${part}.Enable`, 1);
+  put('playerbots.conf', `${E}LaunchCurve.LevelMargin`, 5);
+  put('playerbots.conf', `${E}LaunchCurve.StartStockPercent`, 15);
+  put('playerbots.conf', `${E}LaunchCurve.LaunchPremiumPercent`, 100);
+  // SquidBots-AH, only on a core without mod-ah-bot-plus: on a core that still has it, the master key of mod_ahbot.conf
+  // would start the old bot too (an auction house full of epics on day 1). Nothing of the AH is written there.
+  if (ahMerged) {
+    put('playerbots.conf', `${E}AHBot.Enable`, 1);
+    for (const key of ['AuctionHouseBot.Enable', 'AuctionHouseBot.EnableSeller', 'AuctionHouseBot.Buyer.Enabled']) put('mod_ahbot.conf', key, 1);
+  }
+  return own;
+}
+
 // Its line of the realm list, made from the CoA one (address, flags, build).
-function listRealm(root, { id, name, worldPort }) {
-  return sql(root, `REPLACE INTO acore_auth.realmlist (id,name,address,localAddress,localSubnetMask,port,icon,flag,timezone,allowedSecurityLevel,population,gamebuild) SELECT ${Number(id)},'${String(name).replace(/'/g, '')}',address,localAddress,localSubnetMask,${Number(worldPort)},icon,flag,timezone,allowedSecurityLevel,0,gamebuild FROM acore_auth.realmlist WHERE id=1`);
+function listRealm(root, { id, name, worldPort }, runSql = sql) {
+  return runSql(root, `REPLACE INTO acore_auth.realmlist (id,name,address,localAddress,localSubnetMask,port,icon,flag,timezone,allowedSecurityLevel,population,gamebuild) SELECT ${Number(id)},'${String(name).replace(/'/g, '')}',address,localAddress,localSubnetMask,${Number(worldPort)},icon,flag,timezone,allowedSecurityLevel,0,gamebuild FROM acore_auth.realmlist WHERE id=1`);
 }
 
 // The name of a realm in the game's realm list (its card): kept in realm.json, written to the list now when MySQL
@@ -596,6 +690,10 @@ function logsSize(root, key) {
   try { return fs.readdirSync(dir).reduce((sum, name) => { try { return sum + fs.statSync(path.join(dir, name)).size; } catch { return sum; } }, 0); } catch { return 0; }
 }
 
+// The launcher's NUMA pinning (src/numa.cjs), set by main.cjs: a realm's world joins the node of the others.
+let pinWorld = null;
+function setPinner(fn) { pinWorld = typeof fn === 'function' ? fn : null; }
+
 function launch(root, key, why, env) {
   const dir = dirOf(root, key);
   fs.mkdirSync(path.join(dir, 'Logs'), { recursive: true });
@@ -605,9 +703,13 @@ function launch(root, key, why, env) {
   // realm, so two worlds applying their updates at once never remove each other's file (ERROR 1045).
   const tmp = path.join(dir, 'tmp');
   fs.mkdirSync(tmp, { recursive: true });
+  fs.rmSync(path.join(dir, 'Logs', '.exit.json'), { force: true });
   const child = spawn(worldExe(root), ['-c', 'configs\\worldserver.conf'], { cwd: dir, windowsHide: true, detached: !env, stdio: ['ignore', log, log], env: { ...process.env, ...env, TEMP: tmp, TMP: tmp } });
   fs.closeSync(log);
   fs.writeFileSync(path.join(dir, '.state.json'), JSON.stringify({ pid: child.pid, exe: worldExe(root), started: new Date().toISOString() }));
+  // Its exit code, while the launcher runs: 0 a clean stop, 2 a GM's .server restart, anything else a crash.
+  child.on('exit', code => { try { fs.writeFileSync(path.join(dir, 'Logs', '.exit.json'), JSON.stringify({ code, at: new Date().toISOString() })); } catch {} });
+  pinWorld?.(child.pid, `worldserver (${key})`).catch(() => {});
   if (!env) child.unref();
   return child;
 }
@@ -623,14 +725,51 @@ async function anotherStarting(root, except) {
   return '';
 }
 
+// How a world ended. 'shutdown': exit 0 (a GM's .server shutdown or exit), or, with no exit code known (the launcher
+// was closed, or the repack's supervisor started it), "Halting process" among the last lines of its console log.
+// 'restart': exit 2 (a GM's .server restart). 'crash': any other code, a process killed, or no clean end in its log.
+function endKind({ code, log = '' } = {}) {
+  if (code === 0) return 'shutdown';
+  if (code === 2) return 'restart';
+  if (code !== undefined) return 'crash';
+  const last = String(log).split(/\r?\n/).filter(line => line.trim()).slice(-15).join('\n');
+  return /Halting process/i.test(last) ? 'shutdown' : 'crash';
+}
+async function logTail(file, bytes = 8192) {
+  const handle = await fsp.open(file, 'r').catch(() => null);
+  if (!handle) return '';
+  try {
+    const { size } = await handle.stat();
+    const buffer = Buffer.alloc(Math.min(bytes, size));
+    await handle.read(buffer, 0, buffer.length, size - buffer.length);
+    return buffer.toString('utf8');
+  } finally { await handle.close(); }
+}
+// The last "WORLD_EXIT code=<n> at=<YYYY-MM-DDTHH:MM:SS>" of a supervisor log, if it is recent (local time).
+function lastWorldExit(log, now = Date.now(), within = 10 * 60 * 1000) {
+  const all = [...String(log).matchAll(/WORLD_EXIT code=(-?\d+) at=(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)/g)];
+  const last = all[all.length - 1];
+  if (!last) return undefined;
+  const at = new Date(last[2]).getTime();
+  return Number.isFinite(at) && now - at < within && at - now < 60000 ? Number(last[1]) : undefined;
+}
+async function realmEnd(root, key) {
+  const exit = await readJson(path.join(dirOf(root, key), 'Logs', '.exit.json'));
+  return endKind({ code: exit && 'code' in exit ? exit.code : undefined, log: await logTail(path.join(dirOf(root, key), 'Logs', 'world-console.log')) });
+}
+
 const stopping = new Set();
+// When the launcher last stopped each realm: a world that ends without it is a crash (restarted if the player wants).
+const stoppedAt = new Map();
+const stoppedOnPurpose = (key, within = 5 * 60 * 1000) => Date.now() - (stoppedAt.get(key) || 0) < within;
 async function stop(root, key) {
   const saved = await realmFile(root, key);
   if (!saved) return;
   const pid = await processOf(root, key);
   if (!pid && !(await portOpen(saved.worldPort))) return;
   stopping.add(key);
-  try { await stopWorld(root, key, saved, pid); } finally { stopping.delete(key); }
+  stoppedAt.set(key, Date.now());
+  try { await stopWorld(root, key, saved, pid); } finally { stopping.delete(key); stoppedAt.set(key, Date.now()); }
 }
 async function stopWorld(root, key, saved, pid) {
   // A world whose port never opened, not being started now (left by a start given up, or by an older launcher): no
@@ -771,4 +910,4 @@ async function clearOffline(root, { coa = false } = {}) {
   if (ids.length) await sql(root, `UPDATE acore_auth.realmlist SET flag = flag & ~2 WHERE id IN (${ids.join(',')})`);
   return ids;
 }
-module.exports = { clearOffline, setRealmName, ahbotSettingsOf, setAhbotSettingsOf, onlineRunning, shippedTables, syncShippedTables, MODES, queueMarked, memoryFor, neededMb, botsOnline, setDisabled, versionReady, modulesOf, setModule, coaAutostart, setCoaAutostart, skipCoaAtStart, anotherStarting, refreshBotConfigs, status, create, start, stop, stopAll, startMarked, setOptions, settingsOf, saveSettings, purgeBots, writeConfigs, setKey };
+module.exports = { changedCount, imposedNow, lastWorldExit, endKind, logTail, realmEnd, stoppedOnPurpose, setPinner, livingOwn, clearOffline, setRealmName, ahbotSettingsOf, setAhbotSettingsOf, onlineRunning, shippedTables, syncShippedTables, MODES, queueMarked, memoryFor, neededMb, botsOnline, setDisabled, versionReady, modulesOf, setModule, coaAutostart, setCoaAutostart, skipCoaAtStart, anotherStarting, refreshBotConfigs, status, create, start, stop, stopAll, startMarked, setOptions, settingsOf, saveSettings, purgeBots, writeConfigs, setKey };

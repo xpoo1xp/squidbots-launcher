@@ -232,6 +232,7 @@ input:focus, select:focus { border-color: var(--accent); }
 .conf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 12px 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel); }
 .conf-row.changed { border-color: var(--accent); }
 .conf-row.conf-off { opacity: .5; }
+.conf-row.conf-hide.conf-off { display: none; }
 .conf-label p { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .when { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; color: var(--faint); font-size: 11px; }
 .when .icon { width: 11px; height: 11px; }
@@ -324,6 +325,7 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(3px); }
 .realm-wildcard { --realm: #c27bff; }
 .realm-reborn { --realm: #ff8a3d; }
 .realm-dawnrise { --realm: #5cc8ff; }
+.realm-living { --realm: #7fd17a; }
 .realm-emblem.s16 { --size: 16px; } .realm-emblem.s22 { --size: 22px; } .realm-emblem.s30 { --size: 30px; } .realm-emblem.s56 { --size: 56px; } .realm-emblem.s64 { --size: 64px; }
 .realm-emblem { width: var(--size, 56px); height: var(--size, 56px); flex: 0 0 auto; display: inline-grid; place-items: center; }
 .realm-emblem svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--realm, var(--accent)) 35%, transparent)); }
@@ -427,3 +429,9 @@ summary.damage-row::-webkit-details-marker { display: none; }
 @media (max-width: 640px) { .damage-row { grid-template-columns: minmax(0, 1fr) 4.5em auto; } .damage-row input[type="range"] { grid-column: 1 / -1; grid-row: 2; } }
 .damage-class > summary > span > svg:first-child { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; transform: rotate(-90deg); transition: transform .15s; }
 .damage-class[open] > summary > span > svg:first-child { transform: none; }
+
+.realm-quick{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:8px 0 2px}.realm-quick-row{display:flex;align-items:center;gap:8px}.realm-quick small{flex-basis:100%}.conf-advanced{margin:14px 10px 4px;font-size:12px}.lw-lines{display:grid;gap:6px;margin-top:10px}.lw-line{width:100%;justify-content:flex-start;text-align:left}.lw-line small{margin-left:auto}
+/* beta.5: the quick switches sit at the top of the footer, on their own lines; the third card starts a new row. */
+.realm-more .realm-quick{display:grid;gap:6px;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}.realm-more .realm-quick-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.realm-more .realm-quick small{display:block;line-height:1.45}.realm-cards>.realm-card:nth-child(3){grid-column-start:1}
+.realm-off { display: grid; gap: 4px; justify-items: start; margin-top: 6px; }
+.realm-off small { font-size: 11.5px; line-height: 1.35; }

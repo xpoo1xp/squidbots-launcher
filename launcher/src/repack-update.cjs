@@ -15,11 +15,12 @@ const text = (value, max) => String(value ?? '').slice(0, max);
 const RELEASE = /^main-\d{8}-[0-9a-f]{7,40}$/;
 const FOLDER = /^CoA-Update-[0-9A-Za-z.-]{1,20}$/;
 
-// Versions like 2.4, 2.5-beta.1, 2.5: number by number, then a stable version before a beta of the same number.
+// Versions like 2.4, 2.5-beta.1, 3.0-test-a57, 2.5: number by number, then a stable version above a beta or test
+// build of the same number (a server on 3.0-test-a57 is offered 3.0).
 function compareVersions(a, b) {
   const key = value => {
     const match = /^(\d+(?:\.\d+)*)(.*)$/.exec(String(value || '').trim()) || [null, '0', ''];
-    return { nums: match[1].split('.').map(Number), beta: /beta|rc|pre/i.test(match[2]), step: Number(/(\d+)/.exec(match[2])?.[1] || 0) };
+    return { nums: match[1].split('.').map(Number), beta: /alpha|beta|rc|pre|test|dev/i.test(match[2]), step: Number(/(\d+)/.exec(match[2])?.[1] || 0) };
   };
   const x = key(a), y = key(b);
   for (let i = 0; i < Math.max(x.nums.length, y.nums.length); i++) if ((x.nums[i] || 0) !== (y.nums[i] || 0)) return (x.nums[i] || 0) - (y.nums[i] || 0);
@@ -35,6 +36,10 @@ function cleanManifest(data) {
   if (!/^[0-9a-f]{64}$/.test(pkg.sha256 || '') || !(pkg.size > 0) || !FOLDER.test(pkg.folder || '') || !/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/])/.test(pkg.url || '')) {
     throw new Error('The update list has no valid package.');
   }
+  // A test or pre-release build (3.0-test-a57b, 2.5-beta.1...) is never offered by the stable channel: only a beta
+  // feed, or a local test feed (127.0.0.1), may carry one.
+  const local = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(pkg.url);
+  if (data.channel !== 'beta' && !local && /[-_.](alpha|beta|rc|pre|test|dev)/i.test(String(data.version || ''))) throw new Error('The update list offers a test version on the stable channel: refused.');
   // More zips when the package is too big for one file (each one holds the same CoA-Update-x folder).
   const parts = (Array.isArray(pkg.parts) ? pkg.parts : []).slice(0, 8).map(part => {
     if (!/^[0-9a-f]{64}$/.test(part?.sha256 || '') || !(part.size > 0) || !/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/])/.test(part.url || '')) throw new Error('The update list has an invalid package part.');

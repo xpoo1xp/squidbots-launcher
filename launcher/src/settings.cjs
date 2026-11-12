@@ -10,7 +10,7 @@ const THEMES = new Set(['classic', 'abyss']);
 const CHANNELS = new Set(['stable', 'test']);
 const defaults = Object.freeze({
   language: 'zh', theme: 'abyss', channel: 'stable', startPage: 'play', realmlist: '', minimizeOnLaunch: true, reduceMotion: false,
-  autoCheckAddons: true, betaUpdates: false, hideCloseNotice: false, trayOnClose: false, notifications: true, startWithWindows: false, startServerOnOpen: false, restartWorldOnCrash: false, dailyBackup: true, lastSeenVersion: '', installPaths: {}, components: {}, instances: [], modules: { squidbots: true },
+  autoCheckAddons: true, betaUpdates: false, hideCloseNotice: false, trayOnClose: false, notifications: true, startWithWindows: false, startServerOnOpen: false, restartWorldOnCrash: false, dailyBackup: true, advancedSettings: false, numaNode: 'auto', lastSeenVersion: '', installPaths: {}, components: {}, instances: [], modules: { squidbots: true },
 });
 
 function sanitize(value) {
@@ -21,10 +21,12 @@ function sanitize(value) {
   if (THEMES.has(value.theme)) out.theme = value.theme;
   if (CHANNELS.has(value.channel)) out.channel = value.channel;
   if (typeof value.realmlist === 'string' && REALMLIST.test(value.realmlist)) out.realmlist = value.realmlist;
-  for (const key of ['minimizeOnLaunch', 'reduceMotion', 'autoCheckAddons', 'betaUpdates', 'hideCloseNotice', 'trayOnClose', 'notifications', 'startWithWindows', 'startServerOnOpen', 'restartWorldOnCrash', 'dailyBackup']) if (typeof value[key] === 'boolean') out[key] = value[key];
+  for (const key of ['minimizeOnLaunch', 'reduceMotion', 'autoCheckAddons', 'betaUpdates', 'hideCloseNotice', 'trayOnClose', 'notifications', 'startWithWindows', 'startServerOnOpen', 'restartWorldOnCrash', 'dailyBackup', 'advancedSettings']) if (typeof value[key] === 'boolean') out[key] = value[key];
   if (value.installPaths && typeof value.installPaths === 'object') {
     for (const [area, folder] of Object.entries(value.installPaths)) if (/^[a-z]{1,20}$/.test(area) && typeof folder === 'string' && path.isAbsolute(folder)) out.installPaths[area] = path.normalize(folder);
   }
+  // The NUMA node of the world and MySQL on a several-node machine: 'auto' (most free memory) or a node number.
+  if (Number.isInteger(value.numaNode) && value.numaNode >= 0 && value.numaNode < 64) out.numaNode = value.numaNode;
   if (typeof value.lastSeenVersion === 'string' && /^\d+\.\d+\.\d+$/.test(value.lastSeenVersion)) out.lastSeenVersion = value.lastSeenVersion;
   if (value.modules && typeof value.modules.squidbots === 'boolean') out.modules.squidbots = value.modules.squidbots;
   if (Array.isArray(value.instances)) out.instances = [...new Set(value.instances.filter(folder => typeof folder === 'string' && path.isAbsolute(folder)).map(folder => path.normalize(folder)))].slice(0, 12);

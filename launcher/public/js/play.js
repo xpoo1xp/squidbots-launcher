@@ -259,6 +259,7 @@ function launcherLine(version, status) {
     case 'idle': case 'checking': return t('settings.launcherLineChecking', 'Launcher {version}: looking for a new version…', { version });
     case 'downloading': return t('settings.launcherLineDownloading', 'Launcher {version}: downloading {next}…', { version, next });
     case 'downloaded': return t('settings.launcherLineDownloaded', 'Launcher {version}: {next} is ready, restart to install it', { version, next });
+    case 'unavailable': return t('settings.launcherLineUnavailable', 'Launcher {version}: update not available right now, it will be tried again later', { version });
     default: return t('settings.launcherLine', 'Launcher {version}: {message}', { version, message: status?.message || t('settings.updatesAuto', 'Launcher updates are checked automatically.') });
   }
 }
@@ -493,11 +494,14 @@ document.addEventListener('change', event => {
   const key = event.target.dataset?.setting;
   // The launcher settings shown in a page (Services, Backups) are saved the same way.
   if (!key || !(event.target.closest('#dialog') || event.target.dataset.pageSetting)) return;
-  const value = event.target.type === 'checkbox' ? (event.target.dataset.invert ? !event.target.checked : event.target.checked) : event.target.value;
+  const raw = event.target.type === 'checkbox' ? (event.target.dataset.invert ? !event.target.checked : event.target.checked) : event.target.value;
+  // A numeric choice (the NUMA node) is saved as a number, its 'auto' as it is.
+  const value = event.target.dataset.numeric && raw !== 'auto' ? Number(raw) : raw;
   guard(async () => {
     App.state.settings = await App.api.saveSettings({ [key]: value });
     if (key === 'language') { await loadLocale(value); App.render(); showSettings(); }
     if (key === 'reduceMotion') Ocean.setStill(value);
+    if (key === 'advancedSettings') App.refresh('server');
     // The beta list is read (or left) at once: the home page shows what this changes.
     if (key === 'betaUpdates') App.api.updateRefresh().then(state => { if (state) App.state.update.state = state; }).catch(() => {});
     if (key === 'theme') { applyTheme(value); Ocean.setStill(App.state.settings.reduceMotion); App.render(); if (value === 'classic' && !App.state.news) loadNews(); }

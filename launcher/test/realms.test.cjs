@@ -13,7 +13,7 @@ function repack({ knowsRealms = true, version = '2.6' } = {}) {
   fs.mkdirSync(path.join(configs, 'modules'), { recursive: true });
   fs.writeFileSync(path.join(root, 'CoA-Bots', 'Core', 'worldserver.exe'), '');
   fs.writeFileSync(path.join(root, 'CoA-Bots', 'release.json'), JSON.stringify({ version }));
-  fs.writeFileSync(path.join(root, 'CoA-Bots', 'coa_common.py'), knowsRealms ? 'MYSQL_DATA_KNOWN = {"acore_characters_wildcard", "acore_characters_reborn", "acore_characters_dawnrise"}\n' : 'MYSQL_DATA_KNOWN = {"acore_characters"}\n');
+  fs.writeFileSync(path.join(root, 'CoA-Bots', 'coa_common.py'), knowsRealms ? 'MYSQL_DATA_KNOWN = {"acore_characters_wildcard", "acore_characters_reborn", "acore_characters_dawnrise", "acore_characters_living"}\n' : 'MYSQL_DATA_KNOWN = {"acore_characters"}\n');
   fs.writeFileSync(path.join(configs, 'worldserver.conf'), [
     'RealmID = 1', 'WorldServerPort = 8085', 'Ra.Port = 3443', 'SOAP.Enabled = 1', 'Rate.XP.Kill = 1',
     'CharacterCreating.Disabled.ClassMask = 0', 'LogsDir = "C:/x/Core/Logs"',
@@ -44,7 +44,7 @@ test('without any realm, the server calls change nothing', async () => {
   await realms.stopAll(root);
   assert.deepStrictEqual(await realms.startMarked(root), []);
   const status = await realms.status(root, { live: false });
-  assert.deepStrictEqual(status.realms.map(realm => realm.state), ['absent', 'absent', 'absent']);
+  assert.deepStrictEqual(status.realms.map(realm => realm.state), ['absent', 'absent', 'absent', 'absent']);
   assert.ok(!fs.existsSync(path.join(root, 'Royaumes')));
   assert.strictEqual(snapshot(root), before);
 });
@@ -125,7 +125,12 @@ test('modules of a realm: as CoA, own on/off, back to CoA; what the mode has not
   fs.writeFileSync(path.join(modules, 'coa_custom_races.conf'), 'CoACustomRaces.Enable = 1\nCoACustomRaces.BotsEnable = 1\n');
   realmFolder(root, 'wildcard');
   const byId = list => Object.fromEntries(list.map(module => [module.id, `${module.origin}:${module.on ? 'on' : 'off'}`]));
-  assert.deepStrictEqual(byId(await realms.modulesOf(root, 'wildcard')), { bots: 'coa:on', ahbot: 'coa:on', manastorm: 'coa:on', rotation: 'mode:off', multirace: 'mode:off' });
+  // The old mod-ah-bot-plus has no switch any more (user's decision, 09/11): only SquidBots-AH, on a core that has it.
+  assert.deepStrictEqual(byId(await realms.modulesOf(root, 'wildcard')), { bots: 'coa:on', manastorm: 'coa:on', rotation: 'mode:off', multirace: 'mode:off' });
+  await assert.rejects(realms.setModule(root, 'wildcard', 'ahbot', 'off'), /Unknown module/);
+  fs.writeFileSync(path.join(root, 'CoA-Bots', 'Core', 'worldserver.exe'), 'MZ...AiPlayerbot.CoaEconomy.AHBot.Enable...');
+  fs.appendFileSync(path.join(modules, 'playerbots.conf'), 'AiPlayerbot.CoaEconomy.AHBot.Enable = 1\n');
+  assert.strictEqual(byId(await realms.modulesOf(root, 'wildcard')).ahbot, 'coa:on');
   await realms.setModule(root, 'wildcard', 'ahbot', 'off');
   await realms.setModule(root, 'wildcard', 'bots', 'off');
   assert.deepStrictEqual(byId(await realms.modulesOf(root, 'wildcard')).ahbot, 'own:off');
@@ -133,7 +138,7 @@ test('modules of a realm: as CoA, own on/off, back to CoA; what the mode has not
   const saved = JSON.parse(fs.readFileSync(path.join(root, 'Royaumes', 'wildcard', 'realm.json'), 'utf8'));
   await realms.writeConfigs(root, 'wildcard', saved);
   const conf = rel => path.join(root, 'Royaumes', 'wildcard', 'configs', 'modules', rel);
-  assert.strictEqual(value(conf('mod_ahbot.conf'), 'AuctionHouseBot.Enable'), 'false');
+  assert.strictEqual(value(conf('playerbots.conf'), 'AiPlayerbot.CoaEconomy.AHBot.Enable'), '0');
   assert.strictEqual(value(conf('playerbots.conf'), 'AiPlayerbot.Enabled'), '0');
   assert.strictEqual(value(conf('coa.conf'), 'CoA.RotationAssist.Enable'), '0');
   assert.strictEqual(value(conf('coa_custom_races.conf'), 'CoACustomRaces.Enable'), '0');
@@ -216,12 +221,13 @@ test('start with the server: a realm waits its turn, and is left stopped when me
     fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ 'playerbots.conf': { 'AiPlayerbot.MaxRandomBots': '150' } }));
   }
   await realms.queueMarked(root);
-  let list = (await realms.status(root, { live: false })).realms;
+  // The new living server is not created here: it stays absent.
+  let list = (await realms.status(root, { live: false })).realms.filter(realm => realm.state !== 'absent');
   assert.deepStrictEqual(list.map(realm => `${realm.state}:${realm.after}`), ['queued:coa', 'queued:coa', 'queued:coa']);
   assert.strictEqual(list[0].firstStart, true);
   const failed = await realms.startMarked(root, { freeMb: () => 1000 });
   assert.deepStrictEqual(failed.map(item => item.error), ['memory', 'memory', 'memory']);
-  list = (await realms.status(root, { live: false })).realms;
+  list = (await realms.status(root, { live: false })).realms.filter(realm => realm.state !== 'absent');
   assert.deepStrictEqual(list.map(realm => realm.state), ['stopped', 'stopped', 'stopped']);
   assert.deepStrictEqual(list[0].skipped, { reason: 'memory', need: realms.neededMb(150), free: 1000 });
   assert.strictEqual(realms.neededMb(300), 6600);
@@ -281,4 +287,171 @@ test('setKey keeps LF files LF, sets every line of the key and takes a value wit
 test('clearOffline: no realm running and CoA stopped sends nothing to MySQL', async () => {
   const root = repack();
   assert.deepEqual(await realms.clearOffline(root), []);
+});
+
+// A MySQL that answers like an empty server and records every statement.
+function fakeMysql() {
+  const statements = [];
+  const dumps = [];
+  return {
+    statements, dumps,
+    db: {
+      sql: async (_root, query) => {
+        statements.push(query);
+        if (/^SELECT id, name FROM acore_auth\.realmlist/.test(query)) return '1\tConquest of Azeroth';
+        if (/information_schema\.tables WHERE table_schema = 'acore_characters'/.test(query)) return 'characters\nupdates\nworldstates\nauctionhouse';
+        if (/information_schema\.tables/.test(query)) return 'playerbots_random_bots\nplayerbots_names';
+        if (/^SELECT host FROM mysql\.user/.test(query)) return 'localhost';
+        return '';
+      },
+      copyDump: async (_root, args, target) => { dumps.push({ args, target }); },
+    },
+  };
+}
+
+test('the new living server: its own databases only, the launch mode imposed, its values written once', async () => {
+  const root = repack();
+  // The update tool of CoA Bots must know the realm databases (the Builder adds them; here a mock of coa_common.py).
+  fs.writeFileSync(path.join(root, 'CoA-Bots', 'coa_common.py'), 'MYSQL_DATA_KNOWN = {"acore_characters_living", "acore_playerbots_living"}\n');
+  const coa = snapshot(path.join(root, 'CoA-Bots'));
+  const mysql = fakeMysql();
+  const saved = await realms.create(root, 'living', { name: 'Azeroth Reborn', db: mysql.db });
+  assert.deepStrictEqual([saved.id, saved.name, saved.worldPort, saved.raPort], [5, 'Azeroth Reborn', 8485, 3843]);
+  // Never a write in a database of the CoA realm or of another realm: only the living databases, its realm line and
+  // the rights of its two databases.
+  const writes = mysql.statements.filter(query => /^\s*(INSERT|REPLACE|UPDATE|DELETE|TRUNCATE|DROP|ALTER|CREATE|GRANT)\b/i.test(query));
+  assert.ok(writes.length > 0);
+  for (const query of writes) {
+    assert.ok(/acore_(characters|playerbots)_living\b/.test(query) || /^REPLACE INTO acore_auth\.realmlist .* SELECT 5,'Azeroth Reborn'/.test(query), query);
+  }
+  assert.ok(mysql.dumps.every(dump => /^acore_(characters|playerbots)_living$/.test(dump.target)));
+  // The characters database is the schema of CoA's without its rows: no character, no auction.
+  assert.ok(mysql.dumps.some(dump => dump.target === 'acore_characters_living' && dump.args.includes('--no-data')));
+  assert.ok(!mysql.dumps.some(dump => dump.target === 'acore_characters_living' && dump.args.includes('auctionhouse')));
+  // Its own values: Solo self-found, the Living pack, the server firsts and the launch curve of the economy.
+  const own = JSON.parse(fs.readFileSync(path.join(root, 'Royaumes', 'living', 'settings.json'), 'utf8'));
+  assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaSelfFound'], '1');
+  assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaWorld.ServerFirst.Enable'], '1');
+  assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaLive.Enable'], '1');
+  assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaEconomy.LaunchCurve.StartStockPercent'], '15');
+  assert.strictEqual(own['mod_dungeon_clear.conf']['DungeonClear.SelfFound.MaxGroups'], '4');
+  // The merged AH bot waits for mod-ah-bot-plus to leave the core.
+  assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaEconomy.AHBot.Enable'], undefined);
+  assert.strictEqual(own['mod_ahbot.conf'], undefined);
+  // Imposed by the mode, in its configs: the launch mode, the launch curve, its bot prefix.
+  const pb = path.join(root, 'Royaumes', 'living', 'configs', 'modules', 'playerbots.conf');
+  assert.strictEqual(value(pb, 'AiPlayerbot.CoaFreshStart.Enable'), '1');
+  assert.strictEqual(value(pb, 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable'), '1');
+  assert.strictEqual(value(pb, 'AiPlayerbot.RandomBotAccountPrefix'), '"rndlv"');
+  // The old AH bot stays off there while mod-ah-bot-plus is in the core (no epics on day 1).
+  assert.strictEqual(value(path.join(root, 'Royaumes', 'living', 'configs', 'modules', 'mod_ahbot.conf'), 'AuctionHouseBot.Enable'), '0');
+  // CoA's own files are untouched.
+  assert.strictEqual(snapshot(path.join(root, 'CoA-Bots')), coa);
+});
+
+test('SquidBots-AH: the new living server takes the merged AH bot, and a realm switches it in playerbots.conf', async () => {
+  const root = repack();
+  fs.writeFileSync(path.join(root, 'CoA-Bots', 'coa_common.py'), 'MYSQL_DATA_KNOWN = {"acore_characters_living", "acore_playerbots_living"}\n');
+  // A core without mod-ah-bot-plus: the merged bot's key, not AHBot_WorldScript.
+  fs.writeFileSync(path.join(root, 'CoA-Bots', 'Core', 'worldserver.exe'), 'MZ...AiPlayerbot.CoaEconomy.AHBot.Enable...');
+  const modules = path.join(root, 'CoA-Bots', 'Core', 'configs', 'modules');
+  fs.writeFileSync(path.join(modules, 'mod_ahbot.conf'), 'AuctionHouseBot.Enable = false\n');
+  await realms.create(root, 'living', { name: 'Azeroth Reborn', db: fakeMysql().db });
+  const own = JSON.parse(fs.readFileSync(path.join(root, 'Royaumes', 'living', 'settings.json'), 'utf8'));
+  assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaEconomy.AHBot.Enable'], '1');
+  assert.strictEqual(own['mod_ahbot.conf']['AuctionHouseBot.Enable'], '1');
+  // Nothing forced to 0 any more: that master key also drives the merged bot.
+  assert.strictEqual(value(path.join(root, 'Royaumes', 'living', 'configs', 'modules', 'mod_ahbot.conf'), 'AuctionHouseBot.Enable'), '1');
+  // A realm's AH module: its switch in playerbots.conf, the master key of mod_ahbot.conf on with it, CoA's files untouched.
+  realmFolder(root, 'wildcard');
+  await realms.setModule(root, 'wildcard', 'ahbot', 'on');
+  const wild = JSON.parse(fs.readFileSync(path.join(root, 'Royaumes', 'wildcard', 'settings.json'), 'utf8'));
+  assert.strictEqual(wild['playerbots.conf']['AiPlayerbot.CoaEconomy.AHBot.Enable'], '1');
+  assert.strictEqual(wild['mod_ahbot.conf']['AuctionHouseBot.Enable'], 'true');
+  await realms.setModule(root, 'wildcard', 'ahbot', 'coa');
+  const back = JSON.parse(fs.readFileSync(path.join(root, 'Royaumes', 'wildcard', 'settings.json'), 'utf8'));
+  assert.strictEqual(back['playerbots.conf']?.['AiPlayerbot.CoaEconomy.AHBot.Enable'], undefined);
+  assert.strictEqual(back['mod_ahbot.conf']?.['AuctionHouseBot.Enable'], undefined);
+  assert.strictEqual(value(path.join(modules, 'mod_ahbot.conf'), 'AuctionHouseBot.Enable'), 'false');
+});
+
+test('the new living server is only offered when the update tool of CoA Bots knows its databases', async () => {
+  const root = repack();
+  fs.writeFileSync(path.join(root, 'CoA-Bots', 'coa_common.py'), 'MYSQL_DATA_KNOWN = {"acore_characters_wildcard", "acore_characters_reborn", "acore_characters_dawnrise"}\n');
+  const status = await realms.status(root, { live: false });
+  assert.strictEqual(status.realms.find(realm => realm.key === 'living').ready, false);
+  await assert.rejects(realms.create(root, 'living', { db: fakeMysql().db }), /newer CoA Bots/);
+});
+
+test('the Living World realm opens like a new server: its own values at creation (Pilote, 11/11)', () => {
+  const own = realms.livingOwn()['playerbots.conf'];
+  for (const [key, value] of Object.entries({ 'AiPlayerbot.CoaFreshStart.Enable': '1', 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable': '1', 'AiPlayerbot.CoaWorld.ServerFirst.Enable': '1', 'AiPlayerbot.CoaSelfFound': '1', 'AiPlayerbot.CoaLive.Chat.Enable': '1', 'AiPlayerbot.LootNeedRollLevel': '2' })) assert.strictEqual(own[key], value, key);
+  // Events stay in a GM's hands, as on any realm.
+  for (const key of ['Invasions.Auto', 'ResourceRush.Auto', 'CapitalRaid.Auto']) assert.ok(!Object.hasOwn(own, `AiPlayerbot.CoaWorld.${key}`), key);
+});
+
+test('a realm stopped by the launcher is not a crash; one that ends alone is', () => {
+  assert.equal(realms.stoppedOnPurpose('nosuchrealm'), false);
+});
+
+test('how a world ended: a GM\'s clean stop is not a crash (exit code first, then the console log)', async () => {
+  assert.equal(realms.endKind({ code: 0 }), 'shutdown');
+  assert.equal(realms.endKind({ code: 2 }), 'restart');
+  assert.equal(realms.endKind({ code: 1 }), 'crash');
+  assert.equal(realms.endKind({ code: null }), 'crash'); // killed
+  assert.equal(realms.endKind({ code: 3221225477 }), 'crash'); // access violation
+  // No exit code known: the last lines of the console log.
+  assert.equal(realms.endKind({ log: 'World: saving\r\nHalting process...\r\n\r\n' }), 'shutdown');
+  assert.equal(realms.endKind({ log: 'Halting process...\n' + 'boot line\n'.repeat(20) }), 'crash');
+  assert.equal(realms.endKind({ log: '' }), 'crash');
+  // A realm: its exit code wins over its log.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'realm-end-'));
+  fs.mkdirSync(path.join(dir, 'Royaumes', 'living', 'Logs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'Royaumes', 'living', 'Logs', 'world-console.log'), 'Halting process...\n');
+  assert.equal(await realms.realmEnd(dir, 'living'), 'shutdown');
+  fs.writeFileSync(path.join(dir, 'Royaumes', 'living', 'Logs', '.exit.json'), JSON.stringify({ code: 2 }));
+  assert.equal(await realms.realmEnd(dir, 'living'), 'restart');
+  fs.writeFileSync(path.join(dir, 'Royaumes', 'living', 'Logs', '.exit.json'), JSON.stringify({ code: null }));
+  assert.equal(await realms.realmEnd(dir, 'living'), 'crash');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('the CoA world: its exit code from the repack supervisor log, when recent', () => {
+  const now = new Date(2026, 10, 11, 23, 0, 0).getTime();
+  const log = 'started\nWORLD_EXIT code=1 at=2026-11-11T20:00:00\nWORLD_EXIT code=2 at=2026-11-11T22:58:30\n';
+  assert.equal(realms.lastWorldExit(log, now), 2);
+  assert.equal(realms.endKind({ code: realms.lastWorldExit(log, now) }), 'restart');
+  assert.equal(realms.lastWorldExit('WORLD_EXIT code=0 at=2026-11-11T22:00:00\n', now), undefined); // too old: the log decides
+  assert.equal(realms.lastWorldExit('', now), undefined);
+});
+
+test('a realm never takes the data folder of CoA: AiPlayerbot.CoaDataDir imposed empty (its own Logs/squidbot)', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'realm-datadir-'));
+  for (const key of ['living', 'wildcard', 'reborn', 'dawnrise']) {
+    const out = await realms.imposedNow(root, key, { id: 5, worldPort: 8559, raPort: 3909 });
+    assert.equal(out['playerbots.conf']['AiPlayerbot.CoaDataDir'], '""', key);
+  }
+});
+
+test('the Settings count of the living server leaves out its starting values, and counts what the player changed', () => {
+  const own = JSON.parse(JSON.stringify(realms.livingOwn()));
+  assert.ok(Object.values(own).reduce((sum, keys) => sum + Object.keys(keys).length, 0) > 50);
+  assert.strictEqual(realms.changedCount('living', own), 0);
+  own['playerbots.conf']['AiPlayerbot.CoaLive.Chat.Enable'] = '0';
+  own['worldserver.conf'] = { ...own['worldserver.conf'], 'Rate.XP.Kill': '3' };
+  assert.strictEqual(realms.changedCount('living', own), 2);
+  assert.strictEqual(realms.changedCount('reborn', { 'worldserver.conf': { 'Rate.XP.Kill': '3' } }), 1);
+});
+
+test('a setting saved for a running realm is written in its configs at once, so ".reload config" reads it', async () => {
+  const net = require('node:net');
+  const server = net.createServer().listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const root = repack();
+    const dir = realmFolder(root, 'reborn', { worldPort: server.address().port });
+    const result = await realms.saveSettings(root, 'reborn', [{ file: 'playerbots.conf', key: 'AiPlayerbot.MaxRandomBots', value: '200' }]);
+    assert.strictEqual(result.running, true);
+    assert.strictEqual(value(path.join(dir, 'configs', 'modules', 'playerbots.conf'), 'AiPlayerbot.MaxRandomBots'), '200');
+  } finally { server.close(); }
 });

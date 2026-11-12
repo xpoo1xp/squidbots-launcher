@@ -41,6 +41,7 @@ const tweaks = require('./repack-tweaks.cjs');
 const live = require('./live.cjs');
 const modules = require('./modules.cjs');
 const realms = require('./realms.cjs');
+const { createNuma } = require('./numa.cjs');
 const eco = require('./eco.cjs');
 const { mysqlLender } = require('./mysql-lender.cjs');
 const { fixManage } = require('./manage-fix.cjs');
@@ -137,7 +138,7 @@ function serverControl() {
   const services = config.server.services.map(service => ({ ...service, port: ports[service.id] || service.port }));
   const key = `${path.resolve(serverPath())}|${services.map(service => service.port).join(',')}`;
   if (!control || control.key !== key) {
-    control = new ServerControl({ root: serverPath(), services, commands: config.server.commands, notify: status => send('repack:services', status), onAuthStarted: () => realms.onlineRunning(serverPath()) });
+    control = new ServerControl({ root: serverPath(), services, commands: config.server.commands, notify: status => send('repack:services', status), onAuthStarted: () => realms.onlineRunning(serverPath()), pin: pinNuma });
     control.key = key;
   }
   control.withBots = settings.modules?.squidbots !== false;
@@ -403,7 +404,13 @@ function handle(channel, action) {
   });
 }
 
+// NUMA (src/numa.cjs): on a several-node machine the world and MySQL stay on one node; a line in logs\launcher.log.
+const numa = createNuma({ log: line => fs.mkdir(path.join(app.getPath('userData'), 'logs'), { recursive: true }).then(() => fs.appendFile(path.join(app.getPath('userData'), 'logs', 'launcher.log'), `${new Date().toISOString()} ${line}\n`)).catch(() => {}) });
+const pinNuma = (id, root, since) => numa.pinNew(id === 'mysql' ? 'mysqld' : 'worldserver', root, since, settings.numaNode);
+realms.setPinner((pid, name) => numa.pin(pid, name, settings.numaNode));
+
 function registerIpc() {
+  handle('numa:nodes', () => numa.nodes());
   handle('bootstrap', async () => ({ config: publicConfig(), settings, client: await clientInfo(), version: app.getVersion(), launcherUpdate: launcherUpdates.status, smoke: !!smokeDir, whatsNew: whatsNew() }));
   handle('whatsnew:seen', async () => { await persist({ ...settings, lastSeenVersion: app.getVersion() }); return true; });
   handle('window', action => {
@@ -414,7 +421,7 @@ function registerIpc() {
   handle('settings:save', async patch => {
     if (!patch || typeof patch !== 'object') throw new Error('Invalid settings.');
     const next = { ...settings };
-    for (const key of ['language', 'theme', 'channel', 'startPage', 'realmlist', 'minimizeOnLaunch', 'reduceMotion', 'autoCheckAddons', 'betaUpdates', 'hideCloseNotice', 'trayOnClose', 'notifications', 'startWithWindows', 'startServerOnOpen', 'restartWorldOnCrash', 'dailyBackup']) if (Object.hasOwn(patch, key)) next[key] = patch[key];
+    for (const key of ['language', 'theme', 'channel', 'startPage', 'realmlist', 'minimizeOnLaunch', 'reduceMotion', 'autoCheckAddons', 'betaUpdates', 'hideCloseNotice', 'trayOnClose', 'notifications', 'startWithWindows', 'startServerOnOpen', 'restartWorldOnCrash', 'dailyBackup', 'numaNode', 'advancedSettings']) if (Object.hasOwn(patch, key)) next[key] = patch[key];
     // Start with Windows: the launcher opens in the background (in the notification area) at logon.
     if (Object.hasOwn(patch, 'startWithWindows') && app.isPackaged) app.setLoginItemSettings({ openAtLogin: patch.startWithWindows === true, args: ['--hidden'] });
     const switching = Object.hasOwn(patch, 'channel') && patch.channel !== settings.channel;
@@ -1425,11 +1432,17 @@ function registerIpc() {
   handle('repack:start', async id => { assertServerFree(); if (assembler.state(serverPath()).needed) throw new Error('Prepare the game data from your client first (home page).'); if (id === 'all') await startEverything(); else { await prepareStart(); await requireControl().start(text(id, 30)); if (text(id, 30) === 'auth') await realmsOnline(); } return serverInfo(); });
   // The repack's manager only stops everything (stop-all): one service alone is stopped by the launcher itself.
   const stopCoaWorld = async () => {
-    const world = requireControl().services.find(service => /world/i.test(service.id));
-    await live.raCommand(serverPath(), 'server shutdown 1s 0', 20000).catch(() => {});
-    const deadline = Date.now() + 120000;
-    while (Date.now() < deadline && await portOpen(world.port)) await new Promise(resolve => setTimeout(resolve, 1000));
-    if (await portOpen(world.port)) throw new Error('The CoA world is still stopping; try Stop all on the home page.');
+    const c = requireControl();
+    const world = c.services.find(service => /world/i.test(service.id));
+    await c.stopping(world.id, async () => {
+      await live.raCommand(serverPath(), 'server shutdown 1s 0', 20000).catch(() => {});
+      const deadline = Date.now() + 120000;
+      while (Date.now() < deadline && await portOpen(world.port)) await new Promise(resolve => setTimeout(resolve, 1000));
+      if (await portOpen(world.port)) throw new Error('The CoA world is still stopping; try Stop all on the home page.');
+      // The port closes first, then the world saves its players and bots: waited for, so MySQL is never stopped under it.
+      const saving = Date.now() + 300000;
+      while (Date.now() < saving && await c.processAlive(world.id)) await new Promise(resolve => setTimeout(resolve, 1000));
+    });
   };
   const stopOne = async id => {
     const root = serverPath();
@@ -1492,7 +1505,7 @@ function registerIpc() {
   const cardIds = async root => ({ coa: 1, ...Object.fromEntries((await realms.status(root, { live: false }).catch(() => ({ realms: [] }))).realms.filter(realm => realm.state !== 'absent' && realm.id).map(realm => [realm.key, realm.id])) });
   // The names follow the cards: the extra realms in realm.json (and the list), CoA through the network choice.
   const applyCardNames = async (root, cards) => {
-    for (const key of ['wildcard', 'reborn', 'dawnrise']) if (cards.realms[key]?.name) await realms.setRealmName(root, key, realmCards.listName(cards.realms[key])).catch(() => {});
+    for (const key of ['wildcard', 'reborn', 'dawnrise', 'living']) if (cards.realms[key]?.name) await realms.setRealmName(root, key, realmCards.listName(cards.realms[key])).catch(() => {});
     if (cards.realms.coa) {
       const current = await network.readNetwork(root);
       // Name left empty: the name chosen in Who can join, without an earlier subtitle (" - …").
@@ -1503,11 +1516,25 @@ function registerIpc() {
   };
   // A launcher that knows the cards meets this server for the first time: the official look, once; the player
   // changes it afterwards in the gear of each realm card.
+  // The authserver reads the realm cards only when it starts: whenever the card lines of its config change while it
+  // runs (a realm created, a card saved, an older choice upgraded at the launcher's start), it is restarted alone, so the
+  // realm list shows them at once. Players already in a world stay there (the authserver only serves the login and the
+  // realm list). Returns 'later' when that was not possible (an authserver not started from this repack): the cards then
+  // show at the next start of the server; 'now' when it was restarted; '' when nothing changed or it was not running.
+  const authRunning = async () => (await requireControl().status()).some(service => service.id === 'auth' && service.state === 'running');
+  const restartAuthForCards = async () => {
+    try { await stopOne('auth'); await requireControl().start('auth'); await realmsOnline(); return 'now'; }
+    catch { return 'later'; }
+  };
   applyCards = async root => {
-    if (!root || !inspectRepack(root).repack) return;
+    if (!root || !inspectRepack(root).repack) return '';
     let cards = await realmCards.read(root);
     if (!cards.version) { cards = await realmCards.save(root, realmCards.DEFAULTS); await applyCardNames(root, cards); }
-    await realmCards.apply(root, await cardIds(root));
+    // A choice saved by an older launcher: written again in this version (an untouched living card gets Malfurion).
+    else if (cards.version < realmCards.VERSION) await realmCards.save(root, cards);
+    const changed = await realmCards.apply(root, await cardIds(root));
+    if (!changed.includes('Core/configs/authserver.conf') || root !== serverPath() || !(await authRunning().catch(() => false))) return '';
+    return restartAuthForCards();
   };
   handle('cards:get', async () => {
     if (!serverPath()) throw new Error('Choose the server folder first.');
@@ -1517,18 +1544,21 @@ function registerIpc() {
     if (!serverPath()) throw new Error('Choose the server folder first.');
     const cards = await realmCards.save(serverPath(), value);
     await applyCardNames(serverPath(), cards);
-    await realmCards.apply(serverPath(), await cardIds(serverPath()));
-    const auth = (await requireControl().status()).find(service => service.id === 'auth');
-    return { cards, authRunning: auth?.state === 'running' };
+    const shown = await applyCards(serverPath()).catch(() => 'later');
+    return { cards, shown, authRunning: shown === 'later' };
   });
   handle('realms:create', async (key, options) => {
+    let shown = '';
     if (options?.start === true) {
       await realmBase(false);
-      await realms.create(serverPath(), text(key, 12), { bots: Number(options?.bots) || undefined, notify: line => send('realms:progress', line) });
+      await realms.create(serverPath(), text(key, 12), { bots: Number(options?.bots) || undefined, name: text(options?.name, 32) || undefined, notify: line => send('realms:progress', line) });
+      // The new realm's card (background, description) in the authserver's config before the authserver starts.
+      shown = await applyCards(serverPath()).catch(() => 'later');
       await realms.start(serverPath(), text(key, 12));
       await requireControl().start('auth');
       await realmsOnline();
-    } else await withMysql(() => realms.create(serverPath(), text(key, 12), { bots: Number(options?.bots) || undefined, notify: line => send('realms:progress', line) }));
+    } else { await withMysql(() => realms.create(serverPath(), text(key, 12), { bots: Number(options?.bots) || undefined, name: text(options?.name, 32) || undefined, notify: line => send('realms:progress', line) })); shown = await applyCards(serverPath()).catch(() => 'later'); }
+    const cardsLater = shown === 'later';
     // A server open to other PCs: the new realm's world port joins the firewall rules (Windows asks for the
     // administrator; refused, the realm stays created and Who can join > Open the firewall does it later).
     if ((await network.readNetwork(serverPath()).catch(() => ({}))).mode === 'open') {
@@ -1536,7 +1566,7 @@ function registerIpc() {
       const extra = (await realms.status(serverPath(), { live: false }).catch(() => ({ realms: [] }))).realms.filter(realm => realm.state !== 'absent').map(realm => realm.worldPort).filter(Boolean);
       await network.openFirewall(serverPath(), { auth: ports.auth || 3724, world: ports.world || 8085, extra }).catch(error => send('realms:progress', error.message));
     }
-    return realmsStatus();
+    return { ...(await realmsStatus()), cardsLater };
   });
   // MySQL and the authserver started by a realm's own Start (the server was stopped): stopped again with the last world
   // stopped from a card, so the home page does not stay on "2 of 3 services running". "Start the server" keeps them.
@@ -1545,7 +1575,7 @@ function registerIpc() {
   const releaseBase = async () => {
     if (!baseByRealm) return;
     const c = requireControl();
-    const world = (await c.status()).some(service => /world/i.test(service.id) && ['running', 'starting'].includes(service.state));
+    const world = (await c.status()).some(service => /world/i.test(service.id) && ['running', 'starting', 'stopping'].includes(service.state));
     const realmOn = (await realms.status(serverPath(), { live: false })).realms.some(realm => ['running', 'starting'].includes(realm.state));
     if (world || realmOn) return;
     baseByRealm = false;
@@ -1688,6 +1718,8 @@ function registerIpc() {
     if (realmKey(realm)) return realms.saveSettings(serverPath(), realmKey(realm), changes.slice(0, 200).map(change => ({ file: text(change?.file, 80), key: text(change?.key, 100), value: text(change?.value, 400), reset: change?.reset === true })));
     return serverTools().config.save(changes.slice(0, 500).map(change => ({ file: text(change?.file, 80), key: text(change?.key, 100), value: text(change?.value, 400), kind: text(change?.kind, 10) })));
   });
+  handle('srvconf:packRemember', (id, previous, realm) => serverTools().config.rememberPack(realmKey(realm) || 'coa', text(id, 40), Array.isArray(previous) ? previous.slice(0, 200) : []));
+  handle('srvconf:packForget', realm => serverTools().config.forgetPack(realmKey(realm) || 'coa'));
   handle('srvconf:backups', () => serverTools().config.backups());
   handle('srvconf:index', () => serverTools().config.index());
   // A profile: the player's own values in a file, to keep, share or put on another server.
@@ -1727,7 +1759,9 @@ function registerIpc() {
     return { ...(await sqlConsole.run(serverPath(), String(query).slice(0, 20000), { allowChanges: allowChanges === true })), backup };
   });
   const verify = require('./verify.cjs');
-  const watch = { world: null, crashes: null, restarts: [], backupDay: '', ecoAt: 0 };
+  const watch = { world: null, crashes: null, restarts: [], backupDay: '', ecoAt: 0, realms: {}, realmRestarts: {} };
+  // A realm started again after a crash: its world alone (MySQL and the authserver if they are not up), never CoA.
+  const restartRealm = async key => { await realmBase(false); await realms.start(serverPath(), key); await requireControl().start('auth'); await realmsOnline(); };
   serverStartOnOpen = async () => {
     if (!serverPath() || !inspectRepack(serverPath()).repack || serverBusy()) return;
     const services = await requireControl().status();
@@ -1751,10 +1785,32 @@ function registerIpc() {
     const before = watch.world;
     Object.assign(watch, { world, crashes: count });
     if (before === 'starting' && world === 'running' && !window?.isFocused()) notifyUser('ready');
-    if (before === 'running' && world !== 'running' && crashed) {
+    // The CoA world ended without the launcher (it was running, no task of the launcher): a crash file, or no clean
+    // end in its console log, is a crash; "Halting process" is a GM's .server shutdown (it stays stopped). The repack's
+    // supervisor keeps no exit code, so a .server restart reads as a shutdown here.
+    const stoppedByUs = Date.now() - (found.lastStop || 0) < 5 * 60 * 1000;
+    const coaEnd = stoppedByUs ? '' : before === 'running' && world === 'stopped' && quiet ? (crashed ? 'crash' : realms.endKind({ code: realms.lastWorldExit(await realms.logTail(path.join(root, 'Core', 'Logs', 'supervisor.log'))), log: await realms.logTail(path.join(root, 'Core', 'Logs', 'world-console.log')) })) : before === 'running' && world !== 'running' && crashed ? 'crash' : '';
+    // A GM's .server restart (exit 2, read from the 3.0 supervisor): started again once, not counted.
+    if (coaEnd === 'restart') startEverything().catch(() => {});
+    if (coaEnd === 'crash') {
       // At most 3 restarts an hour: a world that crashes at every start is left stopped.
       watch.restarts = watch.restarts.filter(at => Date.now() - at < 3600000);
       if (quiet && settings.restartWorldOnCrash && world === 'stopped' && watch.restarts.length < 3) { watch.restarts.push(Date.now()); notifyUser('restarted'); startEverything().catch(() => {}); }
+      else notifyUser('crash');
+    }
+    // The realm worlds: one that was running and ended without the launcher stopping it is a crash, handled like the
+    // CoA world's (restartWorldOnCrash, at most 3 an hour per realm); the CoA world stays as it is.
+    const realmList = await realms.status(root, { live: false }).then(result => result.realms).catch(() => null);
+    for (const realm of realmList || []) {
+      const was = watch.realms[realm.key];
+      watch.realms[realm.key] = realm.state;
+      if (was !== 'running' || realm.state !== 'stopped' || realms.stoppedOnPurpose(realm.key)) continue;
+      // A GM's .server shutdown stays stopped; a .server restart is started again once, not counted.
+      const end = await realms.realmEnd(root, realm.key).catch(() => 'crash');
+      if (end === 'shutdown') continue;
+      if (end === 'restart') { if (quiet) restartRealm(realm.key).catch(() => {}); continue; }
+      const restarts = watch.realmRestarts[realm.key] = (watch.realmRestarts[realm.key] || []).filter(at => Date.now() - at < 3600000);
+      if (quiet && settings.restartWorldOnCrash && restarts.length < 3) { restarts.push(Date.now()); notifyUser('restarted'); restartRealm(realm.key).catch(() => {}); }
       else notifyUser('crash');
     }
     // One automatic backup a day while MySQL runs (characters, accounts, bots), the last 7 kept.
@@ -2244,7 +2300,7 @@ function createUpdaters() {
     repackUpdater = new ClientUpdater({
       manifestUrl: channelUrl(config.server), requiredExecutable: config.server.requiredExecutable, publicKey: config.keys.server, rules: 'server', area: 'repack', fetchImpl: netFetch,
       notify: status => send('repack:progress', status),
-      beforeApply: async () => { const found = serverControl(); if (found && (await found.status()).some(service => service.state === 'running' || service.state === 'starting')) throw new Error('Stop the server before updating it.'); },
+      beforeApply: async () => { const found = serverControl(); if (found && (await found.status()).some(service => ['running', 'starting', 'stopping'].includes(service.state))) throw new Error('Stop the server before updating it.'); },
     });
   }
   if (config.server?.bots) bots = new BotsPackage({ bots: { ...config.server.bots, channelUrl: channelUrl(config.server.bots) }, key: config.keys.bots, fetchImpl: netFetch, notify: status => send('bots:progress', status), onLine: line => upgradeNotify({ line }) });
@@ -2539,7 +2595,7 @@ const CLOSE_TEXT = {
 async function closeWithNotice() {
   // Kept in the notification area: the window only hides.
   if (settings.trayOnClose && tray) { window?.hide(); return; }
-  const running = !settings.hideCloseNotice && (await serverControl()?.status().catch(() => []) || []).some(service => service.state === 'running' || service.state === 'starting');
+  const running = !settings.hideCloseNotice && (await serverControl()?.status().catch(() => []) || []).some(service => ['running', 'starting', 'stopping'].includes(service.state));
   if (running) {
     const words = CLOSE_TEXT[settings.language] || CLOSE_TEXT.en;
     const answer = await dialog.showMessageBox(window, { type: 'info', title: words.title, message: words.message, detail: words.detail, buttons: [words.close, words.cancel], defaultId: 0, cancelId: 1, checkboxLabel: words.again, noLink: true });
@@ -2581,7 +2637,7 @@ async function main() {
   // Windows shows notifications only for an app with its own id (the installer's appId; the exe itself when run from the sources).
   if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? (config.edition === 'server' ? 'org.lrrry.server' : 'org.lrrry.launcher') : process.execPath);
   createUpdaters();
-  launcherUpdates = createLauncherUpdates(app, { feedUrl: config.launcherUpdateUrl, key: config.launcherUpdateKey, fetchImpl: netFetch }, status => send('launcher:update', status), async () => {
+  launcherUpdates = createLauncherUpdates(app, { feedUrl: config.launcherUpdateUrl, key: config.launcherUpdateKey, fetchImpl: netFetch, log: line => fs.mkdir(path.join(app.getPath('userData'), 'logs'), { recursive: true }).then(() => fs.appendFile(path.join(app.getPath('userData'), 'logs', 'launcher-update.log'), `${new Date().toISOString()} ${line}\n`)).catch(() => {}) }, status => send('launcher:update', status), async () => {
     if (busyFiles || updater?.busy) throw new Error('Wait for the current operation to finish.');
     // Restarting would cut the preparation of the server in the middle (its database would start over).
     if (assembler.busy.size) throw new Error('The server is being prepared: restart the launcher when it is done.');
