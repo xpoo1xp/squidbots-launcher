@@ -239,6 +239,10 @@ input:focus, select:focus { border-color: var(--accent); }
 .conf-warn { display: flex; gap: 6px; margin-top: 6px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--warn); font-size: 12px; }
 .conf-warn .icon { width: 14px; height: 14px; }
 .num-input { width: 110px; text-align: right; }
+.conf-range { position: relative; display: inline-grid; grid-template-columns: 200px auto; align-items: center; gap: 10px; padding-bottom: 16px; }
+.conf-range output { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.conf-marks { position: absolute; left: 0; width: 200px; bottom: 0; height: 14px; pointer-events: none; }
+.conf-marks small { position: absolute; transform: translateX(-50%); color: var(--faint); font-size: 10.5px; white-space: nowrap; }
 .text-input { width: 220px; }
 .switch { position: relative; display: inline-flex; cursor: pointer; }
 .switch input { position: absolute; top: 0; left: 0; opacity: 0; width: 1px; height: 1px; margin: 0; }
@@ -333,7 +337,9 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(3px); }
 .page-head h1 .pill { vertical-align: middle; margin-left: 8px; font-family: var(--body, inherit); letter-spacing: 0; }
 .realm-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 18px; row-gap: 18px; align-items: stretch; }
 /* Each card spans the same 5 rows of the grid (subgrid): header, text, figures, buttons, footer line up from card to card. */
-.realm-card { position: relative; display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 12px; padding: 20px; border-radius: var(--radius); background: linear-gradient(180deg, color-mix(in srgb, var(--realm) 9%, var(--panel)) 0%, var(--panel) 55%); border: 1px solid color-mix(in srgb, var(--realm) 28%, var(--line)); backdrop-filter: blur(6px); transition: border-color .2s, box-shadow .2s; }
+/* One column as wide as the card (minmax(0, 1fr)): without it, the widest line inside (the links of a Squid World,
+   4 since 0.4.3) stretched the whole content past the card's frame. */
+.realm-card { position: relative; display: grid; grid-row: span 5; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 12px; padding: 20px; border-radius: var(--radius); background: linear-gradient(180deg, color-mix(in srgb, var(--realm) 9%, var(--panel)) 0%, var(--panel) 55%); border: 1px solid color-mix(in srgb, var(--realm) 28%, var(--line)); backdrop-filter: blur(6px); transition: border-color .2s, box-shadow .2s; }
 .realm-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; border-radius: var(--radius) var(--radius) 0 0; background: linear-gradient(90deg, transparent, var(--realm), transparent); opacity: .55; }
 .realm-card.on { border-color: color-mix(in srgb, var(--realm) 60%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--realm) 25%, transparent), 0 10px 40px -18px var(--realm); }
 .realm-card.on::before { opacity: 1; }
@@ -352,9 +358,10 @@ dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(3px); }
 .realm-buttons > small { grid-column: span 3; }
 .realm-card .button.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--realm) 85%, white) 0%, var(--realm) 60%, color-mix(in srgb, var(--realm) 70%, black) 100%); color: #140c02; border-color: color-mix(in srgb, var(--realm) 70%, white); box-shadow: 0 6px 20px -10px var(--realm); }
 .realm-more { display: grid; gap: 8px; align-self: start; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; }
-/* the three links line up under the three buttons */
-.realm-links { display: flex; justify-content: space-between; gap: 8px; }
-.realm-links .link-button { justify-content: center; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* the realm's links (logs, new bots, reset, restore) go to the next line when the card is narrow */
+.realm-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 14px; row-gap: 4px; }
+.realm-links .link-button { justify-content: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 100%; }
+.realm-more .realm-links .link-button:not(:disabled) { color: var(--text); }
 .realm-links .icon { width: 13px; height: 13px; flex: 0 0 auto; }
 .realm-more .link-button.danger:hover:not(:disabled) { color: var(--bad); }
 .realm-more .link-button { color: var(--muted); }
@@ -435,3 +442,55 @@ summary.damage-row::-webkit-details-marker { display: none; }
 .realm-more .realm-quick{display:grid;gap:6px;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--line)}.realm-more .realm-quick-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.realm-more .realm-quick small{display:block;line-height:1.45}.realm-cards>.realm-card:nth-child(3){grid-column-start:1}
 .realm-off { display: grid; gap: 4px; justify-items: start; margin-top: 6px; }
 .realm-off small { font-size: 11.5px; line-height: 1.35; }
+.check-line { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.reset-list { margin: 4px 0 8px 18px; max-height: 180px; overflow: auto; }
+
+/* Realms page by tabs (user, 13/11): a bar with one button per realm and its state, then ONE realm shown wide. */
+.realms-page .realms-lead { margin: 0 0 16px; position: relative; z-index: 1; }
+.realm-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.realm-tab { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; text-align: left; color: var(--muted); background: var(--panel); border: 1px solid var(--line); transition: border-color .15s, background .15s; }
+.realm-tab:hover { border-color: color-mix(in srgb, var(--realm) 45%, var(--line)); color: var(--text); }
+.realm-tab.active { color: var(--text); border-color: color-mix(in srgb, var(--realm) 70%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--realm) 16%, var(--panel)), var(--panel)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--realm) 25%, transparent); }
+.realm-tab-text { display: grid; min-width: 0; flex: 1; }
+.realm-tab-text strong { font: 700 14px var(--display); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; }
+.realm-tab-text small { font-size: 11.5px; color: var(--realm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.realm-tab-text .pill { justify-self: start; margin-top: 5px; font-size: 11px; padding-top: 2px; padding-bottom: 2px; }
+.realm-tab.st-disabled { opacity: .78; border-style: dashed; }
+.realm-tab.st-disabled .realm-emblem svg { filter: saturate(.55); }
+
+.realm-panel { position: relative; display: grid; gap: 16px; padding: 22px 24px; border-radius: var(--radius); background: linear-gradient(180deg, color-mix(in srgb, var(--realm) 9%, var(--panel)) 0%, var(--panel) 45%); border: 1px solid color-mix(in srgb, var(--realm) 30%, var(--line)); backdrop-filter: blur(6px); min-width: 0; }
+.realm-panel::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; border-radius: var(--radius) var(--radius) 0 0; background: linear-gradient(90deg, transparent, var(--realm), transparent); }
+.realm-panel.on { border-color: color-mix(in srgb, var(--realm) 60%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--realm) 22%, transparent), 0 14px 50px -24px var(--realm); }
+.realm-panel.absent { background: var(--panel); border-style: dashed; }
+.realm-panel-head { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
+.realm-panel-head .realm-name { flex: 1; display: grid; gap: 2px; }
+.realm-panel-head .realm-name h2 { font-size: 24px; }
+.realm-listname { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--text); font-size: 13px; }
+.realm-listname .icon { width: 14px; height: 14px; color: var(--realm); }
+.realm-panel-head .realm-side { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: none; }
+.realm-panel .realm-about { max-width: 900px; }
+.realm-panel-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.realm-panel-main, .realm-panel-side { display: grid; gap: 14px; min-width: 0; }
+.realm-main-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.realm-main-buttons .button { flex: 1 1 130px; justify-content: center; }
+.realm-group { display: grid; gap: 8px; padding: 14px 16px; border-radius: 12px; background: var(--well, rgba(0,0,0,.22)); border: 1px solid var(--line); min-width: 0; }
+.realm-group h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.realm-group h3 .icon { width: 14px; height: 14px; }
+.realm-group .realm-quick { display: grid; gap: 8px; margin: 0; }
+.realm-group .realm-quick-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.realm-group .realm-quick small, .realm-group > small { font-size: 12px; line-height: 1.4; }
+.realm-tool-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.realm-tool-buttons .button { flex: 1 1 170px; justify-content: center; white-space: nowrap; }
+.realm-danger { border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: color-mix(in srgb, var(--bad) 5%, var(--well, rgba(0,0,0,.22))); }
+.realm-danger h3 { color: color-mix(in srgb, var(--bad) 75%, var(--text)); }
+.button.danger-ghost { background: transparent; border: 1px solid color-mix(in srgb, var(--bad) 55%, var(--line)); color: color-mix(in srgb, var(--bad) 80%, var(--text)); }
+.button.danger-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.realm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.realm-panel .realm-promise { font-size: 14px; }
+.result-line { display: flex; gap: 12px; align-items: flex-start; }
+.result-line > .icon { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.result-line.success > .icon { color: var(--ok); }
+.result-line.error > .icon { color: var(--bad); }
+.result-line p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.reset-name-shown strong { font-size: 18px; color: var(--text); }
+@media (max-width: 1100px) { .realm-panel-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -35,7 +35,31 @@
   "AiPlayerbot.CoaWorld.WorldPvp.Skirmish.Enable",
   "AiPlayerbot.CoaWorld.WorldPvp.CapitalDefence.Enable",
   "AiPlayerbot.CoaWorld.Travel.Hearthstone",
-  "AiPlayerbot.CoaWorld.Guilds.Help"
+  "AiPlayerbot.CoaWorld.Guilds.Help",
+  "AiPlayerbot.CoaAltBags.Enable",
+  "AiPlayerbot.CoaEconomy.Artisans.LearnRareRecipes.Enable",
+  "AiPlayerbot.CoaEconomy.Artisans.MaterialsOnDelivery",
+  "AiPlayerbot.CoaEconomy.LaunchCurve.Enable",
+  "AiPlayerbot.CoaCombat.PullGuardSight.Enable",
+  "AiPlayerbot.CoaLive.ChannelQuestions.Enable",
+  "AiPlayerbot.CoaWorld.Guilds.AnswerAsk",
+  "AiPlayerbot.CoaCombat.BreathGuard.Enable",
+  "AiPlayerbot.CoaEconomy.Artisans.Enable",
+  "AiPlayerbot.CoaEconomy.CraftOrders.Enable",
+  "AiPlayerbot.CoaEconomy.Artisans.RecursiveCost.Enable",
+  "AiPlayerbot.CoaEconomy.Artisans.Stock.Enable",
+  "AiPlayerbot.CoaEconomy.Materials.Enable",
+  "AiPlayerbot.CoaEconomy.Artisans.Addon",
+  "AiPlayerbot.CoaEconomy.AHBot.Enable",
+  "AiPlayerbot.CoaEconomy.Filter.Enable",
+  "AiPlayerbot.CoaEconomy.Buyer.Enable",
+  "AiPlayerbot.CoaEconomy.Market.Enable",
+  "AiPlayerbot.CoaEconomy.Rarity.Enable",
+  "AiPlayerbot.CoaEconomy.RpgSell.Enable",
+  "AiPlayerbot.CoaEconomy.BotAuctions.Enable",
+  "AiPlayerbot.CoaEconomy.BotAuctions.RealHousePrices",
+  "AiPlayerbot.CoaEconomy.DataFile.Enable",
+  "AiPlayerbot.CoaEconomy.AuctionClock.Enable"
  ],
  "groups": [
   {
@@ -852,7 +876,7 @@
    "when": "restart",
    "key": "AiPlayerbot.CoaCombat.BreathGuard.Enable",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "label": {
     "en": "Bots surface before drowning",
     "fr": "Les bots remontent avant de se noyer",
@@ -860,10 +884,10 @@
     "zh": "机器人溺水前上浮"
    },
    "help": {
-    "en": "Off by default. On: outside a Dungeon Clear run too, a grouped bot in a dungeon, out of combat, under water for 90 s is brought back up beside its tank. Always on in a Dungeon Clear run.",
-    "fr": "Désactivé par défaut. Activé : même hors d'un run Dungeon Clear, un bot en groupe dans un donjon, hors combat, sous l'eau depuis 90 s est ramené à la surface près de son tank. Toujours actif pendant un run Dungeon Clear.",
-    "ru": "Выключено по умолчанию. Включено: и вне забега Dungeon Clear бот в группе в подземелье, вне боя, пробывший под водой 90 с, поднимается рядом со своим танком. Всегда включено в забеге Dungeon Clear.",
-    "zh": "默认关闭。开启后：即使不在 Dungeon Clear 中，副本里组队、脱战且在水下 90 秒的机器人会被拉回到坦克身边。Dungeon Clear 副本中始终开启。"
+    "en": "On by default (3.1). Bots following a player come back up for air in dungeons (Blackfathom Deeps) instead of drowning: outside a Dungeon Clear run too, a grouped bot under water for 90 s, out of combat, is brought back up beside its tank. Always on in a Dungeon Clear run.",
+    "fr": "Activé par défaut (3.1). Les bots qui suivent un joueur remontent respirer en donjon (Profondeurs de Brassenoire) au lieu de se noyer : hors Dungeon Clear aussi, un bot groupé sous l'eau depuis 90 s, hors combat, est remonté à côté de son tank. Toujours actif pendant un run Dungeon Clear.",
+    "ru": "Включено по умолчанию (3.1). Боты, следующие за игроком, всплывают за воздухом в подземельях (Непроглядная Пучина), а не тонут: и вне Dungeon Clear бот в группе, пробывший под водой 90 с вне боя, поднимается рядом со своим танком. В забеге Dungeon Clear включено всегда.",
+    "zh": "默认开启（3.1）。跟随玩家的机器人在地下城（黑暗深渊）中会上浮换气，而不会淹死：在 Dungeon Clear 之外也一样，组队机器人在非战斗状态下水下停留 90 秒后会被带回坦克身边。Dungeon Clear 期间始终开启。"
    }
   },
   {
@@ -992,6 +1016,26 @@
     "fr": "Désactivé par défaut. Activé : dans un groupe de donjon ou de raid, un bot qui n'est pas le tank ne court pas après un monstre en fuite à plus de 20 mètres de son tank (le monstre part chercher de l'aide et ramène le pack suivant). Les bots à distance continuent de lui tirer dessus.",
     "ru": "Выключено по умолчанию. Включено: в группе подземелья или рейда бот, который не танк, не бежит за убегающим мобом дальше 20 ярдов от своего танка (моб бежит за подмогой и приводит следующую группу). Боты дальнего боя продолжают стрелять.",
     "zh": "默认关闭。开启后：在地下城或团队副本队伍中，非坦克机器人不会追击离坦克超过 20 码的逃跑怪物（怪物会去求援并引来下一群）。远程机器人会继续攻击它。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaCombat.PullGuardSight.Enable",
+   "file": "playerbots.conf",
+   "group": "lw-combat",
+   "type": "bool",
+   "default": 1,
+   "when": "restart",
+   "label": {
+    "en": "Bots come out from behind walls in dungeon fights",
+    "fr": "En combat de donjon, les bots sortent de derrière les murs",
+    "ru": "В бою в подземелье боты выходят из-за стен",
+    "zh": "地下城战斗中机器人会从墙后走出"
+   },
+   "help": {
+    "en": "In a dungeon fight, healers and damage dealers no longer refuse a move just because an idle pack is nearby behind a wall. Only a pack that could see the spot counts, so ranged bots get back into line of sight and keep casting. Out of combat nothing changes.",
+    "fr": "En combat de donjon, les soigneurs et les DPS ne refusent plus un déplacement juste parce qu'un pack inactif se trouve derrière un mur à proximité. Seul un pack qui pourrait voir l'endroit compte : les bots à distance reviennent en ligne de vue et continuent de lancer leurs sorts. Hors combat, rien ne change.",
+    "ru": "В бою в подземелье лекари и бойцы больше не отказываются от перемещения только потому, что рядом за стеной стоит неактивная группа. Учитывается только группа, которая могла бы видеть это место, поэтому боты дальнего боя возвращаются в зону прямой видимости и продолжают атаковать. Вне боя ничего не меняется.",
+    "zh": "在地下城战斗中，治疗和输出不再因为墙后附近有一群未激活的怪物而拒绝移动。只有能看到该位置的怪物群才会被考虑，因此远程机器人会回到视线范围内继续施法。战斗外没有任何变化。"
    }
   },
   {
@@ -1221,7 +1265,7 @@
    "file": "playerbots.conf",
    "group": "lw-population",
    "type": "int",
-   "default": 30,
+   "default": 120,
    "min": 0,
    "max": 1800,
    "when": "reload",
@@ -1787,7 +1831,7 @@
    "file": "playerbots.conf",
    "group": "lw-crafting",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "classic": false,
    "key": "AiPlayerbot.CoaEconomy.Artisans.Enable",
@@ -1814,7 +1858,7 @@
    "file": "playerbots.conf",
    "group": "lw-crafting",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "classic": false,
    "key": "AiPlayerbot.CoaEconomy.CraftOrders.Enable",
@@ -1842,7 +1886,7 @@
    "file": "playerbots.conf",
    "group": "lw-crafting",
    "type": "int",
-   "default": 0,
+   "default": 8,
    "min": 0,
    "max": 1440,
    "when": "reload",
@@ -1871,7 +1915,7 @@
    "file": "playerbots.conf",
    "group": "lw-crafting",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "idleWhen": {
     "key": "AiPlayerbot.CoaEconomy.Artisans.Enable",
@@ -1898,7 +1942,7 @@
    "file": "playerbots.conf",
    "group": "lw-crafting",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "idleWhen": {
     "key": "AiPlayerbot.CoaEconomy.Artisans.Enable",
@@ -1921,11 +1965,111 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaEconomy.Artisans.MaterialsOnDelivery",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "bool",
+   "default": 1,
+   "when": "restart",
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Artisans.Enable",
+    "values": [
+     0
+    ]
+   },
+   "classic": false,
+   "label": {
+    "en": "Artisans: buy missing reagents on credit, paid from the cash on delivery",
+    "fr": "Artisans : composants manquants achetés à crédit, payés sur le contre-remboursement",
+    "ru": "Ремесленники: недостающие реагенты в кредит, оплата из наложенного платежа",
+    "zh": "工匠：赊购缺少的材料，从货到付款中支付"
+   },
+   "help": {
+    "en": "A bot artisan short of gold still takes the order: it buys the missing reagents on credit and pays them back from the cash on delivery.",
+    "fr": "Un artisan bot à court d'or prend quand même la commande : il achète les composants manquants à crédit et les rembourse avec le contre-remboursement.",
+    "ru": "Ремесленник-бот без золота всё равно берёт заказ: покупает недостающие реагенты в кредит и возвращает их стоимость из наложенного платежа.",
+    "zh": "缺少金币的机器人工匠仍会接单：赊购缺少的材料，再用货到付款的收入偿还。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Artisans.LearnRareRecipes.Enable",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "bool",
+   "default": 1,
+   "when": "restart",
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Artisans.Enable",
+    "values": [
+     0
+    ]
+   },
+   "classic": false,
+   "label": {
+    "en": "Artisans know rare recipes",
+    "fr": "Les artisans connaissent des recettes rares",
+    "ru": "Ремесленники знают редкие рецепты",
+    "zh": "工匠掌握稀有配方"
+   },
+   "help": {
+    "en": "Bot artisans also know a few recipes found in the world (dropped or sold by vendors), so some can craft epics.",
+    "fr": "Les artisans bots connaissent aussi quelques recettes trouvées dans le monde (butin ou vendues par des marchands), donc certains peuvent fabriquer des épiques.",
+    "ru": "Ремесленники-боты также знают несколько рецептов, найденных в мире (добыча или у торговцев), поэтому некоторые могут создавать эпические предметы.",
+    "zh": "机器人工匠还掌握少量在世界中获得的配方（掉落或商人出售），因此部分工匠能制作史诗物品。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Artisans.LearnRareRecipes.Percent",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "int",
+   "default": 15,
+   "min": 0,
+   "max": 100,
+   "when": "reload",
+   "onlyWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Artisans.LearnRareRecipes.Enable",
+    "values": [
+     1
+    ]
+   },
+   "classic": false,
+   "label": {
+    "en": "Chance per rare recipe (%)",
+    "fr": "Chance par recette rare (%)",
+    "ru": "Шанс на каждый редкий рецепт (%)",
+    "zh": "每个稀有配方的概率（%）"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Artisans.LearnRareRecipes.EpicPercent",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "int",
+   "default": 5,
+   "min": 0,
+   "max": 100,
+   "when": "reload",
+   "onlyWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Artisans.LearnRareRecipes.Enable",
+    "values": [
+     1
+    ]
+   },
+   "classic": false,
+   "label": {
+    "en": "Chance per epic recipe (%)",
+    "fr": "Chance par recette épique (%)",
+    "ru": "Шанс на каждый эпический рецепт (%)",
+    "zh": "每个史诗配方的概率（%）"
+   }
+  },
+  {
    "key": "AiPlayerbot.CoaEconomy.Materials.Enable",
    "file": "playerbots.conf",
    "group": "lw-crafting",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "idleWhen": {
     "key": "AiPlayerbot.CoaEconomy.BotAuctions.Enable",
@@ -1952,7 +2096,7 @@
    "file": "playerbots.conf",
    "group": "lw-crafting",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "idleWhen": {
     "key": "AiPlayerbot.CoaEconomy.Artisans.Enable",
@@ -2117,6 +2261,27 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaAltBags.Enable",
+   "file": "playerbots.conf",
+   "group": "lw-loot",
+   "type": "bool",
+   "default": 1,
+   "when": "reload",
+   "classic": false,
+   "label": {
+    "en": "Alt bags",
+    "fr": "Sacs des alts",
+    "ru": "Сумки альтов",
+    "zh": "小号背包"
+   },
+   "help": {
+    "en": "The SquidBots addon can compare an item with what your alt wears, and sell or destroy its grey, white or green bag items after a preview.",
+    "fr": "L’addon SquidBots peut comparer un objet avec ce que porte ton alt, et vendre ou détruire ses objets gris, blancs ou verts des sacs après un aperçu.",
+    "ru": "Аддон SquidBots может сравнить предмет с тем, что надето на альте, и продать или уничтожить серые, белые или зелёные предметы из его сумок после предпросмотра.",
+    "zh": "SquidBots 插件可将物品与小号身上的装备比较，并在预览后出售或摧毁其背包中的灰色、白色或绿色物品。"
+   }
+  },
+  {
    "file": "playerbots.conf",
    "group": "lw-social",
    "when": "reload",
@@ -2160,6 +2325,32 @@
     "fr": "Coupé : ils se taisent, tout le reste continue.",
     "ru": "Выключено: они молчат, всё остальное продолжается.",
     "zh": "关闭：它们保持沉默，其他一切照常。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaLive.ChannelQuestions.Enable",
+   "file": "playerbots.conf",
+   "group": "lw-social",
+   "type": "bool",
+   "default": 1,
+   "when": "reload",
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaLive.Chat.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Bots answer players' questions in public channels",
+    "fr": "Les bots répondent aux questions des joueurs dans les canaux publics",
+    "ru": "Боты отвечают на вопросы игроков в общих каналах",
+    "zh": "机器人在公共频道回答玩家的问题"
+   },
+   "help": {
+    "en": "An open question from a real player in a public channel (Ascension, Newcomers, zone, LookingForGroup) gets one bot's answer there, 5 to 20 seconds later. Never two bots on one question, at most one answer per player every 5 minutes.",
+    "fr": "Une question ouverte d'un vrai joueur dans un canal public (Ascension, Newcomers, zone, LookingForGroup) reçoit la réponse d'un bot dans ce canal, 5 à 20 secondes plus tard. Jamais deux bots sur une même question, une réponse au plus par joueur toutes les 5 minutes.",
+    "ru": "На открытый вопрос живого игрока в общем канале (Ascension, Newcomers, зона, LookingForGroup) один бот отвечает в этом канале через 5–20 секунд. Никогда два бота на один вопрос, не больше одного ответа одному игроку за 5 минут.",
+    "zh": "真实玩家在公共频道（Ascension、Newcomers、区域、LookingForGroup）提出的开放问题，会在 5 到 20 秒后由一个机器人在该频道回答。同一问题绝不会有两个机器人回答，每位玩家每 5 分钟最多一次回答。"
    }
   },
   {
@@ -3151,6 +3342,32 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaWorld.Guilds.AnswerAsk",
+   "file": "playerbots.conf",
+   "group": "lw-social",
+   "type": "bool",
+   "default": 1,
+   "when": "restart",
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaWorld.Guilds.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Guild officers answer players looking for a guild",
+    "fr": "Les officiers de guilde répondent aux joueurs qui cherchent une guilde",
+    "ru": "Офицеры гильдий отвечают игрокам, ищущим гильдию",
+    "zh": "公会官员回应寻找公会的玩家"
+   },
+   "help": {
+    "en": "A player without a guild who asks for one in say or a public channel (\"LF guild\", \"any guild?\") gets a word and a guild invite from an officer bot of their faction.",
+    "fr": "Un joueur sans guilde qui en cherche une en /dire ou dans un canal public (« LF guild », « any guild? ») reçoit un mot et une invitation d'un officier bot de sa faction.",
+    "ru": "Игрок без гильдии, который ищет её в /сказать или в общем канале («LF guild», «any guild?»), получает пару слов и приглашение от бота-офицера своей фракции.",
+    "zh": "没有公会的玩家在说话或公共频道里寻找公会（“LF guild”、“any guild?”）时，会收到本阵营一名官员机器人的回应和公会邀请。"
+   }
+  },
+  {
    "key": "AiPlayerbot.CoaWorld.Guilds.PlayerGuildOnline",
    "file": "playerbots.conf",
    "group": "lw-social",
@@ -3352,7 +3569,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "label": {
     "en": "SquidBots-AH: the auction house bot",
@@ -3372,7 +3589,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "reload",
    "label": {
     "en": "Auction house: CoA sellable items only",
@@ -3398,7 +3615,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "reload",
    "idleWhen": {
     "key": "AiPlayerbot.CoaEconomy.AHBot.Enable",
@@ -3420,11 +3637,42 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaEconomy.PriceScalePercent",
+   "file": "playerbots.conf",
+   "group": "lw-economy",
+   "type": "int",
+   "default": 60,
+   "min": 50,
+   "max": 150,
+   "slider": {
+    "step": 5,
+    "marks": [
+     50,
+     100,
+     150
+    ],
+    "unit": "%"
+   },
+   "when": "reload",
+   "label": {
+    "en": "Auction house prices",
+    "fr": "Prix de l'hôtel des ventes",
+    "ru": "Цены аукциона",
+    "zh": "拍卖行价格"
+   },
+   "help": {
+    "en": "Scales every price the bots ask and pay (50% = half price, 150% = half again as dear). New auctions and purchases follow at once; auctions already up keep their price until they end (12 to 48 hours).",
+    "fr": "Ajuste tous les prix que les bots demandent et paient (50 % = moitié prix, 150 % = une fois et demie plus cher). Les nouvelles enchères et les achats suivent tout de suite ; les enchères déjà posées gardent leur prix jusqu'à leur fin (12 à 48 h).",
+    "ru": "Меняет все цены, которые боты запрашивают и платят (50% = за полцены, 150% = в полтора раза дороже). Новые лоты и покупки следуют сразу; уже выставленные лоты сохраняют цену до окончания (от 12 до 48 часов).",
+    "zh": "按比例调整机器人要价和出价的所有价格（50% = 半价，150% = 贵一半）。新拍卖和购买立即生效；已上架的拍卖保持原价直到结束（12 到 48 小时）。"
+   }
+  },
+  {
    "key": "AiPlayerbot.CoaEconomy.Market.Enable",
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "label": {
     "en": "Market prices learned from real sales",
@@ -3444,7 +3692,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "idleWhen": {
     "key": "AiPlayerbot.CoaEconomy.AHBot.Enable",
@@ -3453,16 +3701,127 @@
     ]
    },
    "label": {
-    "en": "Launch auction house (new realm)",
-    "fr": "Hôtel des ventes de lancement (royaume neuf)",
-    "ru": "Аукцион запуска (новый мир)",
-    "zh": "开服拍卖行（新国度）"
+    "en": "Auction house that follows the realm's levels",
+    "fr": "Hôtel des ventes qui suit le niveau du royaume",
+    "ru": "Аукцион, следующий за уровнем мира",
+    "zh": "跟随国度等级的拍卖行"
    },
    "help": {
-    "en": "On a new realm the AH bot only lists what the realm's characters could have reached: low levels, white and green first, blues later, epics once someone has the level. Its stock grows and its launch prices fade as the population levels up.",
-    "fr": "Sur un royaume neuf, le bot de l'hôtel des ventes ne met en vente que ce que les personnages du royaume auraient pu atteindre : bas niveaux, blancs et verts d'abord, bleus ensuite, épiques quand quelqu'un a le niveau. Son stock grandit et ses prix de lancement s'effacent à mesure que la population monte de niveau.",
-    "ru": "В новом мире бот аукциона выставляет только то, до чего могли добраться персонажи мира: сначала низкие уровни, белые и зелёные, потом синие, эпические — когда кто-то достигнет уровня. Его запас растёт, а стартовые цены сходят на нет по мере роста уровня населения.",
-    "zh": "在新国度中，拍卖行机器人只上架国度角色可能达到的物品：先是低等级的白色和绿色物品，之后是蓝色，有人达到等级后才有史诗。随着人口升级，库存增长，开服价格逐渐消退。"
+    "en": "The AH bot only lists what the realm's characters can reach: low levels, white and green first, blues later, epics once someone has the level. On a new realm its stock grows and its launch prices fade as the population levels up; on an older realm it follows the levels already reached.",
+    "fr": "Le bot de l'hôtel des ventes ne met en vente que ce que les personnages du royaume peuvent atteindre : bas niveaux, blancs et verts d'abord, bleus ensuite, épiques quand quelqu'un a le niveau. Sur un royaume neuf, son stock grandit et ses prix de lancement s'effacent à mesure que la population monte de niveau ; sur un royaume plus ancien, il suit les niveaux déjà atteints.",
+    "ru": "Бот аукциона выставляет только то, до чего могут добраться персонажи мира: сначала низкие уровни, белые и зелёные, потом синие, эпические — когда кто-то достигнет уровня. В новом мире его запас растёт, а стартовые цены сходят на нет по мере роста уровня населения; в старом мире он следует уже достигнутым уровням.",
+    "zh": "拍卖行机器人只上架国度角色能够达到的物品：先是低等级的白色和绿色物品，之后是蓝色，有人达到等级后才有史诗。在新国度中，随着人口升级，库存增长，开服价格逐渐消退；在较老的国度中，它跟随已达到的等级。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-economy",
+   "when": "reload",
+   "classic": false,
+   "key": "AiPlayerbot.CoaEconomy.BotStartGoldPercent",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 100,
+   "slider": {
+    "step": 5,
+    "marks": [
+     0,
+     50,
+     100
+    ],
+    "unit": "%"
+   },
+   "label": {
+    "en": "Bots' gold",
+    "fr": "Or des bots",
+    "ru": "Золото ботов",
+    "zh": "机器人的金币"
+   },
+   "help": {
+    "en": "Share of their usual gold at creation, upkeep and back in town (0 = they start with nothing).",
+    "fr": "Part de leur or habituel à la création, à l’entretien et au retour en ville (0 = ils démarrent sans rien).",
+    "ru": "Доля их обычного золота при создании, на содержание и по возвращении в город (0 = они начинают ни с чем).",
+    "zh": "创建、维持和回城时获得的常规金币比例（0 = 一无所有地开始）。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-economy",
+   "when": "reload",
+   "classic": false,
+   "key": "AiPlayerbot.CoaEconomy.BotLevelGold",
+   "type": "text",
+   "default": "10:5000,15:10000,20:20000,25:30000,30:50000,35:70000,40:100000,45:120000,50:150000,55:200000,60:250000,65:300000,70:350000,75:400000,80:500000",
+   "label": {
+    "en": "Bots' gold by level",
+    "fr": "Or des bots par palier",
+    "ru": "Золото ботов по уровням",
+    "zh": "机器人的等级金币"
+   },
+   "help": {
+    "en": "Copper paid once when a bot reaches these levels by playing, as level:copper separated by commas (empty = none).",
+    "fr": "Cuivre versé une fois quand un bot atteint ces niveaux en jouant, sous la forme niveau:cuivre séparés par des virgules (vide = aucun).",
+    "ru": "Медь, выплачиваемая один раз, когда бот достигает этих уровней в игре, в виде уровень:медь через запятую (пусто = ничего).",
+    "zh": "机器人通过游戏达到这些等级时一次性发放的铜币，格式为 等级:铜币，用逗号分隔（留空 = 无）。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-economy",
+   "when": "reload",
+   "classic": false,
+   "key": "AiPlayerbot.CoaEconomy.LaunchCurve.UnitPriceCapGold",
+   "type": "float",
+   "default": 0.25,
+   "min": 0,
+   "max": 5,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.LaunchCurve.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Launch price cap",
+    "fr": "Plafond de prix au lancement",
+    "ru": "Потолок цен на старте",
+    "zh": "开服价格上限"
+   },
+   "help": {
+    "en": "One item costs at most this × front² gold (0 = no cap).",
+    "fr": "Un objet coûte au plus ceci × front² po (0 = pas de plafond).",
+    "ru": "Один предмет стоит не больше этого × фронт² золота (0 = без потолка).",
+    "zh": "单件物品最多卖 此值 × 前沿等级² 金币（0 = 不设上限）。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-economy",
+   "when": "reload",
+   "classic": false,
+   "key": "AiPlayerbot.CoaEconomy.LaunchCurve.UnitPriceCapUntilLevel",
+   "type": "int",
+   "default": 60,
+   "min": 1,
+   "max": 80,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.LaunchCurve.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Launch price cap ends at front level",
+    "fr": "Fin du plafond de prix au niveau du front",
+    "ru": "Потолок цен действует до уровня фронта",
+    "zh": "开服价格上限截止的前沿等级"
+   },
+   "help": {
+    "en": "The launch price cap stops when the front reaches this level.",
+    "fr": "Le plafond de prix s’arrête quand le front atteint ce niveau.",
+    "ru": "Потолок цен снимается, когда фронт достигает этого уровня.",
+    "zh": "前沿等级达到此值时，开服价格上限停止。"
    }
   },
   {
@@ -3470,7 +3829,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "reload",
    "idleWhen": {
     "key": "AiPlayerbot.CoaEconomy.AHBot.Enable",
@@ -3495,7 +3854,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "key": "AiPlayerbot.CoaEconomy.RpgSell.Enable",
    "label": {
@@ -3516,7 +3875,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "key": "AiPlayerbot.CoaEconomy.BotAuctions.Enable",
    "label": {
@@ -3538,7 +3897,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "reload",
    "classic": false,
    "idleWhen": {
@@ -3559,7 +3918,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "hidden": true,
    "label": {
@@ -3580,7 +3939,7 @@
    "file": "playerbots.conf",
    "group": "lw-economy",
    "type": "bool",
-   "default": 0,
+   "default": 1,
    "when": "restart",
    "label": {
     "en": "Auctions pause while the server is off",
@@ -4035,6 +4394,7 @@
     "AiPlayerbot.CoaCombat.CombatPurge.Enable": 1,
     "AiPlayerbot.CoaCombat.SunkenTemple.Enable": 1,
     "AiPlayerbot.CoaCombat.MoltenCore.Enable": 1,
+    "AiPlayerbot.CoaCombat.PullGuardSight.Enable": 1,
     "AiPlayerbot.CoaLive.Sessions.Enable": 0,
     "AiPlayerbot.CoaWorld.DungeonSim.Enable": 1,
     "AiPlayerbot.CoaWorld.Recovery.Enable": 1,
@@ -4067,6 +4427,8 @@
     "AiPlayerbot.CoaCombat.LootNeedEpicOnly": 0,
     "AiPlayerbot.CoaEconomy.Artisans.RecursiveCost.Enable": 1,
     "AiPlayerbot.CoaEconomy.Artisans.Stock.Enable": 1,
+    "AiPlayerbot.CoaEconomy.Artisans.MaterialsOnDelivery": 1,
+    "AiPlayerbot.CoaEconomy.Artisans.LearnRareRecipes.Enable": 1,
     "AiPlayerbot.CoaEconomy.Materials.Enable": 1,
     "AiPlayerbot.CoaEconomy.AuctionClock.Enable": 1,
     "AiPlayerbot.CoaLive.Sheath.Enable": 1,
@@ -4106,8 +4468,10 @@
     "AiPlayerbot.CoaLive.NoAwayFlag": 1,
     "AiPlayerbot.CoaWorld.Invasions.OneAtATime": 1,
     "AiPlayerbot.CoaLive.Chat.Enable": 1,
+    "AiPlayerbot.CoaLive.ChannelQuestions.Enable": 1,
     "AiPlayerbot.CoaFreshStart.CatchUp.Enable": 1,
-    "AiPlayerbot.CoaFreshStart.CatchUp.CountGameMasters": 1
+    "AiPlayerbot.CoaFreshStart.CatchUp.CountGameMasters": 1,
+    "AiPlayerbot.CoaAltBags.Enable": 1
    }
   }
  ]

@@ -25,7 +25,7 @@ test('the living world manifest shipped with the launcher is valid and makes its
   // The performance switches are technical, not game features: left out until the A/B bench (Pilote, 09/11). Pursuit stop and
   // Telegraph made the dungeon runs worse on the bench (Pilote, 09/11): the pack turns on only the combat options benched. Off-tank out too (two bot tanks fight over a monster). Real
   // battlegrounds of bots kept, no simulated ones (user, 09/11: "BGs are comfort and keep the world alive without players").
-  const switches = CATALOG.settings.filter(setting => setting.living && setting.kind === 'bool' && setting.group !== 'lw-performance' && !['AiPlayerbot.CoaWorld.ServerFirst.Enable', 'AiPlayerbot.CoaCombat.LootNeedEpicOnly', 'AiPlayerbot.CoaCombat.PursuitStop.Enable', 'AiPlayerbot.CoaCombat.Telegraph.Enable', 'AiPlayerbot.CoaCombat.OffTank.Enable', 'AiPlayerbot.CoaWorld.BgSim.Enable', 'AiPlayerbot.CoaWorld.BgSim.ReplaceAutoJoin', 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable', 'AiPlayerbot.CoaWorld.CapitalRaid.Auto', 'AiPlayerbot.CoaWorld.Invasions.Auto', 'AiPlayerbot.CoaFreshStart.Enable', 'AiPlayerbot.CoaLive.LegacyChat', 'AiPlayerbot.CoaWorld.ResourceRush.Auto', 'AiPlayerbot.CoaLive.Sessions.Enable'].includes(setting.key));
+  const switches = CATALOG.settings.filter(setting => setting.living && setting.kind === 'bool' && setting.group !== 'lw-performance' && !['AiPlayerbot.CoaWorld.ServerFirst.Enable', 'AiPlayerbot.CoaCombat.LootNeedEpicOnly', 'AiPlayerbot.CoaCombat.PursuitStop.Enable', 'AiPlayerbot.CoaCombat.Telegraph.Enable', 'AiPlayerbot.CoaCombat.OffTank.Enable', 'AiPlayerbot.CoaWorld.BgSim.Enable', 'AiPlayerbot.CoaWorld.BgSim.ReplaceAutoJoin', 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable', 'AiPlayerbot.CoaWorld.CapitalRaid.Auto', 'AiPlayerbot.CoaWorld.Invasions.Auto', 'AiPlayerbot.CoaFreshStart.Enable', 'AiPlayerbot.CoaLive.LegacyChat', 'AiPlayerbot.CoaWorld.ResourceRush.Auto', 'AiPlayerbot.CoaLive.Sessions.Enable', 'AiPlayerbot.CoaWorld.Guilds.AnswerAsk'].includes(setting.key));
   // Only the performance switches the bench validated (user's decision, 10/11): slower idle checks, upkeep spread.
   assert.deepEqual(Object.keys(livingPack.changes).filter(key => CATALOG.settings.find(setting => setting.key === key)?.group === 'lw-performance').sort(), ['AiPlayerbot.CoaLive.MaintenanceSpread', 'AiPlayerbot.CoaWorld.SlowIdleTriggers']);
   assert.deepEqual(switches.filter(setting => livingPack.changes[setting.key] !== '1').map(setting => setting.key), []);
@@ -127,6 +127,27 @@ test('a manifest option is turned into a setting; a malformed one is refused, ne
   assert.equal(built.settings.find(setting => setting.key === 'Living.City.Enable').default, '0');
   assert.equal(built.settings.filter(setting => setting.key === 'AiPlayerbot.RandomBotTalk').length, 1);
   assert.ok(built.groups.some(group => group.id === 'lw-test'));
+});
+
+test('a slider is an int with min and max, its default and marks on a step; anything else is refused', () => {
+  const base = { file: 'mod_living.conf', group: 'lw-test', type: 'int', min: 50, max: 150, label: 'x' };
+  const built = CATALOG.build(require('../src/data/server-settings.json'), {
+    groups: GROUPS,
+    options: [
+      { ...base, key: 'Living.Scale', default: 100, slider: { step: 5, marks: [50, 100, 150], unit: '%' } },
+      { ...base, key: 'Living.OffStep', default: 102, slider: { step: 5 } },
+      { ...base, key: 'Living.BadMark', default: 100, slider: { step: 5, marks: [160] } },
+      { ...base, key: 'Living.NoMax', default: 100, max: undefined, slider: { step: 5 } },
+      { ...base, key: 'Living.Float', type: 'float', default: 100, slider: { step: 5 } },
+      { ...base, key: 'Living.NoStep', default: 100, slider: { marks: [100] } },
+    ],
+  });
+  assert.deepEqual(built.settings.find(setting => setting.key === 'Living.Scale').slider, { step: 5, marks: [50, 100, 150], unit: '%' });
+  assert.deepEqual(built.refused.map(line => line.split(':')[0]).sort(), ['Living.BadMark', 'Living.Float', 'Living.NoMax', 'Living.NoStep', 'Living.OffStep']);
+  // The auction house price scale of CoA Economy 3.1: a bar from 50 to 150 %, 60 by default for every realm (user, 13/11), out of the Living server pack.
+  const scale = CATALOG.settings.find(setting => setting.key === 'AiPlayerbot.CoaEconomy.PriceScalePercent');
+  assert.deepEqual([scale.default, scale.min, scale.max, scale.when, scale.slider.step], ['60', 50, 150, 'reload', 5]);
+  assert.ok(!Object.hasOwn(CATALOG.packs.find(pack => pack.id === 'living').changes, scale.key));
 });
 
 test('a living world option shows the player\'s value or its default, writes nothing until changed, and keeps its bounds', async () => {

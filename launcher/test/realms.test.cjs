@@ -392,6 +392,14 @@ test('the new living server is only offered when the update tool of CoA Bots kno
 test('the Living World realm opens like a new server: its own values at creation (Pilote, 11/11)', () => {
   const own = realms.livingOwn()['playerbots.conf'];
   for (const [key, value] of Object.entries({ 'AiPlayerbot.CoaFreshStart.Enable': '1', 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable': '1', 'AiPlayerbot.CoaWorld.ServerFirst.Enable': '1', 'AiPlayerbot.CoaSelfFound': '1', 'AiPlayerbot.CoaLive.Chat.Enable': '1', 'AiPlayerbot.LootNeedRollLevel': '2' })) assert.strictEqual(own[key], value, key);
+  // The economy of a new Squid World (user's go, 13/11, values of Economie): gold is rare.
+  for (const [key, value] of Object.entries({ BotStartGoldPercent: '0', PriceScalePercent: '60', 'LaunchCurve.LaunchPremiumPercent': '0', 'Artisans.LearnRareRecipes.Enable': '1', 'Artisans.MaterialsOnDelivery': '1' })) assert.strictEqual(own[`AiPlayerbot.CoaEconomy.${key}`], value, key);
+  assert.strictEqual(own['AiPlayerbot.CoaEconomy.BotLevelGold'].split(',').length, 15);
+  // Guild officers answer players looking for a guild: Squid World at creation only, never through the pack (Pilote, 13/11).
+  assert.strictEqual(own['AiPlayerbot.CoaWorld.Guilds.AnswerAsk'], '1');
+  assert.ok(!Object.hasOwn(require('../src/catalog.cjs').packs.find(pack => pack.id === 'living').changes, 'AiPlayerbot.CoaWorld.Guilds.AnswerAsk'));
+  assert.ok(own['AiPlayerbot.CoaEconomy.BotLevelGold'].startsWith('10:5000,15:10000,'));
+  for (const key of ['LaunchCurve.UnitPriceCapGold', 'LaunchCurve.UnitPriceCapUntilLevel']) assert.ok(!Object.hasOwn(own, `AiPlayerbot.CoaEconomy.${key}`), key);
   // Events stay in a GM's hands, as on any realm.
   for (const key of ['Invasions.Auto', 'ResourceRush.Auto', 'CapitalRaid.Auto']) assert.ok(!Object.hasOwn(own, `AiPlayerbot.CoaWorld.${key}`), key);
 });
@@ -460,4 +468,117 @@ test('a setting saved for a running realm is written in its configs at once, so 
     assert.strictEqual(result.running, true);
     assert.strictEqual(value(path.join(dir, 'configs', 'modules', 'playerbots.conf'), 'AiPlayerbot.MaxRandomBots'), '200');
   } finally { server.close(); }
+});
+
+test('New bots: the auctions of the realm\'s bots go with them, players\' auctions stay, a player\'s bid is mailed back', () => {
+  const text = realms.auctionPurgeSql('living');
+  // Only the realm's own databases, one transaction, and the auction house bot by default.
+  // Its database selected first: the multi-table DELETEs fail without one (seen on a real MySQL, 13/11).
+  assert.match(text, /^USE acore_characters_living;\nSTART TRANSACTION;/);
+  // The counts read once each: a temporary table cannot be opened twice in one query (real MySQL, 13/11).
+  assert.match(text, /COMMIT;\nSET @purged = .*;\nSELECT COUNT\(\*\), COALESCE\(SUM\(lastbid\), 0\) INTO @refunds, @refunded FROM acore_characters_living\.purge_refund;\nSELECT @purged, @refunds, @refunded;$/);
+  assert.ok(!/acore_characters\./.test(text), 'the CoA realm is never touched');
+  assert.match(text, /acore_characters_living\.auctionhouse/);
+  assert.match(text, /oa\.username LIKE 'RNDLV%' OR oa\.username = 'AHBOT'/);
+  // Sellers that no longer exist (an earlier purge) are cleaned too.
+  assert.match(text, /o\.guid IS NULL OR oa\.id IS NULL/);
+  // The refund: only a player's bid (not a bot, not the house), as an auction mail from its house with the bid.
+  assert.match(text, /ba\.username NOT LIKE 'RNDLV%' AND ba\.username <> 'AHBOT'/);
+  assert.match(text, /INSERT INTO acore_characters_living\.mail .* SELECT @base \+ ROW_NUMBER\(\) OVER \(ORDER BY id\), 2, 62, 0, houseid, buyguid/);
+  assert.match(text, /':4:'/);
+  // Unticked: the auction house bot keeps its auctions.
+  assert.ok(!/'AHBOT'(?! AND)/.test(realms.auctionPurgeSql('living', { house: false }).split('purge_refund')[0]));
+  assert.throws(() => realms.auctionPurgeSql('coa'));
+});
+
+test('reset the world: Squid World only, its name typed again, saved whole first, then made new; a copy can be put back', async () => {
+  const root = repack();
+  const dir = realmFolder(root, 'living', { id: 5, name: 'Malfurion', worldPort: 65511, raPort: 65512, autostart: false });
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ 'playerbots.conf': { 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable': '1' } }));
+  fs.writeFileSync(path.join(dir, '.state.json'), '{}');
+  fs.mkdirSync(path.join(dir, 'Logs', 'squidbot'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'Logs', 'squidbot', 'events.jsonl'), 'old world\n');
+  fs.writeFileSync(path.join(dir, 'Logs', 'bot-status.json'), '{}');
+  const queries = [];
+  const loaded = [];
+  const dbs = new Set(['acore_characters_living', 'acore_playerbots_living']);
+  let createFails = false;
+  const io = {
+    sql: async (_root, query) => {
+      queries.push(query);
+      const shown = /^SHOW DATABASES LIKE '(\w+)'$/.exec(query);
+      if (shown) return dbs.has(shown[1]) ? shown[1] : '';
+      const dropped = /^DROP DATABASE IF EXISTS (\w+)$/.exec(query);
+      if (dropped) dbs.delete(dropped[1]);
+      if (/SELECT c\.name, c\.level/.test(query)) return 'Squid World\t12\nSquid Alt\t3';
+      if (/SELECT \(SELECT COUNT/.test(query)) return '3234\t21\t2293\t2\t140';
+      return '';
+    },
+    dumpTo: async (_root, database, file) => fs.writeFileSync(file, `-- ${database}\n`),
+    loadFrom: async (_root, file) => { loaded.push(path.basename(file)); dbs.add(path.basename(file, '.sql')); },
+    create: async (r, key, { name }) => {
+      if (createFails) throw new Error('This realm needs a newer CoA Bots.');
+      for (const database of ['acore_characters_living', 'acore_playerbots_living']) dbs.add(database);
+      fs.writeFileSync(path.join(r, 'Royaumes', key, 'realm.json'), JSON.stringify({ key, id: 5, name, worldPort: 65511, raPort: 65512, autostart: true, created: 'new' }));
+    },
+  };
+  // Never the CoA realm nor another realm.
+  await assert.rejects(realms.resetWorld(root, 'wildcard', { confirmName: 'wildcard', io }), /Only Squid World/);
+  const preview = await realms.worldPreview(root, 'living', { io });
+  assert.deepStrictEqual(preview, { players: [{ name: 'Squid World', level: 12 }, { name: 'Squid Alt', level: 3 }], bots: 3234, guilds: 21, auctions: 2293, mails: 2, achievements: 140 });
+  // The name must be typed again.
+  await assert.rejects(realms.resetWorld(root, 'living', { confirmName: 'Malfu', io }), /The name typed is not Malfurion/);
+  assert.ok(!queries.some(query => /DROP/.test(query)), 'nothing dropped without the name');
+  const done = await realms.resetWorld(root, 'living', { confirmName: ' malfurion ', io, now: new Date(2026, 10, 13, 1, 2, 3) });
+  // Saved whole first: both databases and the folder, with what was erased.
+  assert.strictEqual(path.basename(done.backup), 'living-reset-20261113-010203');
+  assert.deepStrictEqual(fs.readdirSync(done.backup).sort(), ['Royaumes', 'acore_characters_living.sql', 'acore_playerbots_living.sql', 'backup.json']);
+  assert.ok(fs.existsSync(path.join(done.backup, 'Royaumes', 'living', 'Logs', 'squidbot', 'events.jsonl')));
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(done.backup, 'backup.json'), 'utf8')).preview.players.length, 2);
+  // Then only the realm's own databases dropped, its characters count cleared, its state files gone, made new.
+  const drops = queries.filter(query => /DROP DATABASE/.test(query));
+  assert.deepStrictEqual(drops, ['DROP DATABASE IF EXISTS acore_characters_living', 'DROP DATABASE IF EXISTS acore_playerbots_living']);
+  assert.ok(queries.includes('DELETE FROM acore_auth.realmcharacters WHERE realmid = 5'));
+  assert.ok(!queries.some(query => /acore_characters\b(?!_)|acore_playerbots\b(?!_)/.test(query.replace(/acore_characters_living|acore_playerbots_living/g, ''))), 'the CoA databases are never touched');
+  for (const rel of ['.state.json', path.join('Logs', 'bot-status.json'), path.join('Logs', 'squidbot')]) assert.ok(!fs.existsSync(path.join(dir, rel)), rel);
+  // Its settings and its choice to start with the server stay.
+  assert.ok(fs.existsSync(path.join(dir, 'settings.json')));
+  const fresh = JSON.parse(fs.readFileSync(path.join(dir, 'realm.json'), 'utf8'));
+  assert.deepStrictEqual([fresh.name, fresh.created, fresh.autostart], ['Malfurion', 'new', false]);
+  // The saved copy is listed, and put back (the realm as it is now saved first).
+  const list = await realms.realmBackups(root, 'living');
+  assert.deepStrictEqual(list.map(item => [item.id, item.players]), [['living-reset-20261113-010203', 2]]);
+  await assert.rejects(realms.restoreRealm(root, 'living', '..\evil', { io }), /Unknown backup/);
+  const back = await realms.restoreRealm(root, 'living', list[0].id, { io, now: new Date(2026, 10, 13, 2, 0, 0) });
+  assert.deepStrictEqual(loaded, ['acore_characters_living.sql', 'acore_playerbots_living.sql']);
+  assert.strictEqual(path.basename(back.before), 'living-before-restore-20261113-020000');
+  assert.ok(fs.existsSync(path.join(dir, 'Logs', 'squidbot', 'events.jsonl')), 'the folder of the copy is back');
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'realm.json'), 'utf8')).created, undefined);
+  // A reset stopped half-way (the new realm could not be made): no database left, and Restore still puts the copy back.
+  createFails = true;
+  await assert.rejects(realms.resetWorld(root, 'living', { confirmName: 'Malfurion', io, now: new Date(2026, 10, 13, 3, 0, 0) }), /newer CoA Bots/);
+  assert.strictEqual(dbs.size, 0);
+  loaded.length = 0;
+  const again = await realms.restoreRealm(root, 'living', 'living-reset-20261113-030000', { io, now: new Date(2026, 10, 13, 3, 5, 0) });
+  assert.deepStrictEqual(loaded, ['acore_characters_living.sql', 'acore_playerbots_living.sql']);
+  assert.deepStrictEqual(fs.readdirSync(again.before).sort(), ['Royaumes', 'backup.json'], 'nothing to save but the folder');
+});
+
+// 13/11: a creation stopped by « Unknown database 'acore_playerbots' » left an empty acore_playerbots_living (and a
+// half-made acore_characters_living), which then stopped the bot installer. What this call made is dropped again.
+test('a realm creation that fails half-way drops the databases it made, never one that was there before', async () => {
+  const root = repack();
+  fs.writeFileSync(path.join(root, 'CoA-Bots', 'coa_common.py'), 'MYSQL_DATA_KNOWN = {"acore_characters_living", "acore_playerbots_living"}\n');
+  const mysql = fakeMysql();
+  mysql.db.copyDump = async (_root, args) => { if (args.includes('acore_playerbots')) throw new Error("mysqldump: Got error: 1049: Unknown database 'acore_playerbots'"); };
+  await assert.rejects(realms.create(root, 'living', { db: mysql.db }), /Unknown database/);
+  const drops = mysql.statements.filter(query => /^DROP DATABASE/.test(query));
+  assert.deepEqual(drops, ['DROP DATABASE IF EXISTS acore_characters_living', 'DROP DATABASE IF EXISTS acore_playerbots_living']);
+  // The characters database was already there: only the bots database made by this call goes.
+  const again = fakeMysql();
+  const sql = again.db.sql;
+  again.db.sql = async (r, query) => (/SHOW DATABASES LIKE 'acore_characters_living'/.test(query) ? 'acore_characters_living' : sql(r, query));
+  again.db.copyDump = mysql.db.copyDump;
+  await assert.rejects(realms.create(root, 'living', { db: again.db }), /Unknown database/);
+  assert.deepEqual(again.statements.filter(query => /^DROP DATABASE/.test(query)), ['DROP DATABASE IF EXISTS acore_playerbots_living']);
 });

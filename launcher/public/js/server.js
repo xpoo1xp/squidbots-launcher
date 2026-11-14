@@ -39,7 +39,7 @@ function servicesView(info) {
   // While something starts or stops, say so: "stopped" only when every service really is.
   const moving = info.services.find(service => service.state === 'starting' || service.state === 'stopping');
   const summary = moving
-    ? `<div class="summary busy"><span class="light busy"></span><div><strong>${esc(moving.state === 'starting' ? t('server.startingAll', 'Starting the server…') : t('server.stoppingAll', 'Stopping the server…'))}</strong><small>${esc(t('server.keepOpen', 'Keep the launcher open until it is done.'))}</small></div></div>`
+    ? `<div class="summary busy"><span class="light busy"></span><div><strong>${esc(moving.state === 'starting' ? t('server.startingAll', 'Starting the server…') : t('server.stoppingAll', 'Stopping the server…'))}</strong><small>${esc(info.services.some(service => service.updating) ? t('server.dbUpdating', 'First start: the database is being updated, this can take several minutes. Keep the launcher open.') : t('server.keepOpen', 'Keep the launcher open until it is done.'))}</small></div></div>`
     : `<div class="summary ${all ? 'on' : running ? 'partial' : 'off'}"><span class="light ${all ? 'on' : running ? 'busy' : 'off'}"></span><div><strong>${esc(all ? t('server.allGood', 'Everything is running') : running ? t('server.partial', '{n} of {total} services running', { n: running, total: info.services.length }) : t('server.allStopped', 'The server is stopped'))}</strong><small>${esc(all ? t('server.allGoodHint', 'Set the server address to 127.0.0.1 and play.') : t('server.startHint', 'Start the services in order: database, login, world.'))}</small></div></div>`;
   const list = info.services.map(service => {
     const [kind, label] = SERVICE_STATE[service.state] || SERVICE_STATE.unknown;
@@ -252,14 +252,28 @@ function settingOff(setting) {
   return !!other && rule.values.includes(String(confValue(other)).trim());
 }
 
-function warnings(key) {
+// An override's condition: a value, a list of values, or { "min": n } for a number at least n.
+function ruleHolds(rule) {
+  const conf = App.state.conf;
+  return Object.entries(rule.if).every(([name, wanted]) => {
+    const setting = conf.settings.find(item => item.key === name);
+    if (!setting) return false;
+    const value = String(confValue(setting)).trim();
+    if (Array.isArray(wanted)) return wanted.map(String).includes(value);
+    if (wanted && typeof wanted === 'object') return value !== '' && Number.isFinite(Number(value)) && Number(value) >= Number(wanted.min);
+    return value === String(wanted);
+  });
+}
+function warningRules(key) {
   const conf = App.state.conf;
   const levelsOff = conf.settings.find(item => item.key === key);
   if (selfFoundOn() && levelsOff?.group === 'levels' && !levelsOff.selfFoundOk) return [];
-  return (conf.overrides || []).filter(rule => rule.warn.includes(key) && Object.entries(rule.if).every(([name, value]) => {
-    const setting = conf.settings.find(item => item.key === name);
-    return setting && String(confValue(setting)).trim() === value;
-  })).map(rule => loc(rule.text));
+  return (conf.overrides || []).filter(rule => rule.warn.includes(key) && ruleHolds(rule));
+}
+function warnings(key) { return warningRules(key).map(rule => loc(rule.text)); }
+// The text of the warnings of a setting, and for a rule with a fix { key, value, label } a button that proposes it.
+function warnHtml(key) {
+  return warningRules(key).map(rule => `<span>${esc(loc(rule.text))}</span>${rule.fix ? ` <button class="button ghost small" data-action="conf-fix" data-fix-key="${esc(rule.fix.key)}" data-fix-value="${esc(rule.fix.value)}">${esc(loc(rule.fix.label))}</button>` : ''}`).join(' ');
 }
 
 function control(setting) {
@@ -272,6 +286,14 @@ function control(setting) {
     const same = choice => String(choice.value) === current || (current !== '' && !Number.isNaN(Number(current)) && Number(choice.value) === Number(current));
     const extra = current && !setting.choices.some(same) ? `<option value="${esc(current)}" selected>${esc(current)}</option>` : '';
     return `<select ${attrs}>${setting.choices.map(choice => `<option value="${esc(choice.value)}" ${same(choice) ? 'selected' : ''}>${esc(loc(choice.label))}</option>`).join('')}${extra}</select>`;
+  }
+  // A bar for an int of the manifest with a slider; a value written by hand off the bar stays a number field.
+  const slider = setting.slider;
+  const number = Number(String(value).trim());
+  if (slider && Number.isInteger(number) && number >= setting.min && number <= setting.max && (number - setting.min) % slider.step === 0) {
+    const list = `marks-${String(setting.key).replace(/[^A-Za-z0-9]/g, '-')}`;
+    const unit = slider.unit ? ` ${slider.unit}` : '';
+    return `<span class="conf-range"><input type="range" min="${setting.min}" max="${setting.max}" step="${slider.step}" value="${number}" list="${list}" ${attrs}><output>${number}${esc(unit)}</output><datalist id="${list}">${slider.marks.map(mark => `<option value="${mark}" label="${mark}${esc(unit)}"></option>`).join('')}</datalist>${slider.marks.length ? `<span class="conf-marks">${slider.marks.map(mark => `<small style="left:${((mark - setting.min) / (setting.max - setting.min)) * 100}%">${mark}${esc(unit)}</small>`).join('')}</span>` : ''}</span>`;
   }
   if (setting.kind === 'int' || setting.kind === 'float') return `<input class="num-input" type="number" ${setting.kind === 'float' ? 'step="any"' : 'step="1"'} value="${esc(value)}" ${attrs}>`;
   return `<input class="text-input" type="text" maxlength="400" value="${esc(value)}" ${attrs}>`;
@@ -617,7 +639,7 @@ function settingRow(setting) {
   const conf = App.state.conf;
   const warn = warnings(setting.key);
   const changed = App.state.pending[pendingKey(setting.file, setting.key)] !== undefined;
-  return `<div class="conf-row${changed ? ' changed' : ''}${setting.group === 'levels' && !setting.selfFoundOk && selfFoundOn() ? ' self-found-off' : ''}${settingOff(setting) ? ' conf-off' : ''}${setting.hideOff ? ' conf-hide' : ''}${setting.origin ? ` from-${setting.origin}` : ''}"${setting.offWhen ? ` data-off-file="${esc(setting.file)}" data-off-key="${esc(setting.key)}"` : ''}><div class="conf-label"><strong>${esc(loc(setting.label))}</strong>${originTag(setting)}<p>${esc(loc(setting.help))}</p><small class="when">${icon('refresh')}${esc(loc(conf.when?.[setting.when]))}</small><div class="conf-warn" data-warn="${esc(setting.key)}" ${warn.length ? '' : 'hidden'}>${icon('info')}<span>${esc(warn.join(' '))}</span></div></div><div class="conf-control">${control(setting)}</div></div>`;
+  return `<div class="conf-row${changed ? ' changed' : ''}${setting.group === 'levels' && !setting.selfFoundOk && selfFoundOn() ? ' self-found-off' : ''}${settingOff(setting) ? ' conf-off' : ''}${setting.hideOff ? ' conf-hide' : ''}${setting.origin ? ` from-${setting.origin}` : ''}"${setting.offWhen ? ` data-off-file="${esc(setting.file)}" data-off-key="${esc(setting.key)}"` : ''}><div class="conf-label"><strong>${esc(loc(setting.label))}</strong>${originTag(setting)}<p>${esc(loc(setting.help))}</p><small class="when">${icon('refresh')}${esc(loc(conf.when?.[setting.when]))}</small><div class="conf-warn" data-warn="${esc(setting.key)}" ${warn.length ? '' : 'hidden'}>${icon('info')}<span class="conf-warn-text">${warnHtml(setting.key)}</span></div></div><div class="conf-control">${control(setting)}</div></div>`;
 }
 
 // ---------------------------------------------------------------- search in the settings
@@ -689,7 +711,7 @@ function patchConfBar() {
   for (const element of $$('[data-warn]')) {
     const list = warnings(element.dataset.warn);
     element.hidden = !list.length;
-    element.querySelector('span').textContent = list.join(' ');
+    element.querySelector('.conf-warn-text').innerHTML = warnHtml(element.dataset.warn);
   }
 }
 
@@ -709,6 +731,7 @@ document.addEventListener('input', event => {
   if (!target.dataset?.confKey) return;
   const { confFile: file, confKey: key, confKind: kind } = target.dataset;
   const value = target.type === 'checkbox' ? (target.checked ? '1' : '0') : target.value;
+  if (target.type === 'range') { const out = target.parentElement?.querySelector('output'); if (out) out.textContent = out.textContent.replace(/^-?\d+/, value); }
   const setting = App.state.conf.settings.find(item => item.file === file && item.key === key) || App.state.confIndex?.find(item => item.file === file && item.key === key) || { value: '' };
   const id = pendingKey(file, key);
   if (String(value).trim() === String(setting.value).trim()) delete App.state.pending[id];
@@ -1042,6 +1065,16 @@ Object.assign(App.actions, {
   }, button),
   'conf-save': button => guard(() => saveConf(false), button),
   'conf-save-restart': button => guard(() => saveConf(true), button),
+  // The fix a warning proposes: prepared like any change, nothing is written before Save.
+  'conf-fix': button => {
+    const setting = App.state.conf?.settings.find(item => item.key === button.dataset.fixKey);
+    if (!setting) return;
+    const value = button.dataset.fixValue;
+    const id = pendingKey(setting.file, setting.key);
+    if (String(value).trim() === String(setting.value).trim()) delete App.state.pending[id];
+    else App.state.pending[id] = { file: setting.file, key: setting.key, value, kind: setting.kind };
+    App.refresh('server');
+  },
   'conf-discard': () => { App.state.pending = {}; App.state.packPrepared = null; App.state.packUndoPrepared = null; App.refresh('server'); },
   // A Living world pack: its values are prepared like a recipe; nothing is written before Save.
   'pack-prepare': button => {

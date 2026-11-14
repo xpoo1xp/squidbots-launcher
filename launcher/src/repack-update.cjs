@@ -57,7 +57,7 @@ function cleanManifest(data) {
     notes: text(data.notes, 60000),
     // The same notes in French and Russian, when the release has them.
     notesI18n: Object.fromEntries(['fr', 'ru', 'zh'].filter(lang => typeof data.notesI18n?.[lang] === 'string').map(lang => [lang, text(data.notesI18n[lang], 60000)])),
-    notice: typeof data.notice === 'string' ? { en: text(data.notice, 600) } : data.notice && typeof data.notice === 'object' ? Object.fromEntries(['en', 'fr', 'ru', 'zh'].filter(lang => typeof data.notice[lang] === 'string').map(lang => [lang, text(data.notice[lang], 600)])) : null,
+    notice: typeof data.notice === 'string' ? { en: text(data.notice, 1200) } : data.notice && typeof data.notice === 'object' ? Object.fromEntries(['en', 'fr', 'ru', 'zh'].filter(lang => typeof data.notice[lang] === 'string').map(lang => [lang, text(data.notice[lang], 1200)])) : null,
     diskBytes: Number.isSafeInteger(data.diskBytes) && data.diskBytes > 0 ? data.diskBytes : 0,
     minLauncher: /^\d+(\.\d+){0,3}$/.test(data.minLauncher || '') ? data.minLauncher : '',
     package: { url: pkg.url, sha256: pkg.sha256, size: Number(pkg.size), folder: pkg.folder, parts },
@@ -278,4 +278,13 @@ async function fillSql(folder, packageFolder, onEvent = () => {}, options = {}) 
   return true;
 }
 
-module.exports = { cleanManifest, compareVersions, forRelease, packageSize, installed, status, fetchPackage, unpack, runTool, fillSql, fillSqlLocal, localPackage };
+// COA_UPDATE_ONLY_UNDER (set by a MAJ-TEST launcher only): the one folder its updates may change. Unset: no limit.
+function updateAllowed(folder, only = process.env.COA_UPDATE_ONLY_UNDER) {
+  if (!only) return true;
+  const root = path.resolve(only).toLowerCase();
+  const target = path.resolve(String(folder || '')).toLowerCase();
+  return target.startsWith(root + path.sep);
+}
+
+// By lrrry 2026-11-15：上游新增 updateAllowed，我们这边还有 localPackage（本地站出包用），合并时都留着
+module.exports = { updateAllowed, cleanManifest, compareVersions, forRelease, packageSize, installed, status, fetchPackage, unpack, runTool, fillSql, fillSqlLocal, localPackage };
