@@ -1637,7 +1637,8 @@
   "settings.cloud": "云端编译版",
   "cloud.title": "云端编译版",
   "cloud.checking": "正在检查云端产物（GitHub Release）…",
-  "cloud.done": "已发布 {release}，回主页点「更新」即可安装。",
+  "cloud.installHere": "下载并安装 {release}",
+  "cloud.done": "已落地 {release}：exe / DLL / 配置 / 插件 / SQL 都已换新，回主页点「启动服务器」即可，不用再点安装。",
   "settings.checkUpstream": "检查上游",
   "upstream.title": "上游检查",
   "upstream.checking": "正在检查上游（js main / CoA Bots coa）…",
@@ -1692,3 +1693,4 @@
   "cards.savedNow": "已保存：游戏的国度列表现在会显示（请重新打开国度列表）。",
   "realms.quickNextStart": "已保存：将在此国度下次启动时生效。"
 }
+ 

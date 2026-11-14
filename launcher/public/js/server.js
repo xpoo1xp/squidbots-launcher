@@ -73,12 +73,17 @@ function importView(info) {
   // Since 2.8 the server comes without game data: the launcher downloads it, then prepares it from the player's game.
   const offer = App.state.feed?.repack;
   if (!info.installed) return installTail(info, directInstallCard(working, p));
+  // By lrrry 2026-11-14
+  // 主页原来没有「安装」入口：云端编译版的新版本只能在 设置 → 云端编译版 里下载，
+  // 主页只显示一句「有新版本」，玩家找不到按钮。这里把入口直接放到服务器卡片上。
+  const cloudReady = App.state.cloud?.state === 'behind' && App.state.cloud?.release;
+  // End By lrrry 2026-11-14
   const source = loc(server.repackSource) || t('import.sourceDefault', 'the latest release of the CoA repack by Jealous (Proton link on Discord, #js-3067-server)');
   const repack = `<section class="panel" id="srv-repack"><header><h2>${icon('download')}${esc(t('server.repack', 'Server (repack)'))}</h2>${info.details?.release ? `<code>${esc(info.details.release)}</code>` : ''}</header>
     <p class="muted">${esc(info.installed ? (App.state.config.hasUpdates ? t('update.installedHint', 'Updates of the core, the bots and the addon come from the launcher in one click, with a backup: the card on the home page tells when one is out.') : t('import.installedHint', 'To move to a newer repack, import its zip: it goes into a new folder and this one stays as it is.')) : t('import.hint', 'Download {source}, then show the zip here: the launcher checks it, unpacks it and installs the bots.', { source }))}</p>
     <div class="folder-line">${icon('folder')}<span>${esc(info.path || t('server.noFolder', 'No folder chosen yet'))}</span><button class="button ghost small" data-action="server-choose">${esc(info.path ? t('common.change', 'Change') : t('server.chooseFolder', 'Choose a folder'))}</button>${info.path ? `<button class="icon-button" data-action="server-folder" title="${esc(t('play.openFolder', 'Open the folder'))}">${icon('external')}</button>` : ''}</div>
     ${working || `${!info.installed && info.bots ? `<label class="check with-bots"><input type="checkbox" id="with-bots" ${App.state.withBots === false ? '' : 'checked'}><span>${esc(t('server.withBots', 'Also install {name} (recommended)', { name: info.bots.name }))}</span></label>` : ''}
-    <div class="button-row">${info.installed && App.state.config.hasUpdates ? `<button class="button primary" data-action="update-check">${icon('refresh')}${esc(t('update.check', 'Check for an update'))}</button>` : ''}${info.installed ? `<button class="button ghost" data-action="server-repair">${icon('shield')}${esc(t('play.repair', 'Scan and repair'))}</button>` : ''}</div>`}
+    <div class="button-row">${info.installed && App.state.config.hasUpdates ? `<button class="button primary" data-action="update-check">${icon('refresh')}${esc(t('update.check', 'Check for an update'))}</button>` : ''}${cloudReady ? `<button class="button primary" data-action="cloud-apply">${icon('download')}${esc(t('cloud.installHere', 'Download and install {release}', { release: App.state.cloud.release || '' }))}</button>` : ''}${info.installed ? `<button class="button ghost" data-action="server-repair">${icon('shield')}${esc(t('play.repair', 'Scan and repair'))}</button>` : ''}</div>`}
   </section>`;
   return installTail(info, repack);
 }

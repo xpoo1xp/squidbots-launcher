@@ -63,7 +63,18 @@ async function loadRealms() {
 }
 // The home page reads the realms too (every 10 s): a realm started from its card shows there without visiting its tab.
 // It also reads them while a card works: a realm starting for minutes shows on the home page meanwhile.
-setInterval(() => { if (App.state.tab === 'home' && App.state.realms?.available) loadRealms(); }, 10000);
+// By lrrry 2026-11-13
+// 1000 机器人的国度要 40 秒左右才 World Initialized，原来固定 10 秒刷新一次，
+// 卡片会长时间停在「正在启动…」，看着像闪退。现在有国度在启动/停止时 2 秒刷一次，
+// 其余情况仍是 10 秒（避免无谓的 IPC）。
+async function pollRealms() {
+  if (App.state.tab === 'home' && App.state.realms?.available) {
+    await loadRealms().catch(() => {});
+  }
+  const busy = (App.state.realms?.realms || []).some(realm => realm.state === 'starting' || realm.state === 'stopping');
+  setTimeout(pollRealms, busy ? 2000 : 10000);
+}
+setTimeout(pollRealms, 10000);
 
 // Every realm in the order of the page (user, 11/11): CoA, Squid World on the first row; Wildcard, Reborn, then Free
 // Pick (Dawnrise) last on the next one. A realm not in that list comes after them.

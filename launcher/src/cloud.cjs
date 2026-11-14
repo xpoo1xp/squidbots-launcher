@@ -135,4 +135,56 @@ function pack(zip, onLine) {
   });
 }
 
-module.exports = { REPO, PROXY, WORKSPACE, latestRelease, download, pack, nodeExe };
+// By lrrry 2026-11-14
+// 回滚：把 Backups\pre-cloud-* 里最近一份（或 --to 指定的那份）还原回去。
+// 落地前 pack 会自动备份，所以每次更新完都能退回来。
+function rollback(target, onLine) {
+  const script = path.join(WORKSPACE, 'tools', 'lrrry-cloud.mjs');
+  if (!fs.existsSync(script)) return Promise.reject(new Error(`找不到 ${script}`));
+  const argv = [script, 'rollback'];
+  if (target) argv.push('--to', String(target));
+  return new Promise((resolve, reject) => {
+    const child = spawn(nodeExe(), argv, { cwd: WORKSPACE, windowsHide: true });
+    let tail = '';
+    const take = data => {
+      for (const line of String(data).split(/\r?\n/)) {
+        const text = line.trim();
+        if (!text) continue;
+        tail = `${tail}\n${text}`.slice(-4000);
+        onLine?.(text);
+      }
+    };
+    child.stdout.on('data', take);
+    child.stderr.on('data', take);
+    child.on('error', error => reject(new Error(`启动 node 失败：${error.message}`)));
+    child.on('exit', code => (code === 0 ? resolve(tail) : reject(new Error(`回滚失败（exit ${code}）：\n${tail}`))));
+  });
+}
+// End By lrrry 2026-11-14
+
+// By lrrry 2026-11-14：列出已有的落地前备份，界面用来显示「可回滚到哪几版」
+async function listBackups() {
+  const dir = path.join(WORKSPACE, 'lrrry', 'repack', 'COA-lrrry-Repack', 'Backups');
+  const fallback = path.join(WORKSPACE, 'lrrry', 'repack', 'lrrry-coa-Repack', 'Backups');
+  for (const base of [dir, fallback]) {
+    if (!fs.existsSync(base)) continue;
+    const out = [];
+    for (const entry of await fsp.readdir(base, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith('pre-cloud-')) continue;
+      let manifest = null;
+      try { manifest = JSON.parse(await fsp.readFile(path.join(base, entry.name, 'manifest.json'), 'utf8')); } catch { }
+      out.push({
+        name: entry.name,
+        createdAt: manifest?.createdAt || '',
+        fromRelease: manifest?.fromRelease || '',
+        toRelease: manifest?.toRelease || '',
+        files: (manifest?.files || []).length,
+      });
+    }
+    return out.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  }
+  return [];
+}
+// End By lrrry 2026-11-14
+
+module.exports = { REPO, PROXY, WORKSPACE, latestRelease, download, pack, rollback, listBackups, nodeExe };

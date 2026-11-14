@@ -923,6 +923,13 @@ function registerIpc() {
   // By lrrry 2026-11-12: 云编译产物（GitHub Release）检测与一键落地
   handle('cloud:check', () => cloudCheck());
   handle('cloud:apply', () => cloudApply());
+  // By lrrry 2026-11-14：落地前的自动备份可以列出来，也可以一键回滚
+  handle('cloud:backups', () => cloud.listBackups());
+  handle('cloud:rollback', target => {
+    const send = text => win?.webContents.send('cloud:event', { phase: 'log', text });
+    send('开始回滚…');
+    return cloud.rollback(target, send);
+  });
   handle('upstream:openLog', async () => {
     const progress = await upstream.progress();
     if (!progress.log) throw new Error('还没有编译日志。');
@@ -2341,12 +2348,14 @@ async function refreshComponents() {
 // 云端编译版：查 GitHub Release 里最新的 lrrry-core-*.zip，和本机 releaseId 比一比。
 async function cloudCheck() {
   const here = repackUpdate.installed(serverPath()).release || '';
+  // By lrrry 2026-11-14：顺便把落地前备份列出来，界面显示「可回滚到哪几版」
+  const backups = await cloud.listBackups().catch(() => []);
   try {
     const latest = await cloud.latestRelease(netFetch);
-    if (!latest) return { state: 'none', repo: cloud.REPO, proxy: cloud.PROXY, here };
-    return { state: latest.release === here ? 'current' : 'available', ...latest, here };
+    if (!latest) return { state: 'none', repo: cloud.REPO, proxy: cloud.PROXY, here, backups };
+    return { state: latest.release === here ? 'current' : 'available', ...latest, here, backups };
   } catch (error) {
-    return { state: 'error', error: error.message, repo: cloud.REPO, proxy: cloud.PROXY, here };
+    return { state: 'error', error: error.message, repo: cloud.REPO, proxy: cloud.PROXY, here, backups };
   }
 }
 
@@ -2357,10 +2366,45 @@ async function cloudApply() {
   const folder = path.join(cloud.WORKSPACE, 'TempFiles', 'cloud');
   await fs.mkdir(folder, { recursive: true }).catch(() => {});
   const zip = path.join(folder, `${latest.release}.zip`);
+  // By lrrry 2026-11-14
+  // 274 MB 的产物重新下一次要几分钟。上一次失败（例如 cloud-pack 目录 EBUSY）时 zip 已经完整落盘，
+  // 这里先比对大小，命中就跳过下载直接落地，重试会快很多。
+  const cachedStat = await fs.stat(zip).catch(() => null);
+  const cached = cachedStat && Math.abs(cachedStat.size - Number(latest.asset.size || 0)) < 4096;
+  if (cached) {
+    send('cloud:event', { event: 'line', text: `本地已有 ${latest.release} 的产物（${(cachedStat.size / 1048576).toFixed(1)} MB），跳过下载` });
+    // 命中缓存时也要把进度条填满，否则界面停在「下载中 0 B / 0 B（0%）」看着像卡住
+    send('cloud:event', { event: 'bytes', done: cachedStat.size, total: cachedStat.size });
+  }
   send('cloud:event', { event: 'phase', phase: 'download', total: latest.asset.size, release: latest.release });
-  const got = await cloud.download(netFetch, latest.asset.url, zip, (done, total) => {
-    send('cloud:event', { event: 'bytes', done, total: total || latest.asset.size });
-  });
+  const got = cached
+    ? { via: 'cache', size: cachedStat.size }
+    : await cloud.download(netFetch, latest.asset.url, zip, (done, total) => {
+      send('cloud:event', { event: 'bytes', done, total: total || latest.asset.size });
+    });
+  // End By lrrry 2026-11-14
+  // By lrrry 2026-11-14
+  // 落地要换 worldserver.exe / authserver.exe / *.dll。服务器还在跑的时候这些文件被占用，
+  // 复制会 EBUSY / EPERM（之前就卡在这里）。所以先停服；落地完不自动起，
+  // 让用户先只起主世界看日志——上次 96afaf0f 那版就是起来即崩，自动起会看不到原因。
+  try {
+    // By lrrry 2026-11-14：requireControl 是别处的局部函数，这里用模块级的 serverControl()
+    const control = serverControl();
+    if (!control) throw new Error('先选择服务器目录');
+    const status = await control.status().catch(() => []);
+    const anyRunning = status.some(service => /world/i.test(service.id) && service.state !== 'stopped' && service.state !== 'foreign');
+    if (anyRunning) {
+      send('cloud:event', { event: 'line', text: '落地前先停掉服务器（exe 被占用会 EBUSY）…' });
+      await realms.stopAll(serverPath()).catch(() => {});
+      await control.stopAll();
+      send('cloud:event', { event: 'line', text: '服务器已停止，开始落地。落地后请手动启动并看 Core\\Logs\\.exit.json。' });
+    }
+  } catch (error) {
+    send('cloud:event', { event: 'line', text: `停服失败：${error.message}` });
+    throw new Error(`落地前停服失败，先手动停止服务器再重试：${error.message}`);
+  }
+  // End By lrrry 2026-11-14
+
   send('cloud:event', { event: 'phase', phase: 'pack' });
   await cloud.pack(zip, text => send('cloud:event', { event: 'line', text }));
   await refreshRepackUpdate().catch(() => {});

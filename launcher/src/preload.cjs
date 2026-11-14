@@ -70,6 +70,9 @@ contextBridge.exposeInMainWorld('launcher', Object.freeze({
   // By lrrry 2026-11-12: 云编译产物（GitHub Release）
   cloudCheck: () => call('cloud:check'),
   cloudApply: () => call('cloud:apply'),
+  // By lrrry 2026-11-14：更新前自动备份 + 回滚
+  cloudBackups: () => call('cloud:backups'),
+  cloudRollback: target => call('cloud:rollback', target),
   onCloudEvent: on('cloud:event'),
   upstreamOpenLog: () => call('upstream:openLog'),
   translateTexts: texts => call('translate:texts', texts),

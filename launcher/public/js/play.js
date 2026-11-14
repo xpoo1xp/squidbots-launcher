@@ -408,9 +408,14 @@ function cloudBody(state, progress) {
     ['本机版本', state.here || '—'],
     ['下载中转', state.proxy || ''],
   ].map(([k, v]) => `<div><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join('');
+  // By lrrry 2026-11-14：把「更新前会备份」这件事写在界面上，玩家才知道能退回来
+  const backups = state.backups || [];
+  const backupNote = backups.length
+    ? `<p class="muted small">${icon('shield')}落地前会自动备份（exe / DLL / 配置 / 版本声明，约 200 MB），共保留最近 3 份。当前可回滚：${esc(backups.map(b => String(b.fromRelease || b.name).replace(/^main-/, '')).join('、'))}</p>`
+    : `<p class="muted small">${icon('shield')}第一次落地前会自动备份当前版本（exe / DLL / 配置 / 版本声明，约 200 MB），之后可以一键回滚。</p>`;
   const verdict = same
-    ? `<p class="upstream-verdict ok">${icon('check')}本机已经是这一版（exe/配置/插件都已落地），点「启动服务器」即可，SQL 会在启动时自动应用。</p>`
-    : `<p class="upstream-verdict behind">${icon('download')}云端有新版本：下载后会自动落地、出包、发布到本地站。</p>`;
+    ? `<p class="upstream-verdict ok">${icon('check')}本机已经是这一版（exe/配置/插件都已落地），点「启动服务器」即可，SQL 会在启动时自动应用。</p>` + backupNote
+    : `<p class="upstream-verdict behind">${icon('download')}云端有新版本：下载后会自动落地、出包、发布到本地站。</p>` + backupNote;
   let extra = '';
   if (progress?.phase === 'download') {
     const pct = progress.total ? Math.min(100, Math.round((100 * progress.done) / progress.total)) : 0;
@@ -425,8 +430,14 @@ function cloudBody(state, progress) {
 function cloudFoot(state, progress) {
   const busy = progress?.phase === 'download' || progress?.phase === 'pack';
   const canApply = state?.state === 'available';
+  // By lrrry 2026-11-14：有备份就给一个回滚入口，起不来时不用翻文件
+  const backup = (state?.backups || []).slice(-1)[0];
+  const rollback = backup && !busy
+    ? `<button class="button ghost" data-action="cloud-rollback" data-target="${esc(backup.name)}">${icon('refresh')}回滚到 ${esc(String(backup.fromRelease || '上一版').replace(/^main-/, ''))}</button>`
+    : '';
   return `<footer class="dialog-foot">` +
     `<button class="button ghost" data-action="cloud-check" ${busy ? 'disabled' : ''}>${icon('refresh')}重新检查</button>` +
+    rollback +
     (canApply && !busy
       ? `<button class="button primary" data-action="cloud-apply">${icon('download')}下载并发布</button>`
       : `<button class="button primary" data-action="dialog-close">${esc(t('common.close', 'Close'))}</button>`) +
@@ -585,6 +596,43 @@ Object.assign(App.actions, {
   // By lrrry 2026-11-13: 主页核心卡的刷新按钮走这里 —— 一个入口同时做检测与更新
   'cloud-open': () => showCloudUpdate(),
   'cloud-check': () => showCloudUpdate(),
+  // By lrrry 2026-11-14
+  // 回滚到落地前的备份。回滚本身也会先把当前状态备份一份，所以点错了还能再退回来。
+  'cloud-rollback': button => guard(async () => {
+    const target = button?.dataset?.target || '';
+    cloudProgress = { phase: 'pack', done: 0, total: 0, lines: [`开始回滚 ${target}…`] };
+    const repaint = () => {
+      const host = document.getElementById('cloud-live');
+      if (!host) return;
+      host.innerHTML = cloudBody(App.state.cloud, cloudProgress);
+      const foot = document.getElementById('cloud-foot');
+      if (foot) foot.innerHTML = cloudFoot(App.state.cloud, cloudProgress);
+    };
+    repaint();
+    const off = App.api.onCloudEvent(event => {
+      if (event.phase) cloudProgress.phase = event.phase;
+      if (event.text) cloudProgress.lines.push(event.text);
+      repaint();
+    });
+    try {
+      const out = await App.api.cloudRollback(target);
+      const last = String(out || '').split('\n').filter(Boolean).slice(-1)[0] || '已回滚';
+      toast(last, 'success');
+      App.state.cloud = await App.api.cloudCheck().catch(() => App.state.cloud);
+      App.state.update.state = await App.api.updateRefresh().catch(() => App.state.update.state);
+      repaint();
+      if (App.state.tab === 'home') App.render();
+    } catch (error) {
+      toast(error.message, 'error');
+      cloudProgress.lines.push(`[失败] ${error.message}`);
+      repaint();
+    } finally {
+      off?.();
+      cloudProgress = null;
+    }
+  }),
+  // End By lrrry 2026-11-14
+
   'cloud-apply': button => guard(async () => {
     cloudProgress = { phase: 'download', done: 0, total: 0, lines: [] };
     const repaint = () => {

@@ -11,7 +11,7 @@
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
-const { execFile, spawn } = require('node:child_process');
+const { execFile, execFileSync, spawn } = require('node:child_process');
 
 const CORE_REPO = 'Conquest-of-AzerothCore/azerothcore-wotlk-coa';
 const BOTS_REPO = 'Zyth45/mod-playerbots';
@@ -135,15 +135,31 @@ function zhEntry(subject, table) {
 
 const sha8 = value => (String(value || '').match(/[0-9a-f]{7,40}/i)?.[0] || '').slice(0, 8);
 
+// By lrrry 2026-11-14
+// 上游检测走 GitHub API，国内直连经常被掐（表现就是「上游检测失败：Command failed: curl.exe ...」）。
+// 这里改成三级回落：直连 → gh-proxy 中转 → 再失败才报错。
+// 连接超时单独压到 8 秒，避免一次检测卡 25 秒。
 function curlJson(url) {
-  return new Promise(resolve => {
-    execFile('curl.exe', ['-sL', '--max-time', '25', '-H', 'User-Agent: lrrry-login', '-H', 'Accept: application/vnd.github+json', url],
+  const run = target => new Promise(resolve => {
+    execFile('curl.exe', ['-sL', '--connect-timeout', '8', '--max-time', '20', '--retry', '1', '--retry-delay', '1',
+      '-H', 'User-Agent: lrrry-login', '-H', 'Accept: application/vnd.github+json', target],
       { windowsHide: true, timeout: 30000, maxBuffer: 8 << 20 },
       (error, stdout) => {
         if (error) return resolve({ error: error.message });
-        try { resolve(JSON.parse(stdout)); } catch { resolve({ error: 'GitHub 返回的不是 JSON' }); }
+        try {
+          const parsed = JSON.parse(stdout);
+          resolve(parsed && !parsed.message ? parsed : { error: parsed?.message || 'GitHub 返回了错误对象' });
+        } catch { resolve({ error: 'GitHub 返回的不是 JSON' }); }
       });
   });
+
+  return (async () => {
+    const direct = await run(url);
+    if (!direct.error) return direct;
+    const viaProxy = await run('https://gh-proxy.com/' + url);
+    if (!viaProxy.error) return viaProxy;
+    return { error: direct.error + '（中转也失败：' + viaProxy.error + '）' };
+  })();
 }
 
 class Upstream {
@@ -334,9 +350,31 @@ class Upstream {
         this.send('upstream:state', this.state);
       }
     }
+    // By lrrry 2026-11-14
+    // 编译不一定由登录器起：命令行 / 脚本跑的 build-lrrry-core.bat 同样在编。
+    // 只看 sync.running 会显示「没有正在进行的编译」，用户就看不到进度。
+    // 这里用 cl.exe 是否存在 + lrrry-build.log 的新鲜度来判断，外部编译也算「正在编译」。
+    const buildLogPath = path.join(WORKSPACE, 'TempFiles', 'lrrry-build.log');
+    const compilingNow = () => {
+      try {
+        const out = execFileSync('tasklist.exe', ['/FI', 'IMAGENAME eq cl.exe', '/NH'],
+          { windowsHide: true, encoding: 'utf8', timeout: 4000 });
+        if (/cl\.exe/i.test(out)) return true;
+      } catch { /* tasklist 失败就当没在编 */ }
+      try {
+        return Date.now() - fs.statSync(buildLogPath).mtimeMs < 90 * 1000;
+      } catch { return false; }
+    };
+    const external = !sync.running && compilingNow();
+
     const result = {
-      running: !!sync.running, log: sync.log || '', error: sync.error || null, startedAt: sync.startedAt || '',
-      stage: 'idle', stageLabel: '等待开始', done: 0, total: 0, percent: 0, note: '', tail: [],
+      running: !!sync.running || external,
+      log: sync.log || '',
+      error: sync.error || null,
+      startedAt: sync.startedAt || '',
+      stage: external ? 'build' : 'idle',
+      stageLabel: external ? '编译核心（命令行）' : '等待开始',
+      done: 0, total: 0, percent: 0, note: '', tail: [],
     };
     const readTail = (file, limit) => {
       try {
@@ -353,6 +391,8 @@ class Upstream {
 
     // 没在跑、也没有当前日志时，回退到最近一次 sync 日志：打开窗口至少能看到上次的结果
     let logFile = sync.log;
+    // By lrrry 2026-11-14：外部编译（命令行跑的）用 build 日志，ninja 的 [N/M] 就在里面
+    if (external && fs.existsSync(buildLogPath)) logFile = buildLogPath;
     if (!logFile || !fs.existsSync(logFile)) {
       try {
         const dir = path.join(WORKSPACE, 'TempFiles', 'sync-logs');
