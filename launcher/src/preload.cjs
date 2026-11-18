@@ -44,6 +44,8 @@ contextBridge.exposeInMainWorld('launcher', Object.freeze({
   uninstallAddon: id => call('addons:uninstall', id),
   openAddonsFolder: () => call('addons:openFolder'),
   serverInfo: () => call('repack:info'),
+  portScan: () => call('server:ports'),
+  portKill: port => call('server:port-kill', Number(port)),
   peekUpdates: () => call('updates:peek'),
   news: () => call('news:list'),
   verify: deep => call('verify:run', deep === true),
@@ -73,6 +75,9 @@ contextBridge.exposeInMainWorld('launcher', Object.freeze({
   // By lrrry 2026-11-14：更新前自动备份 + 回滚
   cloudBackups: () => call('cloud:backups'),
   cloudRollback: target => call('cloud:rollback', target),
+  // By lrrry 2026-11-15：更新完的清理询问（cleanup:run 已被上游占用，这里用 cleanup:apply）
+  cleanupPreview: () => call('cleanup:preview'),
+  cleanupApply: () => call('cleanup:apply'),
   onCloudEvent: on('cloud:event'),
   upstreamOpenLog: () => call('upstream:openLog'),
   translateTexts: texts => call('translate:texts', texts),

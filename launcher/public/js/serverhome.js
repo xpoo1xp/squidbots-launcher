@@ -462,12 +462,18 @@ function notesView() {
   if (!up?.behind || !up.notes) return list;
   const count = (up.notes.match(/^-\s+/gm) || []).length;
   const first = ((up.notes.match(/^-\s+(.+)$/m) || [])[1] || '').replace(/\*\*|`/g, '');
+  // By lrrry 2026-11-16: 「62 项待编译」数的是官方 changelog 的条目，不是 git 提交数，
+  // 和 `git rev-list --count` 差一个数量级（实际只差 7 个）。说明里带了 git 口径就用它，
+  // 两个数字分开写：本地落后 N 个提交 · 官方 M 项改动。
+  const gitBehind = /本地实际落后 \*\*(\d+)\s*个提交\*\*/.exec(up.notes || '');
   return [{
     upstream: true,
     title: `更新预告 · 上游 ${up.core?.short || ''}`,
     date: new Date().toISOString().slice(0, 10),
     text: up.notes,
-    summary: `${count} 项待编译${first ? ` · ${first}` : ''}`,
+    summary: gitBehind
+      ? `本地落后 ${gitBehind[1]} 个提交 · 官方 ${count} 项改动${first ? ` · ${first}` : ''}`
+      : `${count} 项待编译${first ? ` · ${first}` : ''}`,
     url: '',
   }, ...list];
 }

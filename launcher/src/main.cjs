@@ -31,6 +31,8 @@ const repackUpdate = require('./repack-update.cjs');
 const { Upstream } = require('./upstream.cjs');
 const { translate: translateTexts } = require('./translate.cjs');
 const cloud = require('./cloud.cjs');
+// By lrrry 2026-11-15：更新完问一句要不要清理这次的临时产物
+const cleanup = require('./cleanup.cjs');
 const addonSync = require('./addon-sync.cjs');
 const manastormClient = require('./manastorm-client.cjs');
 const components = require('./components.cjs');
@@ -635,6 +637,23 @@ function registerIpc() {
     const extra = (await realms.status(serverPath(), { live: false }).catch(() => ({ realms: [] }))).realms.map(realm => realm.worldPort).filter(Boolean);
     return network.openFirewall(serverPath(), { auth: ports.auth || 3724, world: ports.world || 8085, extra });
   });
+  // By lrrry 2026-11-16: 端口占用检测与强制释放（服务端口 + 国度端口）。
+  // 检测只读；结束进程只认「此刻 LISTENING 在这个端口上的那个 PID」，不按名字杀。
+  handle('server:ports', async () => {
+    requireServer();
+    const found = serverControl();
+    if (!found) return { root: '', ports: [] };
+    const extra = (await realms.status(serverPath(), { live: false }).catch(() => ({ realms: [] }))).realms
+      .map(realm => ({ port: Number(realm.worldPort) || 0, label: String(realm.name || realm.key || '') }))
+      .filter(item => item.port);
+    return found.portScan(extra);
+  });
+  handle('server:port-kill', async port => {
+    requireServer();
+    const found = serverControl();
+    if (!found) throw new Error('Choose the server folder first.');
+    return found.killPort(Number(port));
+  });
   handle('updates:peek', () => (config.server ? peekUpdates({ folder: serverPath(), repack: repackUpdater, bots }) : { core: null, bots: null }));
   handle('repack:choose', async () => {
     requireServer();
@@ -930,6 +949,15 @@ function registerIpc() {
     send('开始回滚…');
     return cloud.rollback(target, send);
   });
+  // By lrrry 2026-11-15
+  // 更新（云编译落地 / 本地编译部署）完成后，界面问一句要不要清理这次的临时产物。
+  // preview 只统计不删；apply 才真删，返回释放了多少。
+  //
+  // 注意命名：`cleanup:run` 是上游 0.4.3 已经占用的频道（跑 tools\lrrry-cleanup.ps1），
+  // 这里重复注册会让 Electron 直接抛 "Attempted to register a second handler" 起不来，
+  // 所以本次更新包的清理走 cleanup:preview / cleanup:apply 这一对。
+  handle('cleanup:preview', () => cleanup.preview());
+  handle('cleanup:apply', () => cleanup.run());
   handle('upstream:openLog', async () => {
     const progress = await upstream.progress();
     if (!progress.log) throw new Error('还没有编译日志。');
@@ -2364,6 +2392,33 @@ async function refreshComponents() {
 // Testers (betaUpdates in the settings) also read the beta list and get the newer of the two.
 // By lrrry 2026-11-12
 // 云端编译版：查 GitHub Release 里最新的 lrrry-core-*.zip，和本机 releaseId 比一比。
+// By lrrry 2026-11-15
+// 判断「本机已经不落后于云端」。
+//
+// 原来只比 releaseId 字符串：本机 main-20261114-90a417f2、云端 main-20261114-1d00c317
+// 不相等就报「云端有新版本」。但本机是自己编译的，核心可能比云端那次编译更新
+// （90a417f2 比 1d00c317 新 72 个提交），这种时候提示下载等于让用户往回退。
+//
+// 用 git 判断：云端的 core 提交如果是本机 core 提交的祖先，说明本机已经包含它。
+// 本机没有那些对象（例如重装过仓库）时返回 null，退回原来的字符串比较。
+function cloudIsBehind(cloudRelease, localCore) {
+  const cloudHash = String(cloudRelease || '').split('-').pop();
+  const localHash = String(localCore || '');
+  if (!/^[0-9a-f]{7,40}$/i.test(cloudHash) || !/^[0-9a-f]{7,40}$/i.test(localHash)) return null;
+  if (cloudHash.toLowerCase() === localHash.slice(0, cloudHash.length).toLowerCase()) return false;
+  const src = path.join(cloud.WORKSPACE, 'src', 'coa-3468941b');
+  try {
+    const { execFileSync } = require('node:child_process');
+    execFileSync('git', ['-C', src, 'merge-base', '--is-ancestor', cloudHash, localHash],
+      { windowsHide: true, timeout: 15000, stdio: 'ignore' });
+    return false;   // 退出码 0：云端是本机的祖先，本机不落后
+  } catch (error) {
+    // 退出码 1 = 不是祖先（真的领先本机）；其他（对象不存在等）= 判断不了
+    if (error && error.status === 1) return true;
+    return null;
+  }
+}
+
 async function cloudCheck() {
   const here = repackUpdate.installed(serverPath()).release || '';
   // By lrrry 2026-11-14：顺便把落地前备份列出来，界面显示「可回滚到哪几版」
@@ -2371,7 +2426,18 @@ async function cloudCheck() {
   try {
     const latest = await cloud.latestRelease(netFetch);
     if (!latest) return { state: 'none', repo: cloud.REPO, proxy: cloud.PROXY, here, backups };
-    return { state: latest.release === here ? 'current' : 'available', ...latest, here, backups };
+    // 本机 core 提交来自 BUILD_INFO.txt（我们自己编译时写的是上游基线）
+    const localCore = repackUpdate.installed(serverPath()).core || '';
+    const behind = latest.release === here ? false : cloudIsBehind(latest.release, localCore);
+    const state = behind === false ? 'current' : 'available';
+    if (state === 'current' && latest.release !== here) {
+      return {
+        state, ...latest, here, backups,
+        note: 'local-ahead',
+        noteText: `本机核心（${localCore.slice(0, 8)}）比云端那次编译更新，不需要下载。`,
+      };
+    }
+    return { state, ...latest, here, backups };
   } catch (error) {
     return { state: 'error', error: error.message, repo: cloud.REPO, proxy: cloud.PROXY, here, backups };
   }
@@ -2539,7 +2605,8 @@ async function localNotes() {
     const here = repackUpdate.installed(serverPath());
     const count = (text.match(/^-\s+/gm) || []).length;
     const first = plain(/^-\s+(.+)$/m.exec(text)?.[1] || '');
-    const summary = count ? `${count} 项改动${first ? ` · ${first}` : ''}` : noteSummary(text);
+    // By lrrry 2026-11-16: 写清是「本次更新包含」，否则「62 项改动」会被读成「还差 62 项没做」。
+    const summary = count ? `本次更新包含 ${count} 项改动${first ? ` · ${first}` : ''}` : noteSummary(text);
     return [{
       title: `更新说明 · ${here.release || '本次版本'}`,
       version: here.bots || '',

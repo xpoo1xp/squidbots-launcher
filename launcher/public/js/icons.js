@@ -69,5 +69,6 @@ function icon(name, extra = '') {
   return `<svg class="icon ${extra}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.info}</svg>`;
 }
 
-// The SquidBots mark: the squid on a gold tile, coloured by the theme (see .crest in base.css).
-const CREST = '<span class="crest" aria-hidden="true"><span>🦑</span></span>';
+// By lrrry 2026-11-15: 顶部小徽章改为魔兽风格的交叉剑记号（金色底衬由 .crest 提供）。
+/* End By lrrry */
+const CREST = '<span class="crest" aria-hidden="true"><span>⚔\uFE0E</span></span>';

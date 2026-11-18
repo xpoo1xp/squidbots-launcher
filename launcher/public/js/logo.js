@@ -1,55 +1,55 @@
 'use strict';
-// The SquidBots emblem: a golden octopus rising behind an engraved plate, rays behind its head, tentacles
-// curling out on both sides. Inline SVG so the page's Cinzel font draws the name. Original artwork.
+// By lrrry 2026-11-15: 徽记按《魔兽世界：暗影国度》logo 风格重绘 ——
+// 厚重的金色雕花外框（拱顶、左右尖刺、四角铆钉、拱顶红宝石），中央是浅色石质底板，
+// 底板上一行小字 "CONQUEST OF AZEROTH"，一行深色立体大字 "LRRRY"（金边+顶部高光），
+// 底部一条深色横带刻 "LAUNCHER"。全矢量自绘，字体取页面的 Cinzel。
+// 类名沿用 .logo 前缀，样式见 classic.css（lg-wframe / lg-wstone / lg-wbig 等）。
+/* End By lrrry */
 
 const LOGO = (() => {
-  // Arms of the left side; the right side is the same, mirrored. Each arm is drawn twice: a dark rim, then gold.
-  const backArms = [
-    'M160 64 C136 76 110 70 90 58 C70 46 50 52 48 66 C46 79 59 87 69 81 C77 76 74 66 66 68',
-    'M164 72 C144 90 116 97 94 93 C78 90 68 99 72 109 C76 117 89 115 89 106',
-  ];
-  const frontArms = ['M170 110 C166 124 156 133 145 133 C135 133 131 123 139 119 C144 117 148 122 144 125'];
-  const suckers = [[117, 70, 2.3], [99, 62, 2.1], [80, 54, 1.9], [62, 58, 1.6], [120, 94, 2.1], [104, 94, 1.9], [86, 96, 1.6]];
-  const arms = list => list.map(d => `<path class="lg-rim" d="${d}" /><path class="lg-arm" d="${d}" />`).join('');
-  const side = (list, dots) => `${arms(list)}${dots ? suckers.map(([x, y, r]) => `<circle class="lg-sucker" cx="${x}" cy="${y}" r="${r}" />`).join('') : ''}`;
-  const mirrored = content => `${content}<g transform="translate(360 0) scale(-1 1)">${content}</g>`;
-  // Rays behind the head: thin gold spikes on a half circle.
-  const rays = Array.from({ length: 13 }, (_, i) => {
-    const angle = Math.PI * (1.08 + (0.84 * i) / 12);
-    const long = i % 2 ? 48 : 64;
-    const at = (radius, spread) => `${(180 + Math.cos(angle + spread) * radius).toFixed(1)} ${(46 + Math.sin(angle + spread) * radius).toFixed(1)}`;
-    return `M${at(30, -0.11)} L${at(long, 0)} L${at(30, 0.11)} Z`;
-  }).join(' ');
-  return `<svg class="logo" viewBox="0 -8 360 148" role="img" aria-label="lrrry">
+  // By lrrry 2026-11-16: 按老大要求把金色外框收窄 —— 金边从约 26px 收到约 18px，
+  // 尖刺、四角铆钉、拱顶宝石随外框一起内移；原来的第三条细金线去掉，边框更清爽。
+  // 左右尖刺：接在收窄后的外框两侧（右侧镜像）
+  const spike = '<path class="lg-wspike" d="M48 96 L8 106 L48 116 L58 106 Z" /><circle class="lg-wstud" cx="51" cy="106" r="3.6" />';
+  // 四角铆钉
+  const studs = [[64, 54], [296, 54], [64, 158], [296, 158]].map(([x, y]) => `<path class="lg-wstud2" d="M${x} ${y - 6} L${x + 6} ${y} L${x} ${y + 6} L${x - 6} ${y} Z" />`).join('');
+  return `<svg class="logo" viewBox="0 0 360 210" role="img" aria-label="lrrry">
     <defs>
-      <linearGradient id="lg-gold" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff0c2" /><stop offset=".35" stop-color="#f2c264" /><stop offset=".7" stop-color="#b87a26" /><stop offset="1" stop-color="#7a4a12" />
+      <linearGradient id="lg-wgold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffe6a6" /><stop offset=".3" stop-color="#d9a13c" /><stop offset=".55" stop-color="#8a5412" /><stop offset=".8" stop-color="#c98f2c" /><stop offset="1" stop-color="#6e420e" />
       </linearGradient>
-      <linearGradient id="lg-arm" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ffe09a" /><stop offset=".6" stop-color="#d69a3e" /><stop offset="1" stop-color="#9a5a18" />
+      <linearGradient id="lg-wgold2" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff0c2" /><stop offset=".4" stop-color="#f2c264" /><stop offset="1" stop-color="#a5721e" />
       </linearGradient>
-      <linearGradient id="lg-plate" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#5a2410" /><stop offset=".55" stop-color="#2c1006" /><stop offset="1" stop-color="#160702" />
+      <!-- By lrrry 2026-11-16: 底板换成与登录器一致的深蓝夜幕配色，金字在深底上更醒目 -->
+      <linearGradient id="lg-wstone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2a3d68" /><stop offset=".45" stop-color="#1a2742" /><stop offset=".8" stop-color="#111a2e" /><stop offset="1" stop-color="#0a111f" />
       </linearGradient>
-      <radialGradient id="lg-head" cx=".38" cy=".28" r=".85">
-        <stop offset="0" stop-color="#fff0c4" /><stop offset=".4" stop-color="#e9ae4e" /><stop offset=".8" stop-color="#a86522" /><stop offset="1" stop-color="#6e3d10" />
-      </radialGradient>
-      <radialGradient id="lg-iris" cx=".5" cy=".5" r=".5">
-        <stop offset="0" stop-color="#fff3a8" /><stop offset=".6" stop-color="#ffb02e" /><stop offset="1" stop-color="#c2410c" />
+      <radialGradient id="lg-wstone2" cx=".5" cy=".28" r=".8">
+        <stop offset="0" stop-color="#2e436f" /><stop offset=".6" stop-color="#182642" /><stop offset="1" stop-color="#0b1221" />
       </radialGradient>
     </defs>
-    <path class="lg-rays" d="${rays}" />
-    <g class="lg-back">${mirrored(side(backArms, true))}</g>
-    <path class="lg-plate" d="M40 78 L320 78 L346 96 L320 114 L40 114 L14 96 Z" />
-    <path class="lg-plate-line" d="M46 83 L316 83 L336 96 L316 109 L46 109 L26 96 Z" />
-    <path class="lg-gem" d="M14 96 L22 89 L30 96 L22 103 Z" /><path class="lg-gem" d="M346 96 L338 89 L330 96 L338 103 Z" />
-    <path class="lg-head" d="M180 0 C149 1 133 27 136 53 C138 68 151 78 166 80 L194 80 C209 78 222 68 224 53 C227 27 211 1 180 0 Z" />
-    <path class="lg-shine" d="M158 16 C166 9 179 7 188 10" />
-    <g class="lg-spots"><ellipse cx="170" cy="24" rx="3.2" ry="2.4" /><ellipse cx="193" cy="20" rx="2.6" ry="2" /><ellipse cx="203" cy="33" rx="2.2" ry="1.8" /><ellipse cx="157" cy="36" rx="2.4" ry="1.9" /><ellipse cx="184" cy="31" rx="1.8" ry="1.4" /></g>
-    <path class="lg-brow" d="M153 43 Q164 37 174 45" /><path class="lg-brow" d="M207 43 Q196 37 186 45" />
-    <g class="lg-eye"><ellipse class="lg-socket" cx="165" cy="54" rx="9" ry="8.5" /><ellipse class="lg-iris" cx="165" cy="54" rx="6.5" ry="6.5" /><ellipse class="lg-pupil" cx="165" cy="54" rx="5.2" ry="1.7" /><circle class="lg-glint" cx="162.5" cy="51.5" r="1.4" /></g>
-    <g class="lg-eye"><ellipse class="lg-socket" cx="195" cy="54" rx="9" ry="8.5" /><ellipse class="lg-iris" cx="195" cy="54" rx="6.5" ry="6.5" /><ellipse class="lg-pupil" cx="195" cy="54" rx="5.2" ry="1.7" /><circle class="lg-glint" cx="192.5" cy="51.5" r="1.4" /></g>
-    <text class="lg-name" x="180" y="106" text-anchor="middle">LRRRY</text>
-    <g class="lg-front">${mirrored(side(frontArms, false))}</g>
+    <!-- 金色雕花外框：拱顶 + 匾体 + 左右尖刺 + 铆钉 -->
+    <g>
+      ${spike}<g transform="translate(360 0) scale(-1 1)">${spike}</g>
+      <path class="lg-wframe" d="M136 54 C136 26 152 20 180 20 C208 20 224 26 224 54 L296 54 L312 70 L312 146 L296 158 L64 158 L48 146 L48 70 L64 54 Z" />
+      <path class="lg-wframe-rim" d="M140 58 C140 31 154 24 180 24 C206 24 220 31 220 58 L292 58 L308 72 L308 143 L292 155 L68 155 L52 143 L52 72 L68 58 Z" />
+      ${studs}
+      <path class="lg-wgem" d="M180 0 L191 12 L180 24 L169 12 Z" />
+      <circle class="lg-wgem-core" cx="180" cy="12" r="3.2" />
+    </g>
+    <!-- 浅色石质底板 -->
+    <path class="lg-wstone" d="M148 72 C148 52 162 36 180 36 C198 36 212 52 212 72 L276 72 L294 86 L294 128 L276 142 L84 142 L66 128 L66 86 L84 72 Z" />
+    <!-- 石面细节线（斜裂纹与阴影弧，透明度很低） -->
+    <g class="lg-wstone-lines">
+      <path d="M96 78 L118 142 M150 44 L146 70 M214 60 L240 128 M262 78 L286 118 M110 96 L156 100" />
+    </g>
+    <!-- 文字：上方小字（下移，不顶到金框）、中央金色立体大字、底部深色横带 -->
+    <text class="lg-wsmall" x="180" y="82" text-anchor="middle">CONQUEST OF AZEROTH</text>
+    <text class="lg-wbig-shadow" x="180" y="124" text-anchor="middle">LRRRY</text>
+    <text class="lg-wbig" x="180" y="122" text-anchor="middle">LRRRY</text>
+    <text class="lg-wbig-hi" x="180" y="120.5" text-anchor="middle">LRRRY</text>
+    <path class="lg-wband" d="M76 131 L284 131 L276 153 L84 153 Z" />
+    <text class="lg-wband-text" x="180" y="146" text-anchor="middle">LAUNCHER</text>
   </svg>`;
 })();

@@ -287,7 +287,8 @@ function upstreamLine() {
 // 「编译进度」窗口：阶段 + ninja 的 [N/M] + 日志尾部，每 2 秒刷新一次（关闭后编译继续）。
 let buildTimer = null;
 function buildBody(p) {
-  const STAGES = [['sync', '同步上游'], ['build', '编译核心'], ['assemble', '组装 repack'], ['publish', '出包与发布']];
+  // By lrrry 2026-11-15：编译完会自动部署（换进正在用的整合包 + 重启），单独占一步
+  const STAGES = [['sync', '同步上游'], ['build', '编译核心'], ['assemble', '组装 repack'], ['deploy', '部署到整合包'], ['publish', '出包与发布']];
   const idx = p.stage === 'done' ? STAGES.length : STAGES.findIndex(([key]) => key === p.stage);
   const steps = STAGES.map(([key, label], i) => {
     const state = i < idx ? 'on' : i === idx ? (p.running ? 'busy' : 'on') : 'off';
@@ -307,7 +308,23 @@ function buildBody(p) {
     const when = p.logTime ? new Date(p.logTime).toLocaleString(I18N.lang, { dateStyle: 'short', timeStyle: 'short' }) : '';
     hint = `<p class="muted small">${esc(t('build.lastRun', '没有正在进行的编译，下面是最近一次（{time}）的结果。', { time: when || '—' }))}</p>`;
   }
-  return `${head}${hint}<div class="build-steps">${steps}</div>${bar}${log}`;
+  // By lrrry 2026-11-15
+  // 部署成功后给一张结果卡：版本从哪换到哪、服务起没起、以及「清理更新包」的入口。
+  // 不自动清理 —— zip 缓存是回滚和重下 274 MB 的保险，让用户点一下再删。
+  let done = '';
+  if (p.stage === 'done' && p.deploy && p.deploy.ok) {
+    const from = String(p.deploy.fromRelease || '').replace(/^main-/, '') || '旧版';
+    const to = String(p.deploy.releaseId || '').replace(/^main-/, '');
+    done = `<div class="callout ok" style="margin:12px 0">` +
+      `<strong>${icon('check')}已部署到整合包</strong>` +
+      `<p class="muted small">版本 ${esc(from)} → ${esc(to)}${p.deploy.started ? '，服务器已自动启动（World Initialized 约 40 秒）' : '，未自动启动'}。</p>` +
+      `<button class="button ghost" data-action="cleanup-ask">${icon('trash')}清理更新包</button>` +
+      `</div>`;
+  } else if (p.stage === 'done') {
+    done = `<div class="callout ok" style="margin:12px 0"><strong>${icon('check')}完成</strong>` +
+      `<p class="muted small">编译与出包已完成。<button class="button ghost" data-action="cleanup-ask">清理临时产物</button></p></div>`;
+  }
+  return `${head}${hint}${done}<div class="build-steps">${steps}</div>${bar}${log}`;
 }
 
 // By lrrry 2026-11-11
@@ -363,9 +380,14 @@ function upstreamCheckBody(state) {
     cell(t('upstream.localBots', '本机机器人'), `${state.local?.botsVersion || ''} ${(state.local?.bots || '').slice(0, 8)}`.trim()),
     cell(t('upstream.upBots', '上游机器人'), state.bots ? `${state.bots.short}（${state.bots.date || ''}）` : ''),
   ].join('');
+  // By lrrry 2026-11-16: 两个口径分开写。notes 里的 `-` 条目是官方 changelog 的改动数，
+  // git 提交数只有说明里那行「本地实际落后 N 个提交」。混在一起会被读成「落后 N 个提交」。
   const count = (state.notes || '').split('\n').filter(line => /^-\s/.test(line)).length;
+  const gitBehind = /本地实际落后 \*\*(\d+)\s*个提交\*\*/.exec(state.notes || '');
   const verdict = state.behind
-    ? `<p class="upstream-verdict behind">${icon('download')}${esc(t('upstream.canUpdate', '上游有新提交，可以更新：共 {n} 项改动', { n: count }))}</p>`
+    ? `<p class="upstream-verdict behind">${icon('download')}${esc(gitBehind
+        ? t('upstream.canUpdateCommits', '上游有新提交：本地落后 {n} 个提交（官方 {m} 项改动）', { n: gitBehind[1], m: count })
+        : t('upstream.canUpdate', '上游有新提交：共 {n} 项改动', { n: count }))}</p>`
     : `<p class="upstream-verdict ok">${icon('check')}${esc(t('upstream.nothing', '已经是最新，不需要更新。'))}</p>`;
   const notes = state.notes ? `<div class="patch-notes upstream-notes">${markdownLite(state.notes)}</div>` : '';
   return `<div class="kv">${rows}</div>${verdict}${notes}`;
@@ -413,9 +435,13 @@ function cloudBody(state, progress) {
   const backupNote = backups.length
     ? `<p class="muted small">${icon('shield')}落地前会自动备份（exe / DLL / 配置 / 版本声明，约 200 MB），共保留最近 3 份。当前可回滚：${esc(backups.map(b => String(b.fromRelease || b.name).replace(/^main-/, '')).join('、'))}</p>`
     : `<p class="muted small">${icon('shield')}第一次落地前会自动备份当前版本（exe / DLL / 配置 / 版本声明，约 200 MB），之后可以一键回滚。</p>`;
+  // By lrrry 2026-11-15：本机自己编译过、比云端那次编译更新时，别提示「云端有新版本」
+  const localAhead = state.note === 'local-ahead';
   const verdict = same
     ? `<p class="upstream-verdict ok">${icon('check')}本机已经是这一版（exe/配置/插件都已落地），点「启动服务器」即可，SQL 会在启动时自动应用。</p>` + backupNote
-    : `<p class="upstream-verdict behind">${icon('download')}云端有新版本：下载后会自动落地、出包、发布到本地站。</p>` + backupNote;
+    : localAhead
+      ? `<p class="upstream-verdict ok">${icon('check')}${esc(state.noteText || '本机核心比云端那次编译更新，不需要下载。')}</p>` + backupNote
+      : `<p class="upstream-verdict behind">${icon('download')}云端有新版本：下载后会自动落地、出包、发布到本地站。</p>` + backupNote;
   let extra = '';
   if (progress?.phase === 'download') {
     const pct = progress.total ? Math.min(100, Math.round((100 * progress.done) / progress.total)) : 0;
@@ -470,7 +496,7 @@ function showSettings() {
   const game = config.edition !== 'server';
   dialog.open(`${dialog.header(game ? t('settings.title', 'Settings') : t('settings.launcherTitle', 'Launcher settings'))}<div class="dialog-content settings">
     ${game ? realmPicker() : ''}
-    <div class="field"><span>${esc(t('settings.theme', 'Look'))}</span><select id="theme" data-setting="theme">${[['abyss', t('settings.themeAbyss', 'Abyss (deep water)')], ['classic', t('settings.themeClassic', 'Amber')]].map(([id, label]) => `<option value="${id}" ${settings.theme === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></div>
+    <div class="field"><span>${esc(t('settings.theme', 'Look'))}</span><select id="theme" data-setting="theme">${[['abyss', t('settings.themeAbyss', 'Azeroth Night (deep blue & gold)')], ['classic', t('settings.themeClassic', 'Ironforge Embers (bronze)')]].map(([id, label]) => `<option value="${id}" ${settings.theme === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></div>
     ${config.hasTestChannel ? `<div class="field"><span>${esc(t('settings.channel', 'Versions'))}</span><select id="channel" data-setting="channel">${[['stable', t('settings.channelStable', 'Stable (recommended)')], ['test', t('settings.channelTest', 'Test (newest, may have bugs)')]].map(([id, label]) => `<option value="${id}" ${settings.channel === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select><small>${esc(t('settings.channelHint', 'Test gets new server, bot and game versions first. Going back to Stable never installs an older version: you stay on the test one until Stable catches up.'))}</small></div>` : ''}
     <div class="field"><span>${esc(t('settings.language', 'Language'))}</span><select id="language" data-setting="language">${['fr', 'en', 'ru', 'zh'].map(lang).join('')}</select></div>
     ${game ? check('set-min', 'minimizeOnLaunch', t('settings.minimize', 'Minimize the launcher when the game starts')) : ''}
@@ -633,6 +659,39 @@ Object.assign(App.actions, {
   }),
   // End By lrrry 2026-11-14
 
+  // By lrrry 2026-11-15
+  // 更新完的清理：先列出会删什么、多大，用户点头才删。
+  'cleanup-ask': () => guard(async () => {
+    const plan = await App.api.cleanupPreview();
+    if (!plan.items.length) {
+      toast('没有需要清理的临时产物', 'success');
+      return;
+    }
+    const mb = (plan.totalBytes / 1048576).toFixed(1);
+    const rows = plan.items
+      .map(item => `<li>${esc(item.label)} — ${(item.bytes / 1048576).toFixed(1)} MB</li>`)
+      .join('');
+    dialog.open({
+      title: '清理更新包',
+      body: `<p>可以清理以下 ${plan.items.length} 项，合计 <strong>${mb} MB</strong>：</p>` +
+        `<ul style="margin:8px 0 0 18px">${rows}</ul>` +
+        `<p class="muted small">这些都是可重建的：云端产物缓存删了下次会重新下载；崩溃转储删了就无法再分析，需要的话先复制出去。</p>`,
+      foot: `<button class="button ghost" data-action="dialog-close">${esc(t('common.cancel', 'Cancel'))}</button>` +
+        `<button class="button primary" data-action="cleanup-run">清理 ${mb} MB</button>`,
+    });
+  }),
+
+  'cleanup-run': () => guard(async () => {
+    const result = await App.api.cleanupApply();
+    const mb = (result.freed / 1048576).toFixed(1);
+    const failed = (result.failed || []).length;
+    toast(failed
+      ? `已清理 ${result.removed} 项，释放 ${mb} MB；${failed} 项被占用，下次再清`
+      : `已清理 ${result.removed} 项，释放 ${mb} MB`, 'success');
+    document.getElementById('dialog')?.close?.();
+  }),
+  // End By lrrry 2026-11-15
+
   'cloud-apply': button => guard(async () => {
     cloudProgress = { phase: 'download', done: 0, total: 0, lines: [] };
     const repaint = () => {
@@ -652,6 +711,9 @@ Object.assign(App.actions, {
     try {
       const result = await App.api.cloudApply();
       toast(t('cloud.done', '已落地 {release}（exe/配置/插件已换新），启动服务器即可，SQL 会在启动时自动应用。', { release: result.release }), 'success');
+      // By lrrry 2026-11-15：落地完问一句要不要清理这次用的下载缓存（274 MB 起）。
+      // 和本地编译部署那条路保持一致 —— 两边都是「更新完 → 提示 → 问清理」。
+      setTimeout(() => { try { ACTIONS['cleanup-ask'](); } catch { /* 清理询问失败不影响更新结果 */ } }, 1200);
       App.state.cloud = await App.api.cloudCheck().catch(() => App.state.cloud);
       App.state.update.state = await App.api.updateRefresh().catch(() => App.state.update.state);
       repaint();

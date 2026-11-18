@@ -139,6 +139,39 @@ const sha8 = value => (String(value || '').match(/[0-9a-f]{7,40}/i)?.[0] || '').
 // 上游检测走 GitHub API，国内直连经常被掐（表现就是「上游检测失败：Command failed: curl.exe ...」）。
 // 这里改成三级回落：直连 → gh-proxy 中转 → 再失败才报错。
 // 连接超时单独压到 8 秒，避免一次检测卡 25 秒。
+// By lrrry 2026-11-15
+// 用本地 git 算「差多少个提交」，而不是 GitHub compare API。
+//
+// 原因：本地的 core 提交（如 3863f4ed）是自己 merge 出来的合成提交，上游仓库里没有这个对象。
+// compare API 找不到 merge-base 时就退回「两个分支的全量差异」，于是本地差 9 个提交会被算成 205 个。
+// 登录器原来显示的数字就是这么来的，和 `git rev-list --count` 对不上。
+// 本地仓库有全部的父链，算出来才是真实口径。
+function gitCommits(from, to, repo) {
+  const src = path.join(WORKSPACE, 'src', 'coa-3468941b');
+  try {
+    const out = execFileSync('git', ['-C', src, 'log', '--format=%H%x09%s', `${from}..${to}`],
+      { encoding: 'utf8', windowsHide: true, timeout: 20000 });
+    return out.split(/\r?\n/).filter(Boolean).map(line => {
+      const [sha, subject] = line.split('\t');
+      return { sha, subject: subject || '' };
+    });
+  } catch {
+    return null;   // 本地没有这些提交（例如刚重装），让调用方退回 API
+  }
+}
+
+function gitCount(from, to) {
+  const src = path.join(WORKSPACE, 'src', 'coa-3468941b');
+  try {
+    const out = execFileSync('git', ['-C', src, 'rev-list', '--count', `${from}..${to}`],
+      { encoding: 'utf8', windowsHide: true, timeout: 20000 });
+    return Number(String(out).trim()) || 0;
+  } catch {
+    return null;
+  }
+}
+// End By lrrry 2026-11-15
+
 function curlJson(url) {
   const run = target => new Promise(resolve => {
     execFile('curl.exe', ['-sL', '--connect-timeout', '8', '--max-time', '20', '--retry', '1', '--retry-delay', '1',
@@ -247,27 +280,53 @@ class Upstream {
       const post = posts.find(item => item.live) || posts[0];
       if (post?.body) {
         const built = await renderOfficial(post, local, coreState, table);
-        if (built) return built;
+        if (built) {
+          // By lrrry 2026-11-15
+          // 官方 changelog 里的「N changes」是官方口径，不是「本地差多少个提交」。
+          // 两个数字混在一起看会以为本地落后 100 多个提交，而 git 实际只差个位数。
+          // 这里在标题下面补一行真实的 git 口径，避免误读。
+          const behindCount = coreBehind && local.core ? gitCount(local.core, coreState.sha) : null;
+          if (behindCount !== null && behindCount !== undefined) {
+            return built.replace(/^(##\s*更新预告[^\n]*)/m,
+              `$1\n\n> 本地实际落后 **${behindCount} 个提交**（\`git rev-list --count\` 口径）`);
+          }
+          return built;
+        }
       }
     } catch { /* 官方拉不到就走 git */ }
 
     const rows = [];
+    // By lrrry 2026-11-15
+    // 提交列表优先取本地 git（`git log from..to`），与 `git rev-list --count` 完全同口径。
+    // 本地没有对应提交时才退回 GitHub compare API。
+    // 之前一直用 API：本地是合成提交时它找不到 merge-base，会把「差 9 个」算成「205 个」。
     if (coreBehind && local.core) {
-      const cmp = await curlJson(`https://api.github.com/repos/${CORE_REPO}/compare/${local.core}...${coreState.sha}`);
-      if (Array.isArray(cmp?.commits)) {
-        for (const item of cmp.commits.slice(-200)) {
-          rows.push({ ...zhEntry(String(item.commit.message).split('\n')[0], table), source: '核心' });
+      const list = gitCommits(local.core, coreState.sha, CORE_REPO);
+      if (list && list.length) {
+        for (const item of list) rows.push({ ...zhEntry(item.subject, table), source: '核心' });
+      } else {
+        const cmp = await curlJson(`https://api.github.com/repos/${CORE_REPO}/compare/${local.core}...${coreState.sha}`);
+        if (Array.isArray(cmp?.commits)) {
+          for (const item of cmp.commits.slice(-200)) {
+            rows.push({ ...zhEntry(String(item.commit.message).split('\n')[0], table), source: '核心' });
+          }
         }
       }
     }
     if (botsBehind && local.bots) {
-      const cmp = await curlJson(`https://api.github.com/repos/${BOTS_REPO}/compare/${local.bots}...${botsState.sha}`);
-      if (Array.isArray(cmp?.commits)) {
-        for (const item of cmp.commits.slice(-200)) {
-          rows.push({ ...zhEntry(String(item.commit.message).split('\n')[0], table), source: '机器人' });
+      const list = gitCommits(local.bots, botsState.sha, BOTS_REPO);
+      if (list && list.length) {
+        for (const item of list) rows.push({ ...zhEntry(item.subject, table), source: '机器人' });
+      } else {
+        const cmp = await curlJson(`https://api.github.com/repos/${BOTS_REPO}/compare/${local.bots}...${botsState.sha}`);
+        if (Array.isArray(cmp?.commits)) {
+          for (const item of cmp.commits.slice(-200)) {
+            rows.push({ ...zhEntry(String(item.commit.message).split('\n')[0], table), source: '机器人' });
+          }
         }
       }
     }
+    // End By lrrry 2026-11-15
     if (!rows.length) return '';
     rows.reverse();
 
@@ -411,16 +470,29 @@ class Upstream {
       ['sync', /\[lrrry-all\]\s*同步上游/, '同步上游'],
       ['build', /\[lrrry-all\]\s*编译核心/, '编译核心'],
       ['assemble', /\[lrrry-repack\]/, '组装 repack'],
+      // By lrrry 2026-11-15：编译完会自动部署（换进正在用的整合包 + 重启），单独一阶段显示
+      ['deploy', /\[部署\]/, '部署到整合包'],
       ['publish', /\[发布\]/, '出包与发布'],
     ];
     for (const [key, pattern, label] of STAGES) {
       if (pattern.test(text)) { result.stage = key; result.stageLabel = label; }
     }
-    if (/编译失败|发布失败|组装失败|OperationStopped|RuntimeException/i.test(text)) {
+    // By lrrry 2026-11-15
+    // 没在跑的时候，回退读到的「最近一次 sync 日志」只该用来给人看内容，
+    // 不能把它的失败当成当前状态 —— 否则昨天 18:22 那次失败的日志会让看板一直显示「出错了」，
+    // 哪怕命令行刚编成功。
+    // 判据：超过 1 小时就算历史记录，状态回到 idle；1 小时内的才算「刚结束的那次」。
+    const logAgeSeconds = logFile ? (Date.now() - fs.statSync(logFile).mtimeMs) / 1000 : Infinity;
+    const historical = !result.running && logAgeSeconds > 3600;
+    if (historical) {
+      result.stage = 'idle';
+      result.stageLabel = '上次的结果（历史记录）';
+    } else if (/编译失败|发布失败|组装失败|OperationStopped|RuntimeException/i.test(text)) {
       result.stage = 'failed'; result.stageLabel = '出错了';
     } else if (/脚本结束/.test(text)) {
       result.stage = 'done'; result.stageLabel = '完成';
     }
+    // End By lrrry 2026-11-15
 
     // 编译阶段：解析 ninja 的 [已完成/总数]
     if (result.stage === 'build') {
@@ -434,6 +506,32 @@ class Upstream {
       }
       if (/Linking CXX executable worldserver/i.test(buildText)) result.note = '正在链接 worldserver.exe';
     }
+
+    // By lrrry 2026-11-15
+    // 部署阶段：lrrry-deploy.mjs 每步都打 `[部署] n/7 说明`（7/7 含出包发布），最后一行是 DEPLOY_RESULT {json}。
+    // 分母写死在注释里没关系：下面的正则读的是日志里的实际数字。
+    // 这里解析成百分比与一句话说明；拿到结果就记下来，界面在完成时用（版本变化、是否已启动）。
+    if (result.stage === 'deploy') {
+      const lines = text.split(/\r?\n/).filter(line => line.includes('[部署]'));
+      const steps = [...text.matchAll(/\[部署\]\s*(\d+)\/(\d+)\s*(.*)/g)];
+      if (steps.length) {
+        const last = steps[steps.length - 1];
+        result.done = Number(last[1]);
+        result.total = Number(last[2]);
+        result.percent = result.total ? Math.min(99, Math.round((100 * result.done) / result.total)) : 0;
+        result.note = String(last[3] || '').trim();
+      }
+      const done = /DEPLOY_RESULT\s*(\{.*\})/.exec(text);
+      if (done) {
+        try {
+          result.deploy = JSON.parse(done[1]);
+          result.percent = 100;
+          result.note = result.deploy.ok === false ? '部署失败' : '部署完成';
+        } catch { /* 不完整就等下一次轮询 */ }
+      }
+      if (!result.note && lines.length) result.note = String(lines[lines.length - 1]).replace('[部署]', '').trim();
+    }
+    // End By lrrry 2026-11-15
     if (['assemble', 'publish', 'done'].includes(result.stage)) result.percent = 100;
 
     // 日志尾部：去掉 Start-Transcript 的头几行和分隔线

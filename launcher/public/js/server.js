@@ -55,12 +55,38 @@ function servicesView(info) {
   const numa = nodes.length > 1 ? `<label class="field page-option"><span>${esc(t('settings.numaNode', 'Processor node (NUMA) of the world and MySQL'))}</span><select data-setting="numaNode" data-page-setting="1" data-numeric="1"><option value="auto" ${App.state.settings.numaNode === 'auto' ? 'selected' : ''}>${esc(t('settings.numaAuto', 'Automatic (the node with the most free memory)'))}</option>${nodes.map(node => `<option value="${node.node}" ${App.state.settings.numaNode === node.node ? 'selected' : ''}>${esc(t('settings.numaNodeN', 'Node {n} ({free} free)', { n: node.node, free: formatBytes(node.free) }))}</option>`).join('')}</select><small class="muted">${esc(t('settings.numaHint', 'Applied at the next start of the world.'))}</small></label>` : '';
   return `${restart}${numa}<div class="grid-2">
     <section class="panel" id="srv-services"><header><h2>${icon('layers')}${esc(t('server.services', 'Services'))}</h2><div class="button-row"><button class="button primary small" data-action="service-start-all" ${info.installed ? '' : 'disabled'}>${icon('play')}${esc(t('server.startAll', 'Start all'))}</button><button class="button ghost small" data-action="service-stop-all" ${any ? '' : 'disabled'}>${icon('pause')}${esc(t('server.stopAll', 'Stop all'))}</button></div></header>
-      ${summary}<div class="service-list">${list}</div></section>
+      ${summary}<div class="service-list">${list}</div>${portCheckView()}</section>
     <section class="panel"><header><h2>${icon('user')}${esc(t('server.account', 'Game account'))}</h2></header>
       <p class="muted">${esc(t('server.accountHint', 'Create the account you log in with on your own server. The worldserver must be running.'))}</p>
       <form id="game-account" class="form-grid"><input id="ga-name" maxlength="17" placeholder="${esc(t('server.accountName', 'Account name'))}" autocomplete="off"><input id="ga-password" type="password" maxlength="16" placeholder="${esc(t('server.password', 'Password'))}" autocomplete="new-password"><label class="check"><input type="checkbox" id="ga-gm" class="ga-gm"><span>${esc(t('server.gm', 'Game master'))}</span></label><button class="button primary small" type="submit" ${worldRunning(info) ? '' : 'disabled'}>${esc(t('server.create', 'Create'))}</button><button class="button ghost small" type="button" data-action="account-password" title="${esc(t('server.passwordHint', 'Give this existing account the password typed here'))}" ${worldRunning(info) ? '' : 'disabled'}>${esc(t('server.newPassword', 'New password'))}</button></form>
       ${info.bots?.installed && info.canPurgeBots ? `<div class="line-action">${icon('bot')}<span>${esc(t('server.purgeHint', 'Bots acting strangely after an update? Recreate them: your own characters stay.'))}</span><button class="button ghost small" data-action="purge-bots" ${worldRunning(info) ? 'disabled' : ''}>${esc(t('server.purge', 'Recreate the bots'))}</button>${worldRunning(info) ? `<small class="muted purge-stop">${esc(t('server.purgeStop', 'Stop the server first.'))}</small>` : ''}</div>` : ''}
     </section></div>`;
+}
+
+// By lrrry 2026-11-16: 端口占用检测。服务端口（MySQL/Auth/World）+ 国度端口，
+// 显示谁在监听；外部程序可一键结束（主进程只杀此刻监听该端口的那个 PID）。
+function portCheckView() {
+  const scan = App.state.portScan;
+  const head = `<div class="port-check-head"><span class="port-check-title">${icon('shield')}${esc(t('server.ports.title', 'Ports in use'))}</span><button class="button ghost small" data-action="ports-scan">${icon('refresh')}${esc(scan ? t('server.ports.rescan', 'Check again') : t('server.ports.scan', 'Check ports'))}</button></div>`;
+  if (!scan) {
+    return `<div class="port-check">${head}<small class="muted">${esc(t('server.ports.hint', 'See which program holds the ports of this server, and end it if it blocks a start.'))}</small></div>`;
+  }
+  if (scan.error) return `<div class="port-check">${head}<small class="muted">${esc(scan.error)}</small></div>`;
+  const busy = (scan.ports || []).filter(row => row.busy && !row.inside);
+  const rows = (scan.ports || []).map(row => {
+    const state = row.busy ? (row.inside ? 'inside' : 'foreign') : 'free';
+    const note = state === 'free'
+      ? t('server.ports.free', 'Free')
+      : state === 'inside'
+        ? t('server.ports.inside', 'A program of this server')
+        : `${t('server.ports.pid', 'PID {pid}', { pid: row.pid })}${row.file ? ` · ${String(row.file).replace(/^.*[\\/]/, '')}` : ''}`;
+    const kill = state === 'foreign'
+      ? `<button class="button ghost small" data-action="port-kill" data-port="${row.port}">${esc(t('server.ports.kill', 'End it'))}</button>`
+      : '';
+    return `<div class="port-row"><span class="light ${state === 'free' ? 'off' : state === 'inside' ? 'on' : 'busy'}"></span><strong>${row.port}</strong><span class="port-name">${esc(row.label)}</span><small>${esc(note)}</small>${kill}</div>`;
+  }).join('');
+  const clear = busy.length ? '' : `<small class="muted">${esc(t('server.ports.clear', 'No other program holds these ports.'))}</small>`;
+  return `<div class="port-check">${head}${clear}<div class="port-list">${rows}</div></div>`;
 }
 
 // ---------------------------------------------------------------- installation
@@ -982,6 +1008,34 @@ Object.assign(App.actions, {
   'server-check': button => guard(() => checkServer(false), button),
   'server-repair': button => guard(async () => { const result = await checkServer(true, true); if (result.needsUpdate) await updateServer(true); else toast(t('play.nothingToRepair', 'Every file checked: nothing to repair.'), 'success'); }, button),
   'server-pause': () => App.api.pauseServer(),
+  // By lrrry 2026-11-16：端口占用检测 / 结束占用进程
+  'ports-scan': button => guard(async () => {
+    button.disabled = true;
+    try {
+      App.state.portScan = await App.api.portScan();
+    } catch (error) {
+      App.state.portScan = { root: '', ports: [], error: translateError(error.message) };
+    } finally {
+      button.disabled = false;
+      App.refresh('server');
+    }
+  }, button),
+  'port-kill': button => guard(async () => {
+    const port = Number(button.dataset.port);
+    const row = (App.state.portScan?.ports || []).find(item => item.port === port);
+    const name = row?.file ? String(row.file).replace(/^.*[\\/]/, '') : `PID ${row?.pid || '?'}`;
+    if (!await confirmDialog({
+      title: t('server.ports.killTitle', 'End the program on port {port}?', { port }),
+      body: esc(t('server.ports.killBody', '{name} is force-closed: whatever it has not saved is lost.', { name })),
+      confirm: t('server.ports.kill', 'End it'),
+      danger: true,
+    })) return;
+    const result = await App.api.portKill(port);
+    toast(t('server.ports.killed', 'Port {port} is free again ({name} ended).', { port, name }), 'success');
+    App.state.portScan = await App.api.portScan();
+    App.refresh('server');
+    return result;
+  }, button),
   'bots-check': button => guard(async () => { App.state.botsCheck = await App.api.checkBots(false); refreshUpdates(); if (!App.state.botsCheck.needsUpdate) toast(t('server.upToDate', 'Up to date'), 'success'); App.refresh('server'); }, button),
   'bots-install': button => guard(async () => {
     const b = App.state.server.bots;

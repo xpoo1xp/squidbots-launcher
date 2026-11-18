@@ -1,8 +1,13 @@
 {
   "name": "lrrry-launcher",
   "productName": "lrrry登录器",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Open-source game launcher: signed client updates, addons, and a local server (repack + bots) with backups and upgrades.",
+  "lrrry": {
+    "upstream": "Zyth45/squidbots-launcher",
+    "upstreamVersion": "0.4.3",
+    "note": "功能与上游 0.4.3 同步（origin/main 是 HEAD 的祖先）；版本号 +1 只为让 electron-updater 推送这一版定制。上游发新版本时本地跟随其编号。"
+  },
   "license": "MIT",
   "author": "CoA Launcher Lite contributors",
   "main": "src/main.cjs",

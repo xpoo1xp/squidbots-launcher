@@ -1,889 +1,910 @@
 [
-    {
-        "version": "0.4.3",
-        "items": {
-            "en": [
-                "Made for CoA Bots 3.1: new Living world settings: an auction price bar (50 to 150 %), the bots' starting gold and gold by level, artisans who know rare recipes and buy missing reagents on credit, the alts' bags (these three on after the update), guild officers who answer players looking for a guild.",
-                "A gold-scarce economy on every realm: new bots start with no gold and earn it level by level, auction prices at 60 %. A value you changed yourself is kept; one left at its default takes the new one. A new Squid World also starts with no launch premium.",
-                "Squid World card: New bots can also clear the bots' auctions (a player's bid comes back by mail); Reset the world (a backup is made first, settings are kept) and Restore a backup.",
-                "Collections and transmog: a warning when both are on for every bot, with a one-click fix.",
-                "Bloodmage Eternal: bots now tank with it in normal dungeons only (new option). A value you changed yourself is kept.",
-                "Bots answer players' open questions in public channels, and in dungeon fights healers and damage dealers come out from behind walls (both on).",
-                "First start after an install or an update: while the database is being updated the launcher says so and waits up to 20 minutes, instead of an error after 10.",
-                "Realms page: a bar at the top with one button per realm and its state, and the chosen realm shown wide: figures, buttons, switches by theme, tools, and apart the actions that erase or hide.",
-                "Reset the world asks for the realm's name as it shows in the game's realm list (a renamed Squid World works), and New bots, Reset and Restore end in a window that says what was done, or why not."
-            ],
-            "fr": [
-                "Fait pour CoA Bots 3.1 : de nouveaux réglages du monde vivant : une barre des prix de l'hôtel des ventes (50 à 150 %), l'or de départ des bots et leur or par niveau, des artisans qui connaissent des recettes rares et achètent à crédit les composants manquants, les sacs des alts (ces trois-là activés après la mise à jour), des officiers de guilde qui répondent aux joueurs qui cherchent une guilde.",
-                "Une économie où l'or est rare sur tous les royaumes : les nouveaux bots partent sans or et le gagnent niveau après niveau, prix de l'hôtel des ventes à 60 %. Un réglage changé par vous est gardé ; resté par défaut, il prend la nouvelle valeur. Un nouveau Squid World démarre aussi sans prime de lancement.",
-                "Carte Squid World : Nouveaux bots peut aussi vider les enchères des bots (l'offre d'un joueur lui revient par courrier) ; Remettre le monde à neuf (une sauvegarde est faite avant, les réglages sont gardés) et Restaurer une sauvegarde.",
-                "Collections et transmog : un avertissement quand les deux sont activés pour tous les bots, avec une correction en un clic.",
-                "Bloodmage Eternal : les bots tankent maintenant avec lui en donjon normal seulement (nouvelle option). Une valeur que vous avez changée vous-même est gardée.",
-                "Les bots répondent aux questions des joueurs dans les canaux publics, et en combat de donjon les soigneurs et les DPS sortent de derrière les murs (les deux activés).",
-                "Premier démarrage après une installation ou une mise à jour : pendant la mise à jour de la base de données, le launcher l'indique et attend jusqu'à 20 minutes, au lieu d'une erreur au bout de 10.",
-                "Page Royaumes : une barre en haut avec un bouton par royaume et son état, et le royaume choisi affiché en grand : chiffres, boutons, interrupteurs par thème, outils, et à part les actions qui effacent ou masquent.",
-                "Remettre le monde à neuf demande le nom du royaume tel qu'il apparaît dans la liste des royaumes du jeu (un Squid World renommé fonctionne), et Nouveaux bots, Remettre à neuf et Restaurer se terminent par une fenêtre qui dit ce qui a été fait, ou pourquoi pas."
-            ],
-            "ru": [
-                "Для CoA Bots 3.1: новые настройки «Живого мира»: шкала цен аукциона (от 50 до 150 %), стартовое золото ботов и золото за уровни, ремесленники, знающие редкие рецепты и покупающие недостающие реагенты в долг, сумки альтов (эти три включены после обновления), офицеры гильдий, отвечающие игрокам, которые ищут гильдию.",
-                "Экономика, где золото редкость, во всех мирах: новые боты начинают без золота и получают его уровень за уровнем, цены аукциона 60 %. Значение, которое вы изменили сами, сохраняется; оставленное по умолчанию получает новое. Новый Squid World также начинается без надбавки запуска.",
-                "Карточка Squid World: «Новые боты» может также очистить аукционы ботов (ставка игрока возвращается почтой); «Начать мир заново» (сначала делается резервная копия, настройки сохраняются) и «Восстановить копию».",
-                "Коллекции и трансмогрификация: предупреждение, когда обе включены для всех ботов, с исправлением в один клик.",
-                "Bloodmage Eternal: боты теперь танкуют им только в обычных подземельях (новая опция). Значение, изменённое вами, сохраняется.",
-                "Боты отвечают на вопросы игроков в общих каналах, а в бою в подземелье лекари и бойцы выходят из-за стен (оба включены).",
-                "Первый запуск после установки или обновления: пока база данных обновляется, лаунчер сообщает об этом и ждёт до 20 минут, а не выдаёт ошибку через 10.",
-                "Страница «Миры»: панель сверху с кнопкой для каждого мира и его состоянием, а выбранный мир показан крупно: цифры, кнопки, переключатели по темам, инструменты и отдельно действия, которые удаляют или скрывают.",
-                "«Начать мир заново» просит название мира, как в списке миров игры (переименованный Squid World работает), а «Новые боты», «Начать заново» и «Восстановить» завершаются окном, где сказано, что сделано или почему нет."
-            ],
-            "zh": [
-                "为 CoA Bots 3.1 打造：新的鲜活世界设置：拍卖价格滑条（50% 到 150%）、机器人的初始金币和按等级发放的金币、懂得稀有配方并赊购缺少材料的工匠、小号的背包（这三项在更新后开启）、回应寻找公会的玩家的公会官员。",
-                "所有国度都采用金币稀缺的经济：新机器人一开始没有金币，逐级获得；拍卖价格为 60%。你自己改过的数值会保留；保持默认的会采用新值。新的 Squid World 还会在没有开服溢价的情况下开局。",
-                "Squid World 卡片：“新机器人”也可以清空机器人的拍卖（玩家的出价会通过邮件退回）；“重置世界”（先做备份，保留设置）和“恢复备份”。",
-                "收藏与幻化：当两者都对所有机器人开启时显示警告，并可一键修正。",
-                "Bloodmage Eternal：机器人现在只在普通地下城用它坦克（新选项）。你自己改过的值会保留。",
-                "机器人会在公共频道回答玩家的问题；在地下城战斗中，治疗和输出会从墙后走出（两项均开启）。",
-                "安装或更新后的首次启动：数据库更新期间，启动器会提示并等待最多 20 分钟，而不是在 10 分钟后报错。",
-                "国度页面：顶部一排按钮，每个国度一个并显示其状态，所选国度以大面板显示：数字、按钮、按主题分组的开关、工具，以及单独列出的会删除或隐藏的操作。",
-                "“重置世界”会要求输入游戏国度列表中显示的国度名称（重命名的 Squid World 也可以），“新机器人”、“重置”和“恢复”结束时会弹出窗口，说明完成了什么或为何未完成。"
-            ]
-        }
-    },
-    {
-        "version": "0.4.2",
-        "items": {
-            "en": [
-                "Fixes the launcher 0.4.1, which could not start after its update (a missing file). Nothing else changes: this is 0.4.1 as it should have been."
-            ],
-            "fr": [
-                "Corrige le launcher 0.4.1, qui ne démarrait plus après sa mise à jour (un fichier manquant). Rien d'autre ne change : c'est la 0.4.1 telle qu'elle aurait dû être."
-            ],
-            "ru": [
-                "Исправляет лаунчер 0.4.1, который не запускался после обновления (не хватало файла). Больше ничего не меняется: это 0.4.1 в том виде, в каком она должна была быть."
-            ],
-            "zh": [
-                "修复 0.4.1 版启动器更新后无法启动的问题（缺少一个文件）。其他没有变化：这就是本应如此的 0.4.1。"
-            ]
-        }
-    },
-    {
-        "version": "0.4.1",
-        "items": {
-            "en": [
-                "Squid World: the memory a realm needs is now estimated from real measures (1000 bots ≈ 7 GB instead of 11), and a realm left stopped at the server's start can be started anyway from its card.",
-                "Squid World: a new realm now starts with nothing of your CoA realm (no server firsts, learned prices or bot state copied from it). A Squid World created with 0.4.0 keeps those copied firsts and prices; \"Reset the world\" comes with the next version."
-            ],
-            "fr": [
-                "Squid World : la mémoire demandée par un royaume est maintenant estimée d'après des mesures réelles (1000 bots ≈ 7 Go au lieu de 11), et un royaume laissé arrêté au démarrage du serveur peut être démarré quand même depuis sa carte.",
-                "Squid World : un nouveau royaume démarre maintenant sans rien de votre royaume CoA (aucun premier du serveur, prix appris ni état des bots recopié). Un Squid World créé avec la 0.4.0 garde ces premiers et ces prix recopiés ; « Remettre le monde à neuf » arrive avec la prochaine version."
-            ],
-            "ru": [
-                "Squid World: память, нужная миру, теперь оценивается по реальным замерам (1000 ботов ≈ 7 ГБ вместо 11), а мир, не запущенный вместе с сервером, можно всё равно запустить с его карточки.",
-                "Squid World: новый мир теперь начинается без всего из вашего мира CoA (не копируются «первые на сервере», изученные цены и состояние ботов). Squid World, созданный в 0.4.0, сохраняет эти скопированные «первые» и цены; «Начать мир заново» появится в следующей версии."
-            ],
-            "zh": [
-                "Squid World：国度所需内存现在根据实测估算（1000 个机器人约 7 GB，而不是 11 GB），未随服务器启动的国度也可以从其卡片上仍然启动。",
-                "Squid World：新国度现在启动时不再带有你的 CoA 国度的任何内容（不复制全服首杀、已学习的价格或机器人状态）。用 0.4.0 创建的 Squid World 会保留这些复制来的首杀和价格；“重置世界”将在下一版本中推出。"
-            ]
-        }
-    },
-    {
-        "version": "0.4.0",
-        "items": {
-            "en": [
-                "Made for CoA Bots 3.0: the Living world settings (social bots, city life, economy, crafting on order, world events, group combat), each with its help, and ready-made packs prepared in one click with Go back.",
-                "Squid World: a new realm beside your classic CoA realm, our own take on levelling and a living world (1000 bots from level 1, self-loot, a growing auction house, server firsts). Your CoA realm and characters are not touched.",
-                "Home page: every realm has its light, and a realm starting or stopping is named there; the big button waits meanwhile, so nothing is started twice.",
-                "Realm cards: Bot chat and the bots' catch-up apply at once on a running realm; Switch off takes a realm out of the game's realm list without deleting anything.",
-                "The realm list of the game shows each realm's background and text as soon as they change (the login server is restarted alone; players in a world stay there).",
-                "SquidBots-AH: the auction house bot is now part of SquidBots, with recommended settings.",
-                "Updates: a test build is never offered as a normal update."
-            ],
-            "fr": [
-                "Fait pour CoA Bots 3.0 : les réglages du monde vivant (bots sociaux, vie des villes, économie, artisanat sur commande, événements du monde, combat de groupe), chacun avec son aide, et des packs prêts à l'emploi en un clic, avec retour arrière.",
-                "Squid World : un nouveau royaume à côté de votre royaume CoA classique, notre version du leveling et du monde vivant (1000 bots dès le niveau 1, self-loot, un hôtel des ventes qui grandit, des « premiers du serveur »). Votre royaume CoA et vos personnages ne sont pas touchés.",
-                "Accueil : chaque royaume a sa pastille, et un royaume qui démarre ou s'arrête y est nommé ; le gros bouton attend pendant ce temps, rien n'est lancé deux fois.",
-                "Cartes des royaumes : le chat des bots et le rattrapage des bots s'appliquent tout de suite sur un royaume en marche ; Éteindre retire un royaume de la liste du jeu sans rien supprimer.",
-                "La liste des royaumes du jeu montre le fond et le texte de chaque royaume dès qu'ils changent (le serveur de connexion redémarre seul ; les joueurs en jeu restent connectés).",
-                "SquidBots-AH : le bot de l'hôtel des ventes fait maintenant partie de SquidBots, avec des réglages recommandés.",
-                "Mises à jour : une version de test n'est jamais proposée comme mise à jour normale."
-            ],
-            "ru": [
-                "Для CoA Bots 3.0: настройки живого мира (общительные боты, жизнь городов, экономика, ремесло на заказ, события мира, групповой бой), у каждой своя подсказка, и готовые наборы в один клик с возможностью вернуть всё назад.",
-                "Squid World: новый мир рядом с вашим классическим миром CoA, наш взгляд на прокачку и живой мир (1000 ботов с 1-го уровня, self-loot, растущий аукцион, первые на сервере). Ваш мир CoA и персонажи не затрагиваются.",
-                "Главная страница: у каждого мира свой индикатор, а запускающийся или останавливающийся мир назван там же; большая кнопка в это время ждёт, ничего не запускается дважды.",
-                "Карточки миров: чат ботов и догоняющий опыт ботов применяются сразу в работающем мире; «Выключить» убирает мир из списка игры, ничего не удаляя.",
-                "Список миров в игре показывает фон и текст каждого мира сразу после изменения (сервер входа перезапускается сам; игроки в мире остаются).",
-                "SquidBots-AH: бот аукциона теперь часть SquidBots, с рекомендуемыми настройками.",
-                "Обновления: тестовая сборка никогда не предлагается как обычное обновление."
-            ],
-            "zh": [
-                "为 CoA Bots 3.0 打造：鲜活世界设置（社交机器人、城市生活、经济、订单制作、世界事件、团队战斗），每项都有说明，并提供一键准备、可撤回的现成方案。",
-                "Squid World：与你的经典 CoA 国度并存的新国度，我们自己的练级与鲜活世界玩法（1000 个从 1 级开始的机器人、自拾取、不断壮大的拍卖行、全服首杀）。你的 CoA 国度和角色不受影响。",
-                "主页：每个国度都有自己的指示灯，正在启动或停止的国度会在主页上标明；此时大按钮会等待，不会重复启动。",
-                "国度卡片：在运行中的国度上，机器人聊天和机器人追赶会立即生效；“关闭”会将国度移出游戏列表，不删除任何内容。",
-                "游戏的国度列表会在更改后立即显示每个国度的背景和文字（登录服务器会单独重启；已在世界中的玩家不受影响）。",
-                "SquidBots-AH：拍卖行机器人现已并入 SquidBots，并附带推荐设置。",
-                "更新：测试版本永远不会作为普通更新提供。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.59",
-        "items": {
-            "en": [
-                "Server settings, Realm: « Instances per hour » sets how many different dungeons or raids an account may enter in one hour (CoA ships 5). Your current value is shown and only changed when you change it.",
-                "Server stop: MySQL is always stopped, even when its stop command fails or a previous launcher started it. It is only ended once the worlds and the authserver are gone, and only the MySQL of your server, never another one of the PC.",
-                "Safer stop: a process number reused by Windows is no longer mistaken for your authserver or MySQL, and the launcher no longer crashes when a world stops by itself while it sends it a command.",
-                "Settings files saved with a UTF-8 BOM (some editors add it) no longer stop the server at its first line: the BOM is removed before the start, a copy of the file is kept and the change is written in logs\\launcher-config.log.",
-                "Extra realms: their log folder is relative, so a server moved to another drive or folder keeps working.",
-                "Server settings, Creature difficulty: « Dungeon scaling for Dungeon Finder groups only » (CoA 2.9.5). On, as on the official CoA, only a Dungeon Finder group plays a classic dungeon at its own level. Off by default; an update never changes your value.",
-                "Server settings, Your alts: « Your own bots spend their talent points » lets your alts added as bots spend their free talent points themselves. Off by default.",
-                "Server settings, Collections and mounts: « Legacy mount flight » (CoA.LegacyMountFlight). Off by default: no flying in Azeroth. On: the flight rule only covers spellbook mounts, other mounts fly wherever their own spell allows. Your value is shown and only changed when you change it.",
-                "Server settings, Realm: « Day/night cycle speed » (CoA 2.9.5) makes the day and night go 1 to 12 times faster than real time, for the sky and the CoA abilities that read the night. Real time by default.",
-                "After a CoA Bots update, a server that was running starts again even when the update's last test is still shutting down: the launcher waits for it (up to a minute) instead of leaving the server stopped without a word."
-            ],
-            "fr": [
-                "Réglages du serveur, Royaume : « Instances par heure » fixe le nombre de donjons ou raids différents qu'un compte peut ouvrir en une heure (CoA est livré avec 5). Votre valeur actuelle est affichée et ne change que si vous la changez.",
-                "Arrêt du serveur : MySQL est toujours arrêté, même quand sa commande d'arrêt échoue ou qu'un ancien launcher l'a démarré. Il n'est terminé qu'une fois les mondes et l'authserver arrêtés, et seulement le MySQL de votre serveur, jamais un autre du PC.",
-                "Arrêt plus sûr : un numéro de processus réutilisé par Windows n'est plus pris pour votre authserver ou votre MySQL, et le launcher ne plante plus quand un monde s'arrête de lui-même pendant qu'il lui envoie une commande.",
-                "Les fichiers de réglages enregistrés avec un BOM UTF-8 (certains éditeurs l'ajoutent) n'arrêtent plus le serveur à leur première ligne : le BOM est retiré avant le démarrage, une copie du fichier est gardée et le changement est noté dans logs\\launcher-config.log.",
-                "Royaumes supplémentaires : leur dossier de logs est relatif, un serveur déplacé sur un autre disque ou dossier continue de fonctionner.",
-                "Réglages du serveur, Difficulté des créatures : « Donjons ajustés seulement pour les groupes de la Recherche de donjons » (CoA 2.9.5). Activé, comme sur le CoA officiel, seul un groupe de la Recherche de donjons joue un donjon classique à son niveau. Désactivé par défaut ; une mise à jour ne change jamais votre valeur.",
-                "Réglages du serveur, Vos alts : « Vos propres bots dépensent leurs talents » laisse vos alts ajoutés en bots dépenser eux-mêmes leurs points de talent libres. Désactivé par défaut.",
-                "Réglages du serveur, Collections et montures : « Vol des montures à l'ancienne » (CoA.LegacyMountFlight). Désactivé par défaut : pas de vol en Azeroth. Activé : la règle de vol ne couvre que les montures du grimoire, les autres volent là où leur propre sort le permet. Votre valeur est affichée et ne change que si vous la changez.",
-                "Réglages du serveur, Royaume : « Vitesse du cycle jour/nuit » (CoA 2.9.5) fait passer le jour et la nuit 1 à 12 fois plus vite que le temps réel, pour le ciel et les techniques CoA qui dépendent de la nuit. Temps réel par défaut.",
-                "Après une mise à jour de CoA Bots, un serveur qui tournait redémarre même si le dernier essai de la mise à jour finit encore de s'arrêter : le launcher l'attend (jusqu'à une minute) au lieu de laisser le serveur arrêté sans rien dire."
-            ],
-            "ru": [
-                "Настройки сервера, Игровой мир: « Подземелий в час » задаёт, сколько разных подземелий или рейдов аккаунт может открыть за час (в CoA — 5). Показано ваше текущее значение, оно меняется только когда вы его меняете.",
-                "Остановка сервера: MySQL теперь всегда останавливается, даже если его команда остановки не сработала или его запустил прежний лаунчер. Он завершается только после остановки миров и authserver, и только MySQL вашего сервера, никогда другой на ПК.",
-                "Более надёжная остановка: номер процесса, повторно выданный Windows, больше не принимается за ваш authserver или MySQL, а лаунчер больше не падает, если мир остановился сам, пока ему отправлялась команда.",
-                "Файлы настроек, сохранённые с UTF-8 BOM (его добавляют некоторые редакторы), больше не останавливают сервер на первой строке: BOM удаляется перед запуском, копия файла сохраняется, изменение записывается в logs\\launcher-config.log.",
-                "Дополнительные миры: их папка логов теперь относительная, сервер, перенесённый на другой диск или в другую папку, продолжает работать.",
-                "Настройки сервера, Сложность существ: «Масштабирование подземелий только для групп поиска подземелий» (CoA 2.9.5). Если включено, как на официальном CoA, только группа поиска подземелий проходит классическое подземелье на своём уровне. По умолчанию выключено; обновление никогда не меняет ваше значение.",
-                "Настройки сервера, Ваши альты: «Ваши боты сами распределяют таланты» — ваши альты-боты сами тратят свободные очки талантов. По умолчанию выключено.",
-                "Настройки сервера, Коллекции и маунты: «Старые правила полёта на маунтах» (CoA.LegacyMountFlight). По умолчанию выключено: в Азероте не летают. Включено: правило полёта касается только маунтов из книги заклинаний, остальные летают там, где позволяет их заклинание. Ваше значение показано и меняется только вами.",
-                "Настройки сервера, Игровой мир: «Скорость смены дня и ночи» (CoA 2.9.5) ускоряет день и ночь в 1–12 раз относительно реального времени — для неба и способностей CoA, зависящих от ночи. По умолчанию реальное время.",
-                "После обновления CoA Bots работавший сервер снова запускается, даже если последний тестовый запуск обновления ещё завершается: лаунчер ждёт его (до минуты), а не оставляет сервер молча остановленным."
-            ],
-            "zh": [
-                "服务器设置 › 国度：「每小时副本数」设置一个账号每小时可进入的不同副本或团队副本数量（CoA 默认为 5）。显示您当前的数值，只有您修改时才会更改。",
-                "停止服务器：即使 MySQL 的停止命令失败，或由之前的启动器启动，MySQL 也一定会被停止。只有在世界服和登录服都停止后才会结束它，而且只结束您服务器的 MySQL，绝不动电脑上的其他 MySQL。",
-                "更安全的停止：被 Windows 重复使用的进程号不再被误认为您的登录服或 MySQL；世界服在接收命令时自行停止，启动器也不再崩溃。",
-                "带 UTF-8 BOM 保存的设置文件（某些编辑器会添加）不再让服务器在第一行停止：启动前会移除 BOM，保留文件副本，并将更改记录在 logs\\launcher-config.log 中。",
-                "额外国度：其日志文件夹改为相对路径，服务器移动到其他磁盘或文件夹后仍可正常运行。",
-                "服务器设置，怪物难度：「仅为地下城查找器队伍缩放地下城」（CoA 2.9.5）。开启后与官方 CoA 一致，只有地下城查找器队伍会按自身等级挑战经典地下城。默认关闭；更新永远不会更改你的设置值。",
-                "服务器设置，你的小号：「你自己的机器人自动分配天赋点」让作为机器人加入的小号自行分配空闲天赋点。默认关闭。",
-                "服务器设置，收藏与坐骑：「旧版坐骑飞行规则」（CoA.LegacyMountFlight）。默认关闭：艾泽拉斯不能飞行。开启：飞行规则只适用于法术书中的坐骑，其他坐骑可在其自身法术允许的地方飞行。会显示你的当前值，只有你更改时才会改变。",
-                "服务器设置，国度：「昼夜循环速度」（CoA 2.9.5）让昼夜比现实时间快 1 到 12 倍，影响天空以及依赖夜晚的 CoA 技能。默认为现实时间。",
-                "CoA Bots 更新后，即使更新的最后一次测试仍在关闭，原本运行的服务器也会重新启动：启动器会等待它（最多一分钟），而不是默默地让服务器保持停止。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.58",
-        "items": {
-            "en": [
-                "Server update: the public SQL of the CoA core no longer need the whole 334 MB archive. The files already on your server are reused and the few new ones are downloaded one by one, each checked: a few seconds instead of several minutes on a slow connection.",
-                "Update window: the questions of the update tool no longer show as they are (« Stop them now? -> yes »): you read « Stopping the programs of the server… » or « Installing CoA Bots… ». The SQL step shows how many files are done.",
-                "Server start: on a slow or busy PC, a world taking more than 20 s to start no longer ends in « world stopped during startup ». The launcher waits while it is still starting, up to 10 minutes.",
-                "Server start: MySQL on a slow disk gets up to 16 minutes instead of 2.",
-                "Server settings, Collections and mounts: the transmog of the random bots can be set (on or off, the share of bots, from which level, the share in full cosmetic sets). These settings are greyed when every bot uses the collections."
-            ],
-            "fr": [
-                "Mise à jour du serveur : les SQL publics du cœur CoA ne demandent plus l'archive entière de 334 Mo. Les fichiers déjà sur votre serveur sont repris et les quelques nouveaux téléchargés un par un, chacun vérifié : quelques secondes au lieu de plusieurs minutes sur une connexion lente.",
-                "Fenêtre de mise à jour : les questions de l'outil de mise à jour ne s'affichent plus telles quelles (« Stop them now? -> yes ») : vous lisez « Arrêt des programmes du serveur… » ou « Installation de CoA Bots… ». L'étape des SQL montre combien de fichiers sont faits.",
-                "Démarrage du serveur : sur un PC lent ou occupé, un monde qui met plus de 20 s à démarrer ne finit plus sur « world stopped during startup ». Le launcher attend tant qu'il démarre encore, jusqu'à 10 minutes.",
-                "Démarrage du serveur : MySQL sur un disque lent a jusqu'à 16 minutes au lieu de 2.",
-                "Réglages du serveur, Collections et montures : la transmog des bots aléatoires se règle (activée ou non, la part des bots, à partir de quel niveau, la part en sets cosmétiques entiers). Ces réglages sont grisés quand tous les bots utilisent les collections."
-            ],
-            "ru": [
-                "Обновление сервера: публичным SQL ядра CoA больше не нужен весь архив на 334 МБ. Файлы, которые уже есть на вашем сервере, используются повторно, а немногие новые скачиваются по одному, каждый с проверкой: несколько секунд вместо нескольких минут на медленном соединении.",
-                "Окно обновления: вопросы средства обновления больше не показываются как есть («Stop them now? -> yes»): вы видите «Остановка программ сервера…» или «Установка CoA Bots…». Шаг SQL показывает, сколько файлов готово.",
-                "Запуск сервера: на медленном или загруженном ПК мир, которому нужно больше 20 с на запуск, больше не заканчивается сообщением «world stopped during startup». Лаунчер ждёт, пока он ещё запускается, до 10 минут.",
-                "Запуск сервера: MySQL на медленном диске получает до 16 минут вместо 2.",
-                "Настройки сервера, Коллекции и маунты: трансмог случайных ботов настраивается (вкл. или выкл., доля ботов, с какого уровня, доля в полных косметических комплектах). Эти настройки неактивны, когда все боты используют коллекции."
-            ],
-            "zh": [
-                "服务器更新：CoA 核心的公开 SQL 不再需要下载整个 334 MB 的压缩包。服务器上已有的文件会被直接复用，少量新文件逐个下载并逐一校验：在慢速网络下只需几秒，而不是几分钟。",
-                "更新窗口：更新工具的提问不再原样显示（“Stop them now? -> yes”），而是显示“正在停止服务器程序…”或“正在安装 CoA Bots…”。SQL 步骤会显示已完成的文件数。",
-                "服务器启动：在较慢或繁忙的电脑上，启动超过 20 秒的世界服务器不再以“world stopped during startup”结束。启动器会在它仍在启动时继续等待，最长 10 分钟。",
-                "服务器启动：慢速磁盘上的 MySQL 最多可等待 16 分钟，而不是 2 分钟。",
-                "服务器设置，收藏与坐骑：可以设置随机机器人的幻化（开启或关闭、机器人比例、起始等级、完整外观套装的比例）。当所有机器人都使用收藏时，这些设置显示为灰色。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.57",
-        "items": {
-            "en": [
-                "Home: a server update is shown as soon as the launcher has checked its own version (« Server 2.5 → 2.9.1 available »). It could stay on « Looking for a new launcher first… » until a restart. Thanks to LockDudeBro!",
-                "Settings, About: the line names the launcher (« Launcher 0.3.57: up to date »), so it is not mistaken for the server, which has its own updates on the home page.",
-                "Create a new server with other ports: the server downloaded into that folder keeps the ports you chose.",
-                "Server settings: the badge of a value set by a realm's rules now says « Locked by the rules of Dungeon Clear », for instance, and the help of the released content says that 8 opens everything, Naxxramas included.",
-                "French and Russian: the messages of the players' copy from an old server show the right text again."
-            ],
-            "fr": [
-                "Accueil : une mise à jour du serveur s'affiche dès que le launcher a vérifié sa propre version (« Serveur 2.5 → 2.9.1 disponible »). Elle pouvait rester sur « Recherche d'un nouveau launcher d'abord… » jusqu'au redémarrage. Merci à LockDudeBro !",
-                "Réglages, À propos : la ligne nomme le launcher (« Launcher 0.3.57 : à jour »), pour ne plus la confondre avec le serveur, qui a ses propres mises à jour sur l'accueil.",
-                "Créer un nouveau serveur avec d'autres ports : le serveur téléchargé dans ce dossier garde les ports choisis.",
-                "Réglages serveur : le badge d'une valeur fixée par les règles d'un royaume dit maintenant « Verrouillé par les règles de Dungeon Clear », par exemple, et l'aide du contenu sorti précise que 8 ouvre tout, Naxxramas compris.",
-                "Français et russe : les messages de la copie des joueurs d'un ancien serveur affichent de nouveau le bon texte."
-            ],
-            "ru": [
-                "Главная: обновление сервера показывается сразу после того, как лаунчер проверил свою версию («Сервер 2.5 → 2.9.1: доступно обновление»). Раньше оно могло оставаться на «Сначала ищем новый лаунчер…» до перезапуска. Спасибо LockDudeBro!",
-                "Настройки, О программе: строка называет лаунчер («Лаунчер 0.3.57: актуален»), чтобы его не путали с сервером, у которого свои обновления на главной.",
-                "Новый сервер с другими портами: сервер, загруженный в эту папку, сохраняет выбранные порты.",
-                "Настройки сервера: значок значения, заданного правилами мира, теперь пишет например «Заблокировано правилами Dungeon Clear», а справка по открытому контенту уточняет, что 8 открывает всё, включая Наксрамас.",
-                "Французский и русский: сообщения копирования игроков со старого сервера снова показывают правильный текст."
-            ],
-            "zh": [
-                "主页：启动器检查完自身版本后，立即显示服务器更新（“服务器 2.5 → 2.9.1 可更新”）。之前它可能一直停在“先查找新启动器…”，直到重启。感谢 LockDudeBro！",
-                "设置，关于：这一行写明是启动器（“启动器 0.3.57：已是最新”），不会再与服务器混淆，服务器的更新在主页上。",
-                "使用其他端口创建新服务器：下载到该文件夹的服务器会保留你选择的端口。",
-                "服务器设置：由某个服务器的规则设定的值，其标记现在显示例如“由 Dungeon Clear 的规则锁定”；已开放内容的说明写明 8 会开放全部内容，包括纳克萨玛斯。",
-                "法语和俄语：从旧服务器复制玩家时的提示再次显示正确的文字。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.56",
-        "items": {
-            "en": [
-                "Bot damage: the class and spec sliders go up to 500 % (some specs, like the Chronomancer, need it).",
-                "Server settings, World: a new Progression group to play like a progressive server: the content released on the realm (dungeon difficulties and raids, Molten Core to Naxxramas), Mythic+ and Manastorm on or off, and the Callboard and Prestigious Caches. Thanks to The Chicken for the idea!",
-                "Home: the « start the world again after a crash » option is right under the server button.",
-                "Several realms starting together after an update (CoA, Wildcard, Reborn) no longer stop on « Access denied for user … (using password: NO) »: each world has its own temporary folder.",
-                "Realms: an « Eco mode when nobody plays » switch on each realm card (CoA Bots 2.9.1 and later). With no player for 10 minutes, the bots far from players sleep; your own value comes back as soon as someone logs in.",
-                "Realms: a realm that takes long to start (thousands of updates on a busy PC) is waited for as long as it progresses; one really stuck is stopped instead of being left running, which blocked the next update (code 13).",
-                "A server bound to a precise address (BindIP set to the LAN IP of the PC, for instance) is seen started: its worlds and realms no longer wait for nothing.",
-                "Updating the server while the navigation maps of the bots are being built no longer fails with code 13: the build is paused for the update and goes on after it (the maps already built are kept)."
-            ],
-            "fr": [
-                "Dégâts des bots : les curseurs des classes et des spés montent jusqu'à 500 % (certaines spés, comme le Chronomancer, en ont besoin).",
-                "Réglages serveur, Monde : un nouveau groupe Progression pour jouer comme sur un serveur progressif : le contenu sorti sur le royaume (difficultés de donjon et raids, du Cœur du Magma à Naxxramas), Mythique+ et Manastorm activés ou non, et les coffres du Callboard et prestigieux. Merci à The Chicken pour l'idée !",
-                "Accueil : l'option « relancer le monde après un plantage » est juste sous le bouton du serveur.",
-                "Plusieurs royaumes qui démarrent ensemble après une mise à jour (CoA, Wildcard, Reborn) ne s'arrêtent plus sur « Access denied for user … (using password: NO) » : chaque monde a son propre dossier temporaire.",
-                "Royaumes : un interrupteur « Mode éco quand personne ne joue » sur chaque carte de royaume (CoA Bots 2.9.1 et plus). Sans joueur depuis 10 minutes, les bots loin des joueurs dorment ; votre propre valeur revient dès que quelqu'un se connecte.",
-                "Royaumes : un royaume long à démarrer (des milliers de mises à jour sur un PC chargé) est attendu tant qu'il avance ; un royaume vraiment bloqué est arrêté au lieu de rester lancé, ce qui bloquait la mise à jour suivante (code 13).",
-                "Un serveur lié à une adresse précise (BindIP réglé sur l'IP réseau local du PC, par exemple) est bien vu démarré : ses mondes et royaumes n'attendent plus dans le vide.",
-                "Mettre à jour le serveur pendant la génération des cartes de navigation des bots n'échoue plus en code 13 : la génération est mise en pause le temps de la mise à jour et reprend ensuite (les cartes déjà faites sont gardées)."
-            ],
-            "ru": [
-                "Урон ботов: ползунки классов и специализаций теперь до 500 % (некоторым специализациям, например Хрономанту, это нужно).",
-                "Настройки сервера, Игровой мир: новая группа «Прогрессия», чтобы играть как на прогрессивном сервере: открытый контент (сложности подземелий и рейды, от Огненных Недр до Наксрамаса), Мифик+ и Manastorm вкл/выкл, сундуки Callboard и престижные сундуки. Спасибо The Chicken за идею!",
-                "Главная: опция «перезапускать мир после сбоя» теперь прямо под кнопкой сервера.",
-                "Несколько миров, запускающихся вместе после обновления (CoA, Wildcard, Reborn), больше не останавливаются с ошибкой «Access denied for user … (using password: NO)»: у каждого мира своя временная папка.",
-                "Миры: переключатель «Эко-режим, когда никто не играет» на карточке каждого мира (CoA Bots 2.9.1 и новее). Если 10 минут нет игроков, боты вдали от игроков засыпают; ваше значение возвращается, как только кто-то входит.",
-                "Миры: долго запускающийся мир (тысячи обновлений на загруженном ПК) ожидается, пока он продвигается; действительно зависший мир останавливается, а не остаётся запущенным, что блокировало следующее обновление (код 13).",
-                "Сервер, привязанный к конкретному адресу (например, BindIP = локальный IP ПК), теперь определяется как запущенный: его миры больше не ждут впустую.",
-                "Обновление сервера во время построения навигационных карт ботов больше не завершается ошибкой с кодом 13: построение приостанавливается на время обновления и продолжается после него (готовые карты сохраняются)."
-            ],
-            "zh": [
-                "机器人伤害：职业和专精滑块最高可达 500 %（部分专精，如时光法师，需要这么高）。",
-                "服务器设置 > 世界：新增“进度”分组，可像渐进式服务器一样游玩：本服务器已开放的内容（地下城难度和团队副本，从熔火之心到纳克萨玛斯）、史诗+ 和 Manastorm 开关，以及 Callboard 宝箱和荣耀宝箱。感谢 The Chicken 的创意！",
-                "主页：“崩溃后重新启动世界”选项现在就在服务器按钮下方。",
-                "更新后多个服务器同时启动（CoA、Wildcard、Reborn）时，不再因“Access denied for user … (using password: NO)”而停止：每个世界都有自己的临时文件夹。",
-                "服务器：每张服务器卡片上新增“无人游戏时的节能模式”开关（CoA Bots 2.9.1 及以上）。10 分钟无玩家时，远离玩家的机器人进入休眠；有人登录后立即恢复你自己的数值。",
-                "服务器：启动较慢的服务器（繁忙电脑上需应用数千个更新）只要仍在推进就会继续等待；真正卡住的服务器会被停止，而不是继续运行并阻止下一次更新（代码 13）。",
-                "绑定到特定地址的服务器（例如 BindIP 设为电脑的局域网 IP）现在能被正确识别为已启动：其世界和服务器不再空等。",
-                "在生成机器人导航地图期间更新服务器不再因代码 13 失败：更新期间生成会暂停，更新后继续（已完成的地图会保留）。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.55",
-        "items": {
-            "en": [
-                "Maps new in the game (after a CoA patch) get the navigation of the bots: « Update the data » adds it for them alone, and Verification offers it when it is missing. The other maps are not touched.",
-                "Bot damage: a slider for the threat of the bot tanks, up to ×3.",
-                "Settings saved while the server runs (bot damage, tank threat and the others marked « after .reload config ») apply at once, without a restart."
-            ],
-            "fr": [
-                "Les cartes nouvelles du jeu (après un patch CoA) reçoivent la navigation des bots : « Mettre à jour les données » l'ajoute pour elles seules, et la Vérification la propose quand elle manque. Les autres cartes ne sont pas touchées.",
-                "Dégâts des bots : un curseur pour la menace des bots tanks, jusqu'à ×3.",
-                "Les réglages enregistrés pendant que le serveur tourne (dégâts des bots, menace des tanks et les autres marqués « après .reload config ») s'appliquent tout de suite, sans redémarrer."
-            ],
-            "ru": [
-                "Новые карты игры (после патча CoA) получают навигацию ботов: «Обновить данные» добавляет её только для них, а Проверка предлагает её, если она отсутствует. Другие карты не затрагиваются.",
-                "Урон ботов: ползунок угрозы ботов-танков, до ×3.",
-                "Настройки, сохранённые при работающем сервере (урон ботов, угроза танков и другие с пометкой «после .reload config»), применяются сразу, без перезапуска."
-            ],
-            "zh": [
-                "游戏中的新地图（CoA 补丁之后）会获得机器人导航：“更新数据”只为它们添加，缺失时“检查”也会提供。其他地图不受影响。",
-                "机器人伤害：新增机器人坦克威胁滑块，最高 ×3。",
-                "服务器运行时保存的设置（机器人伤害、坦克威胁以及其他标注“执行 .reload config 后”的设置）立即生效，无需重启。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.54",
-        "items": {
-            "en": [
-                "Updating CoA Bots is no longer refused with code 13 when the launcher is installed inside the server folder.",
-                "Windows 11 26H2: updating CoA Bots no longer stops at the test start (code 50, « mysql is still starting »).",
-                "Windows 11 26H2: the checks of CoA Bots no longer take leftover connections for another program on the MySQL port.",
-                "The SquidBots Lite addon is never replaced by an older version.",
-                "With CoA Bots 2.9: a Bot damage tab in Settings raises or lowers the damage of the bots by class and specialization.",
-                "With CoA Bots 2.9: a setting for random suffixes on the gear of the bots.",
-                "Modules: the Enchanter NPC for Warcraft Reborn shows as coming soon when that realm is on."
-            ],
-            "fr": [
-                "La mise à jour de CoA Bots n'est plus refusée avec le code 13 quand le launcher est installé dans le dossier du serveur.",
-                "Windows 11 26H2 : la mise à jour de CoA Bots ne s'arrête plus au démarrage de test (code 50, « mysql is still starting »).",
-                "Windows 11 26H2 : les contrôles de CoA Bots ne prennent plus des connexions restantes pour un autre programme sur le port MySQL.",
-                "L'addon SquidBots Lite n'est jamais remplacé par une version plus ancienne.",
-                "Avec CoA Bots 2.9 : un onglet Dégâts des bots dans les Réglages augmente ou baisse les dégâts des bots par classe et spécialisation.",
-                "Avec CoA Bots 2.9 : un réglage pour les suffixes aléatoires de l'équipement des bots.",
-                "Modules : le PNJ enchanteur de Warcraft Reborn s'affiche « bientôt » quand ce royaume est activé."
-            ],
-            "ru": [
-                "Обновление CoA Bots больше не отклоняется с кодом 13, если лаунчер установлен в папке сервера.",
-                "Windows 11 26H2: обновление CoA Bots больше не останавливается на тестовом запуске (код 50, « mysql is still starting »).",
-                "Windows 11 26H2: проверки CoA Bots больше не принимают оставшиеся соединения за другую программу на порту MySQL.",
-                "Аддон SquidBots Lite больше никогда не заменяется более старой версией.",
-                "С CoA Bots 2.9: вкладка «Урон ботов» в настройках повышает или снижает урон ботов по классу и специализации.",
-                "С CoA Bots 2.9: настройка случайных суффиксов на снаряжении ботов.",
-                "Модули: NPC-зачарователь для Warcraft Reborn отображается как «скоро», когда этот мир включён."
-            ],
-            "zh": [
-                "当启动器安装在服务器文件夹内时，CoA Bots 更新不再因代码 13 被拒绝。",
-                "Windows 11 26H2：CoA Bots 更新不再在测试启动时停止（代码 50，« mysql is still starting »）。",
-                "Windows 11 26H2：CoA Bots 的检查不再把残留连接误认为 MySQL 端口上的其他程序。",
-                "SquidBots Lite 插件不会再被旧版本替换。",
-                "CoA Bots 2.9 起：设置中的“机器人伤害”标签可按职业和专精提高或降低机器人的伤害。",
-                "CoA Bots 2.9 起：机器人装备随机后缀的设置。",
-                "模块：启用 Warcraft Reborn 服务器时，其附魔师 NPC 显示为“即将推出”。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.53",
-        "items": {
-            "en": [
-                "Windows 11 26H2: preparing and starting the server no longer stops at the database (\"This repack does not own the MySQL listener\").",
-                "Realms show online right after the login server starts, instead of up to 10 minutes later.",
-                "Home: the two install steps (your game, then Install the server) show whenever the saved folder holds no server, after a reinstall from scratch too.",
-                "One way to install: the launcher downloads the server and prepares it from your game. The zip import and the \"Where to download it\" link are gone.",
-                "Uninstalling the launcher removes its settings, so a reinstall starts fresh. Your server folder and its characters are kept.",
-                "Server preparation: the long steps show what they are working on (the map, the model, the database part)."
-            ],
-            "fr": [
-                "Windows 11 26H2 : la préparation et le démarrage du serveur ne s'arrêtent plus à la base de données (« This repack does not own the MySQL listener »).",
-                "Les royaumes s'affichent en ligne dès le démarrage du serveur de connexion, au lieu de jusqu'à 10 minutes plus tard.",
-                "Accueil : les deux étapes d'installation (votre jeu, puis Installer le serveur) s'affichent dès que le dossier enregistré ne contient pas de serveur, y compris après une réinstallation de zéro.",
-                "Une seule façon d'installer : le launcher télécharge le serveur et le prépare à partir de votre jeu. L'import de zip et le lien « Où le télécharger » disparaissent.",
-                "Désinstaller le launcher efface ses réglages : une réinstallation repart à neuf. Le dossier du serveur et ses personnages sont gardés.",
-                "Préparation du serveur : les longues étapes montrent ce qu'elles traitent (la carte, le modèle, la partie de la base)."
-            ],
-            "ru": [
-                "Windows 11 26H2: подготовка и запуск сервера больше не останавливаются на базе данных («This repack does not own the MySQL listener»).",
-                "Миры показываются в сети сразу после запуска сервера входа, а не через 10 минут.",
-                "Главная: два шага установки (ваша игра, затем «Установить сервер») показываются, когда в сохранённой папке нет сервера, в том числе после переустановки с нуля.",
-                "Один способ установки: лаунчер скачивает сервер и готовит его из вашей игры. Импорт zip и ссылка «Где скачать» убраны.",
-                "Удаление лаунчера стирает его настройки: переустановка начинается с чистого листа. Папка сервера и персонажи сохраняются.",
-                "Подготовка сервера: долгие этапы показывают, над чем работают (карта, модель, часть базы)."
-            ],
-            "zh": [
-                "Windows 11 26H2：准备和启动服务器不再停在数据库（“This repack does not own the MySQL listener”）。",
-                "登录服务器启动后，各服务器立即显示在线，而不是最多 10 分钟后。",
-                "主页：只要保存的文件夹中没有服务器（包括从头重新安装后），就会显示两个安装步骤（你的游戏，然后“安装服务器”）。",
-                "只有一种安装方式：启动器下载服务器并从你的游戏准备数据。导入 zip 和“在哪里下载”链接已移除。",
-                "卸载启动器会删除其设置：重新安装将从头开始。服务器文件夹及其角色会保留。",
-                "服务器准备：耗时的步骤会显示正在处理的内容（地图、模型、数据库部分）。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.52",
-        "items": {
-            "en": [
-                "Verification: \"Update map data\" now shows on every server prepared from your game, older installs included, so a new zone (Pale Reach) no longer needs a reinstall.",
-                "Verification: the \"Maps and game data present\" line shows its text again.",
-                "Reinstall and map data use the game the Play tab shows, even when no game folder was chosen in the settings.",
-                "Verification: the Troubleshooting panel is open by default.",
-                "Settings files with Windows line endings: a setting is no longer stuck to the comment above it, and Verification repairs the files already affected (thanks Nightlund)."
-            ],
-            "fr": [
-                "Vérification : « Mettre à jour les données » apparaît sur tout serveur préparé à partir de votre jeu, anciennes installations comprises : une nouvelle zone (Pale Reach) ne demande plus de réinstallation.",
-                "Vérification : la ligne « Cartes et données du jeu présentes » affiche de nouveau son texte.",
-                "La réinstallation et les données de cartes utilisent le jeu affiché dans l'onglet Jouer, même sans dossier de jeu choisi dans les réglages.",
-                "Vérification : le panneau Dépannage est ouvert par défaut.",
-                "Fichiers de réglages aux fins de ligne Windows : un réglage ne se colle plus au commentaire du dessus, et Vérification répare les fichiers déjà touchés (merci Nightlund)."
-            ],
-            "ru": [
-                "Проверка: «Обновить данные карт» теперь есть на любом сервере, подготовленном из вашей игры, включая старые установки: новая зона (Pale Reach) больше не требует переустановки.",
-                "Проверка: строка «Карты и данные игры на месте» снова показывает свой текст.",
-                "Переустановка и данные карт используют игру, показанную на вкладке «Играть», даже если папка игры не выбрана в настройках.",
-                "Проверка: панель «Устранение неполадок» открыта по умолчанию.",
-                "Файлы настроек с окончаниями строк Windows: настройка больше не прилипает к комментарию выше, а Проверка чинит уже затронутые файлы (спасибо Nightlund)."
-            ],
-            "zh": [
-                "检查：“更新地图数据”现在会出现在所有从你的游戏准备的服务器上，包括旧的安装：新区域（Pale Reach）不再需要重新安装。",
-                "检查：“地图和游戏数据齐全”一行重新显示其说明。",
-                "重新安装和地图数据使用“游戏”页显示的游戏，即使设置中没有选择游戏文件夹。",
-                "检查：“故障排除”面板默认展开。",
-                "使用 Windows 换行符的设置文件：设置不再粘到上方的注释行，检查页会修复已受影响的文件（感谢 Nightlund）。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.51",
-        "items": {
-            "en": [
-                "The launcher in Simplified Chinese (Launcher settings > Language).",
-                "Server live on the home page: how long the server has been up, and its crashes of the last 7 days.",
-                "Your alts: the level from which bots ride. Lower it so your low-level alts mount up and dismount with you.",
-                "Dungeon Clear tab in the server settings: smart rest and the health/mana thresholds the tank waits for, how many mobs the tank charges at once, loot, chests, resurrection; the rest thresholds of self-found parties too.",
-                "A clear message when the server preparation cannot reach GitHub because the secure connection is refused (an antivirus that scans HTTPS): what to do, in your language.",
-                "Guild bank deposits by your alts are on by default since CoA Bots 2.8.3: the setting and the wizard say what they deposit.",
-                "Verification: \"Update the data\" takes the map data again from your game, after a game patch with a new zone (the server is stopped first). The home page also tells you when your game was updated.",
-                "The server preparation now also downloads through Windows's own connection when an antivirus refuses Python's one.",
-                "Modules: preview of the Enchanter NPC, coming soon."
-            ],
-            "fr": [
-                "Le launcher en chinois simplifié (Réglages du launcher > Langue).",
-                "Serveur en direct sur l'accueil : depuis combien de temps le serveur tourne, et ses plantages des 7 derniers jours.",
-                "Vos alts : le niveau à partir duquel les bots montent à cheval. Baissez-le pour que vos alts de bas niveau montent et descendent avec vous.",
-                "Onglet Dungeon Clear dans les réglages du serveur : repos intelligent et seuils de vie/mana que le tank attend, nombre de monstres chargés à la fois, butin, coffres, résurrection ; les seuils de repos des groupes self-found aussi.",
-                "Un message clair quand la préparation du serveur n'arrive pas à joindre GitHub parce que la connexion sécurisée est refusée (antivirus qui analyse le HTTPS) : quoi faire, dans votre langue.",
-                "Les dépôts de vos alts à la banque de guilde sont activés par défaut depuis CoA Bots 2.8.3 : le réglage et l'assistant disent ce qu'ils déposent.",
-                "Vérification : « Mettre à jour les données » reprend les cartes de votre jeu après un patch qui ajoute une zone (le serveur est d'abord arrêté). L'accueil vous prévient aussi quand votre jeu a été mis à jour.",
-                "La préparation du serveur télécharge aussi par la connexion de Windows quand un antivirus refuse celle de Python.",
-                "Modules : aperçu du PNJ enchanteur, bientôt disponible."
-            ],
-            "ru": [
-                "Лаунчер на упрощённом китайском («Настройки лаунчера» > «Язык»).",
-                "«Сервер в реальном времени» на главной: сколько сервер уже работает и его сбои за последние 7 дней.",
-                "«Ваши альты»: уровень, с которого боты ездят верхом. Понизьте его, чтобы альты низкого уровня садились верхом и спешивались вместе с вами.",
-                "Вкладка Dungeon Clear в настройках сервера: умный отдых и пороги здоровья/маны, которых ждёт танк, сколько мобов танк берёт за раз, добыча, сундуки, воскрешение; а также пороги отдыха групп self-found.",
-                "Понятное сообщение, когда подготовка сервера не может связаться с GitHub из-за отклонённого безопасного соединения (антивирус проверяет HTTPS): что делать, на вашем языке.",
-                "Пополнение банка гильдии вашими альтами включено по умолчанию с CoA Bots 2.8.3: настройка и мастер объясняют, что они кладут.",
-                "Проверка: «Обновить данные» снова берёт данные карт из вашей игры после патча с новой зоной (сервер сначала останавливается). Главная страница тоже сообщает, когда игра обновилась.",
-                "Подготовка сервера теперь скачивает и через соединение Windows, если антивирус блокирует соединение Python.",
-                "Модули: предварительный показ NPC-зачарователя, скоро."
-            ],
-            "zh": [
-                "启动器支持简体中文（启动器设置 > 语言）。",
-                "主页“服务器实时状态”：服务器已运行多久，以及最近 7 天的崩溃次数。",
-                "你的小号：机器人开始使用坐骑的等级。调低它，让你的低等级小号和你一起上下坐骑。",
-                "服务器设置新增 Dungeon Clear 选项卡：智能休息及坦克等待的生命/法力阈值、坦克一次冲多少怪、拾取、宝箱、复活；以及自给小队的休息阈值。",
-                "当服务器准备过程因安全连接被拒绝（扫描 HTTPS 的杀毒软件）而无法连接 GitHub 时，会用你的语言给出明确提示和解决方法。",
-                "自 CoA Bots 2.8.3 起，小号存入公会银行默认开启：设置项和向导会说明它们存入哪些物品。",
-                "检查：“更新数据”会在游戏补丁加入新区域后，重新从你的游戏中提取地图数据（会先停止服务器）。主页也会在你的游戏更新后提醒你。",
-                "当杀毒软件拒绝 Python 的连接时，服务器准备现在也会通过 Windows 自带的连接下载。",
-                "模块：附魔师 NPC 预览，即将推出。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.50",
-        "items": {
-            "en": [
-                "Setup wizard (Server settings > Presets and profiles): realms, world style, bots, what the bots do, your alts, experience, collections, server life, PvP and difficulty, with a recommendation for each, a summary, then it applies everything and starts your server. Your characters are never touched.",
-                "Search in the server settings: the launcher's settings first, then every key of the .conf files, editable in place.",
-                "New settings tabs: PvP (High Risk, War Mode, battlegrounds, duels) and Your alts (missions, quests, guild bank); the tabs are sorted in sections.",
-                "Settings profiles: export every value you changed to a file, and import one on another server (the differences are shown first).",
-                "\"Keep my modified files\" on the banner of a changed game, at your own risk; Verification reminds you, and \"Update the data\" goes back.",
-                "Reinstall completely also keeps own-settings.json, and an update list served stale just after a release is read again at once."
-            ],
-            "fr": [
-                "Assistant de configuration (Réglages du serveur > Préréglages et profils) : royaumes, style de monde, bots, activités des bots, vos alts, expérience, collections, vie du serveur, PvP et difficulté, avec une recommandation pour chaque question, un résumé, puis tout est appliqué et votre serveur démarre. Vos personnages ne sont jamais touchés.",
-                "Recherche dans les réglages du serveur : les réglages du launcher en premier, puis toutes les clés des fichiers .conf, modifiables sur place.",
-                "Nouveaux onglets de réglages : PvP (High Risk, War Mode, champs de bataille, duels) et Vos alts (missions, quêtes, banque de guilde) ; les onglets sont rangés en sections.",
-                "Profils de réglages : exportez toutes les valeurs que vous avez changées dans un fichier, et importez-le sur un autre serveur (les différences sont montrées d'abord).",
-                "« Garder mes fichiers modifiés » sur le bandeau du jeu modifié, à vos risques ; la Vérification vous le rappelle, et « Mettre à jour les données » revient en arrière.",
-                "Réinstaller complètement garde aussi own-settings.json, et une liste de mise à jour servie trop ancienne juste après une sortie est relue aussitôt."
-            ],
-            "ru": [
-                "Мастер настройки («Настройки сервера» > «Пресеты и профили»): миры, стиль мира, боты, занятия ботов, ваши альты, опыт, коллекции, жизнь сервера, PvP и сложность, с рекомендацией к каждому вопросу и сводкой, затем всё применяется и сервер запускается. Ваши персонажи не затрагиваются.",
-                "Поиск в настройках сервера: сначала настройки лаунчера, затем все ключи файлов .conf с правкой на месте.",
-                "Новые вкладки настроек: PvP (High Risk, War Mode, поля боя, дуэли) и «Ваши альты» (задания, квесты, банк гильдии); вкладки разбиты на разделы.",
-                "Профили настроек: экспортируйте все изменённые значения в файл и импортируйте на другом сервере (различия показываются заранее).",
-                "«Оставить мои изменённые файлы» на баннере изменённой игры, на ваш риск; Проверка напоминает об этом, а «Обновить данные» возвращает всё назад.",
-                "Полная переустановка сохраняет и own-settings.json, а устаревший сразу после выхода список обновлений перечитывается немедленно."
-            ],
-            "zh": [
-                "设置向导（服务器设置 > 预设与配置档）：国度、世界风格、机器人、机器人做什么、你的小号、经验、收藏、服务器生活、PvP 和难度，每项都有推荐，最后给出汇总，然后应用全部设置并启动服务器。你的角色永远不会被改动。",
-                "在服务器设置中搜索：先搜索启动器的设置，再搜索 .conf 文件的每个键，可直接编辑。",
-                "新的设置标签页：PvP（High Risk、War Mode、战场、决斗）和你的小号（采集任务、任务、公会银行）；标签页已按分区排列。",
-                "设置配置档：将你更改过的所有值导出到文件，并可在另一台服务器上导入（会先显示差异）。",
-                "游戏文件被修改时的横幅上新增“保留我修改的文件”，风险自负；“验证”会提醒你，“更新数据”可恢复。",
-                "“完全重新安装”也会保留 own-settings.json；发布后立即拿到的过期更新列表会马上重新读取。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.49",
-        "items": {
-            "en": [
-                "Solo self-found in one preset and its own settings tab: bots level from 1 to 59 without generated gear, and 20 % of them clear the dungeons of their level in parties of five.",
-                "\"Bots online around my level\": among all your bots, those that log in are picked near the level of the players online, and no bot changes level.",
-                "Raids with your bots through Dungeon Clear, experimental: boss health counts a bot as 0.3 of a player (setting in Creature difficulty).",
-                "Verification > Troubleshooting: reinstall CoA + Bots completely in a new folder, with your accounts, characters, bots, realms and settings copied in; the old server stays until you delete it.",
-                "New experimental realm Free Pick (Dawnrise): one class, the Hero, every spell and talent chosen by you. No bots for now: they come in a next version.",
-                "Verification warns when Windows Firewall blocks the server (a \"Block\" rule left by a cancelled Windows window) and fixes it with your consent; a new realm gets its port opened when the server is open to other PCs.",
-                "Backups and Verification know every extra realm database."
-            ],
-            "fr": [
-                "Solo self-found en un seul préréglage et son propre onglet de réglages : les bots montent de 1 à 59 sans équipement fabriqué, et 20 % d'entre eux font les donjons de leur niveau en groupes de cinq.",
-                "« Bots en ligne autour de mon niveau » : parmi tous vos bots, ceux qui se connectent sont choisis près du niveau des joueurs en ligne, et aucun bot ne change de niveau.",
-                "Raids avec vos bots via Dungeon Clear, en expérimental : les PV des boss comptent un bot pour 0,3 joueur (réglage dans Difficulté des créatures).",
-                "Vérification > Dépannage : réinstaller complètement CoA + Bots dans un nouveau dossier, avec vos comptes, persos, bots, royaumes et réglages copiés ; l'ancien serveur reste jusqu'à ce que vous le supprimiez.",
-                "Nouveau royaume expérimental Free Pick (Dawnrise) : une seule classe, le Héros, chaque sort et talent choisi par vous. Sans bots pour l'instant : ils arrivent dans une prochaine version.",
-                "Vérification signale quand le pare-feu Windows bloque le serveur (une règle « Block » laissée par une fenêtre Windows annulée) et le corrige avec votre accord ; un nouveau royaume a son port ouvert quand le serveur est ouvert aux autres PC.",
-                "Les sauvegardes et la Vérification connaissent toutes les bases des royaumes en plus."
-            ],
-            "ru": [
-                "Solo self-found одним пресетом и своей вкладкой настроек: боты растут с 1 по 59 без созданной экипировки, а 20 % из них проходят подземелья своего уровня группами по пять.",
-                "«Онлайн боты около моего уровня»: из всех ваших ботов в игру заходят те, кто близок к уровню игроков онлайн, и ни один бот не меняет уровень.",
-                "Рейды с вашими ботами через Dungeon Clear, экспериментально: здоровье боссов считает бота как 0,3 игрока (настройка в «Сложность существ»).",
-                "Проверка > Устранение неполадок: полная переустановка CoA + Bots в новую папку с копией аккаунтов, персонажей, ботов, миров и настроек; прежний сервер остаётся, пока вы его не удалите.",
-                "Новый экспериментальный мир Free Pick (Dawnrise): один класс — Герой, каждое заклинание и талант выбираете вы. Пока без ботов: они появятся в следующей версии.",
-                "Проверка сообщает, когда брандмауэр Windows блокирует сервер (правило «Block» после отменённого окна Windows), и исправляет это с вашего согласия; новому миру открывается порт, когда сервер открыт для других ПК.",
-                "Резервные копии и Проверка знают базы всех дополнительных миров."
-            ],
-            "zh": [
-                "单人自给自足有了一个预设和专属设置标签页：机器人从 1 级到 59 级不生成装备，其中 20 % 以五人小队刷对应等级的副本。",
-                "“在线机器人接近我的等级”：在你的所有机器人中，挑选与在线玩家等级相近的机器人登录，没有机器人会改变等级。",
-                "通过 Dungeon Clear 带你的机器人打团队副本（实验性）：首领生命值将一个机器人计为 0.3 名玩家（设置位于“怪物难度”）。",
-                "验证 > 故障排除：在新文件夹中完全重新安装 CoA + Bots，并复制你的账号、角色、机器人、国度和设置；旧服务器会保留，直到你删除它。",
-                "新的实验性国度 Free Pick（Dawnrise）：只有一个职业 Hero，所有法术和天赋都由你选择。暂时没有机器人：将在后续版本加入。",
-                "当 Windows 防火墙阻止服务器（被取消的 Windows 窗口留下的“阻止”规则）时，“验证”会发出警告，并在你同意后修复；当服务器对其他电脑开放时，新国度会自动打开其端口。",
-                "备份和验证现已识别所有额外的国度数据库。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.48",
-        "items": {
-            "en": [
-                "A new server downloads the bots' navigation maps (about 1.9 GB, minutes) instead of building them for hours; Verification offers newer ones when they are published.",
-                "\"Solo self-found (1-59)\" preset, \"Bot experience speed\" setting (×1 to ×5), and a \"Self-found bots in dungeons\" card, coming soon.",
-                "Switches show a tick or a cross, not only a colour.",
-                "The installer lets you choose where the launcher goes.",
-                "Preparing the server: a database build that was cut is done again, finished steps are ticked, the world import shows its progress, and a warning shows when the server is on a USB drive.",
-                "The launcher no longer restarts during the server preparation, and reads the signed list again before refusing a new version."
-            ],
-            "fr": [
-                "Un nouveau serveur télécharge les cartes de navigation des bots (environ 1,9 Go, quelques minutes) au lieu de les construire pendant des heures ; Vérification propose les plus récentes quand elles sont publiées.",
-                "Préréglage « Solo self-found (1-59) », réglage « Vitesse d'expérience des bots » (×1 à ×5), et une carte « Bots self-found en donjon », bientôt disponible.",
-                "Les interrupteurs affichent une coche ou une croix, pas seulement une couleur.",
-                "L'installeur vous laisse choisir où mettre le launcher.",
-                "Préparation du serveur : une base coupée en route est refaite, les étapes finies sont cochées, l'import du monde affiche sa progression, et un avertissement s'affiche si le serveur est sur un disque USB.",
-                "Le launcher ne redémarre plus pendant la préparation du serveur, et relit la liste signée avant de refuser une nouvelle version."
-            ],
-            "ru": [
-                "Новый сервер скачивает навигационные карты ботов (около 1,9 ГБ, несколько минут) вместо многочасового построения; «Проверка» предлагает более новые, когда они опубликованы.",
-                "Пресет «Solo self-found (1-59)», настройка «Скорость получения опыта ботами» (×1–×5) и карточка «Боты без готовой экипировки в подземельях» — скоро.",
-                "Переключатели показывают галочку или крестик, а не только цвет.",
-                "Установщик позволяет выбрать папку лаунчера.",
-                "Подготовка сервера: прерванное создание базы выполняется заново, готовые шаги отмечены, импорт мира показывает прогресс, а для сервера на USB-диске выводится предупреждение.",
-                "Лаунчер больше не перезапускается во время подготовки сервера и перечитывает подписанный список, прежде чем отклонить новую версию."
-            ],
-            "zh": [
-                "新服务器会下载机器人的导航地图（约 1.9 GB，几分钟），而不是花几个小时生成；有新版本发布时，“验证”会提供更新。",
-                "“单人自给自足（1-59）”预设、“机器人经验速度”设置（×1 到 ×5），以及“副本中的自给自足机器人”卡片，即将推出。",
-                "开关会显示勾或叉，而不仅仅是颜色。",
-                "安装程序允许你选择启动器的安装位置。",
-                "准备服务器：中断的数据库构建会重新进行，已完成的步骤会打勾，世界数据导入会显示进度，服务器位于 USB 驱动器上时会显示警告。",
-                "启动器在服务器准备期间不再重启，并会在拒绝新版本前重新读取签名列表。"
-            ]
-        },
-        "title": {
-            "en": "CoA Bots 2.8.1 and launcher 0.3.48",
-            "fr": "CoA Bots 2.8.1 et launcher 0.3.48",
-            "ru": "CoA Bots 2.8.1 и лаунчер 0.3.48",
-            "zh": "CoA Bots 2.8.1 与启动器 0.3.48"
-        },
-        "sections": [
-            {
-                "title": {
-                    "en": "Solo self-found (1-59), optional",
-                    "fr": "Solo self-found (1-59), en option",
-                    "ru": "Solo self-found (1-59), по желанию",
-                    "zh": "单人自给自足（1-59），可选"
-                },
-                "items": {
-                    "en": [
-                        "A new preset in Settings › Bot population: bots level up from level 1 and only wear what they loot, earn from quests or get from you. At 60 they are geared as usual. Nothing changes unless you pick it."
-                    ],
-                    "fr": [
-                        "Nouveau préréglage dans Réglages › Population de bots : les bots montent depuis le niveau 1 et ne portent que ce qu'ils ramassent, gagnent en quête ou reçoivent de vous. Au niveau 60, ils sont équipés comme d'habitude. Rien ne change si vous ne le choisissez pas."
-                    ],
-                    "ru": [
-                        "Новый пресет в Настройки › Население ботов: боты растут с 1 уровня и носят только добычу, награды за задания или то, что дали вы. На 60-м уровне экипируются как обычно. Ничего не меняется, пока вы его не выберете."
-                    ],
-                    "zh": [
-                        "设置 › 机器人数量中的新预设：机器人从 1 级开始升级，只穿戴拾取的、任务获得的或你给的装备。到 60 级时照常配装。除非你选择它，否则不会有任何改变。"
-                    ]
-                }
-            },
-            {
-                "title": {
-                    "en": "Latest CoA core (284 changes since 2.8)",
-                    "fr": "Dernier cœur CoA (284 changements depuis la 2.8)",
-                    "ru": "Новое ядро CoA (284 изменения после 2.8)",
-                    "zh": "最新 CoA 核心（自 2.8 起 284 项更改）"
-                },
-                "items": {
-                    "en": [
-                        "Creature magic resistance and new open-world creature damage.",
-                        "PvE Power and PvP Power.",
-                        "Cross-faction battlegrounds.",
-                        "Road to De Other Side (map 937) is back.",
-                        "Name filter and account-wide friends (opt-in).",
-                        "Gathering nodes at their Ascension positions.",
-                        "Large batches of dungeon, item, quest and class fixes."
-                    ],
-                    "fr": [
-                        "Résistance magique des créatures et nouveaux dégâts des créatures en monde ouvert.",
-                        "PvE Power et PvP Power.",
-                        "Champs de bataille inter-factions.",
-                        "Road to De Other Side (carte 937) est de retour.",
-                        "Filtre des noms et amis à l'échelle du compte (au choix).",
-                        "Points de récolte aux positions d'Ascension.",
-                        "Gros lots de correctifs de donjons, objets, quêtes et classes."
-                    ],
-                    "ru": [
-                        "Магическое сопротивление существ и новый урон существ в открытом мире.",
-                        "PvE Power и PvP Power.",
-                        "Межфракционные поля боя.",
-                        "Road to De Other Side (карта 937) вернулась.",
-                        "Фильтр имён и друзья на весь аккаунт (по желанию).",
-                        "Точки сбора на позициях Ascension.",
-                        "Большие наборы исправлений подземелий, предметов, заданий и классов."
-                    ],
-                    "zh": [
-                        "怪物魔法抗性和新的野外怪物伤害。",
-                        "PvE 强度和 PvP 强度。",
-                        "跨阵营战场。",
-                        "Road to De Other Side（地图 937）回归。",
-                        "名称过滤和账号通用好友（可选启用）。",
-                        "采集点位于其 Ascension 中的位置。",
-                        "大量副本、物品、任务和职业修复。"
-                    ]
-                }
-            },
-            {
-                "title": {
-                    "en": "Bots",
-                    "fr": "Bots",
-                    "ru": "Боты",
-                    "zh": "机器人"
-                },
-                "items": {
-                    "en": [
-                        "Boss mechanics in the classic dungeons (thanks to Brytenwally).",
-                        "Boss strategy for Road to De Other Side (thanks to steviecraycray).",
-                        "Molten Core is back on Heroic, Mythic and Ascended on older databases.",
-                        "Safety nets against battleground crashes (thanks to nightlund).",
-                        "Bloodmage Eternal tanks play their form properly.",
-                        "Gear settings are respected at level up (\"loot only\" bots)."
-                    ],
-                    "fr": [
-                        "Mécaniques de boss dans les donjons classiques (merci à Brytenwally).",
-                        "Stratégie de boss pour Road to De Other Side (merci à steviecraycray).",
-                        "Cœur du Magma de retour en héroïque, mythique et Ascended sur les anciennes bases.",
-                        "Filets de sécurité contre les plantages en champ de bataille (merci à nightlund).",
-                        "Les tanks Bloodmage Eternal jouent correctement leur forme.",
-                        "Les réglages d'équipement sont respectés à la montée de niveau (bots « butin seulement »)."
-                    ],
-                    "ru": [
-                        "Механики боссов в классических подземельях (спасибо Brytenwally).",
-                        "Стратегия боссов для Road to De Other Side (спасибо steviecraycray).",
-                        "Огненные Недра снова в героическом, мифическом и Ascended режимах на старых базах.",
-                        "Защита от падений на полях боя (спасибо nightlund).",
-                        "Танки Bloodmage Eternal правильно используют свою форму.",
-                        "Настройки экипировки соблюдаются при повышении уровня (боты «только добыча»)."
-                    ],
-                    "zh": [
-                        "经典副本中的首领机制（感谢 Brytenwally）。",
-                        "Road to De Other Side 的首领策略（感谢 steviecraycray）。",
-                        "旧数据库上的熔火之心重新提供英雄、史诗和 Ascended 难度。",
-                        "防止战场崩溃的安全措施（感谢 nightlund）。",
-                        "Bloodmage Eternal 坦克能正确使用其形态。",
-                        "升级时遵守装备设置（“仅靠拾取”的机器人）。"
-                    ]
-                }
-            },
-            {
-                "title": {
-                    "en": "Dungeon Clear 2.8.1",
-                    "fr": "Dungeon Clear 2.8.1",
-                    "ru": "Dungeon Clear 2.8.1",
-                    "zh": "Dungeon Clear 2.8.1"
-                },
-                "items": {
-                    "en": [
-                        "Heroic and Mythic runs are about 10 minutes faster.",
-                        "Fixes in Blackrock Depths, Stratholme and Shadowfang Keep.",
-                        "Known limits: Blackfathom Deeps and the Scarlet Cathedral can still get stuck; a Heroic or Mythic run still going at the 04:00 reset gets stuck: type .dc off."
-                    ],
-                    "fr": [
-                        "Les runs héroïques et mythiques sont environ 10 minutes plus rapides.",
-                        "Correctifs dans les Profondeurs de Blackrock, Stratholme et le donjon d'Ombrecroc.",
-                        "Limites connues : les Profondeurs de Brassenoire et la cathédrale du Monastère écarlate peuvent encore bloquer ; un run héroïque ou mythique encore en cours à la remise à zéro de 04:00 se bloque : tapez .dc off."
-                    ],
-                    "ru": [
-                        "Героические и мифические забеги примерно на 10 минут быстрее.",
-                        "Исправления в Глубинах Черной горы, Стратхольме и Крепости Темного Клыка.",
-                        "Известные ограничения: Непроглядная Пучина и Собор Монастыря Алого ордена ещё могут застрять; героический или мифический забег, идущий во время сброса в 04:00, застревает: введите .dc off."
-                    ],
-                    "zh": [
-                        "英雄和史诗难度的副本快了约 10 分钟。",
-                        "修复了黑石深渊、斯坦索姆和影牙城堡中的问题。",
-                        "已知限制：黑暗深渊和血色修道院大教堂仍可能卡住；在 04:00 重置时仍在进行的英雄或史诗副本会卡住：请输入 .dc off。"
-                    ]
-                }
-            },
-            {
-                "title": {
-                    "en": "Launcher 0.3.48",
-                    "fr": "Launcher 0.3.48",
-                    "ru": "Лаунчер 0.3.48",
-                    "zh": "启动器 0.3.48"
-                },
-                "items": {
-                    "en": [
-                        "A new server downloads the bots' navigation maps (about 1.9 GB, minutes) instead of building them for hours; Verification offers newer ones when they are published.",
-                        "\"Solo self-found (1-59)\" preset, \"Bot experience speed\" setting (×1 to ×5), and a \"Self-found bots in dungeons\" card, coming soon.",
-                        "Switches show a tick or a cross, not only a colour.",
-                        "The installer lets you choose where the launcher goes.",
-                        "Preparing the server: a database build that was cut is done again, finished steps are ticked, the world import shows its progress, and a warning shows when the server is on a USB drive.",
-                        "The launcher no longer restarts during the server preparation, and reads the signed list again before refusing a new version."
-                    ],
-                    "fr": [
-                        "Un nouveau serveur télécharge les cartes de navigation des bots (environ 1,9 Go, quelques minutes) au lieu de les construire pendant des heures ; Vérification propose les plus récentes quand elles sont publiées.",
-                        "Préréglage « Solo self-found (1-59) », réglage « Vitesse d'expérience des bots » (×1 à ×5), et une carte « Bots self-found en donjon », bientôt disponible.",
-                        "Les interrupteurs affichent une coche ou une croix, pas seulement une couleur.",
-                        "L'installeur vous laisse choisir où mettre le launcher.",
-                        "Préparation du serveur : une base coupée en route est refaite, les étapes finies sont cochées, l'import du monde affiche sa progression, et un avertissement s'affiche si le serveur est sur un disque USB.",
-                        "Le launcher ne redémarre plus pendant la préparation du serveur, et relit la liste signée avant de refuser une nouvelle version."
-                    ],
-                    "ru": [
-                        "Новый сервер скачивает навигационные карты ботов (около 1,9 ГБ, несколько минут) вместо многочасового построения; «Проверка» предлагает более новые, когда они опубликованы.",
-                        "Пресет «Solo self-found (1-59)», настройка «Скорость получения опыта ботами» (×1–×5) и карточка «Боты без готовой экипировки в подземельях» — скоро.",
-                        "Переключатели показывают галочку или крестик, а не только цвет.",
-                        "Установщик позволяет выбрать папку лаунчера.",
-                        "Подготовка сервера: прерванное создание базы выполняется заново, готовые шаги отмечены, импорт мира показывает прогресс, а для сервера на USB-диске выводится предупреждение.",
-                        "Лаунчер больше не перезапускается во время подготовки сервера и перечитывает подписанный список, прежде чем отклонить новую версию."
-                    ],
-                    "zh": [
-                        "新服务器会下载机器人的导航地图（约 1.9 GB，几分钟），而不是花几个小时生成；有新版本发布时，“验证”会提供更新。",
-                        "“单人自给自足（1-59）”预设、“机器人经验速度”设置（×1 到 ×5），以及“副本中的自给自足机器人”卡片，即将推出。",
-                        "开关会显示勾或叉，而不仅仅是颜色。",
-                        "安装程序允许你选择启动器的安装位置。",
-                        "准备服务器：中断的数据库构建会重新进行，已完成的步骤会打勾，世界数据导入会显示进度，服务器位于 USB 驱动器上时会显示警告。",
-                        "启动器在服务器准备期间不再重启，并会在拒绝新版本前重新读取签名列表。"
-                    ]
-                }
-            }
-        ]
-    },
-    {
-        "version": "0.3.47",
-        "items": {
-            "en": [
-                "Stop all never cuts a realm that is still saving: it waits for it, and if it is not done after 5 minutes it leaves it and MySQL running and tells you (no more lost saves on Wildcard or Reborn).",
-                "After a CoA patch of your game, the home page offers to take the server data from it again, so the server matches your game.",
-                "The bots' navigation maps are built once and kept: updating the data after a game patch no longer builds them again. Bots walking oddly? Verification > Bots has a Rebuild button, and the home page offers to restart the server once they are ready.",
-                "A network drive (NAS, shared folder) is refused for the server: MySQL cannot run there.",
-                "Installing the bots tries again by itself when MySQL is unreachable for a moment.",
-                "Your own launcher.config.json keeps all its values; new options are only added next to them.",
-                "A sharper octopus in the Windows notifications.",
-                "Settings > Services: give an existing game account a new password."
-            ],
-            "fr": [
-                "Tout arrêter ne coupe plus un royaume qui sauvegarde encore : il l'attend, et s'il n'a pas fini au bout de 5 minutes, il le laisse tourner avec MySQL et vous prévient (plus de sauvegardes perdues sur Wildcard ou Reborn).",
-                "Après un patch CoA de votre jeu, l'accueil propose de reprendre les données du serveur, pour qu'il corresponde à votre jeu.",
-                "Les cartes de navigation des bots sont construites une fois puis gardées : reprendre les données après un patch du jeu ne les refait plus. Des bots qui marchent bizarrement ? Vérification > Bots a un bouton Reconstruire, et l'accueil propose de redémarrer le serveur quand elles sont prêtes.",
-                "Un lecteur réseau (NAS, dossier partagé) est refusé pour le serveur : MySQL ne peut pas y tourner.",
-                "L'installation des bots réessaie toute seule quand MySQL est injoignable un instant.",
-                "Votre propre launcher.config.json garde toutes ses valeurs ; les nouvelles options sont seulement ajoutées à côté.",
-                "Une pieuvre plus nette dans les notifications Windows.",
-                "Réglages > Services : donner un nouveau mot de passe à un compte de jeu existant."
-            ],
-            "ru": [
-                "«Остановить всё» больше не обрывает мир, который ещё сохраняется: ждёт его, а если через 5 минут он не закончил, оставляет его и MySQL работать и предупреждает (больше никаких потерянных сохранений в Wildcard и Reborn).",
-                "После патча CoA вашей игры главная страница предлагает заново взять из неё данные сервера, чтобы сервер соответствовал игре.",
-                "Навигационные карты ботов строятся один раз и сохраняются: обновление данных после патча игры больше их не перестраивает. Боты ходят странно? В Проверка > Боты есть кнопка «Перестроить», а главная страница предложит перезапустить сервер, когда они готовы.",
-                "Сетевой диск (NAS, общая папка) не принимается для сервера: MySQL там не работает.",
-                "Установка ботов сама повторяет попытку, если MySQL на мгновение недоступен.",
-                "Ваш собственный launcher.config.json сохраняет все свои значения; новые параметры лишь добавляются рядом.",
-                "Более чёткий осьминог в уведомлениях Windows.",
-                "Настройки > Службы: новый пароль для существующего игрового аккаунта."
-            ],
-            "zh": [
-                "“全部停止”永远不会中断仍在保存的国度：它会等待，如果 5 分钟后仍未完成，就让该国度和 MySQL 继续运行并通知你（Wildcard 或 Reborn 上不再丢失存档）。",
-                "游戏打了 CoA 补丁后，主页会提示从游戏重新提取服务器数据，使服务器与你的游戏保持一致。",
-                "机器人的导航地图只生成一次并保留：游戏补丁后更新数据不再重新生成。机器人走路异常？验证 > 机器人中有“重新生成”按钮，生成完成后主页会提示重启服务器。",
-                "网络驱动器（NAS、共享文件夹）不能用于服务器：MySQL 无法在其上运行。",
-                "MySQL 暂时无法连接时，安装机器人会自动重试。",
-                "你自己的 launcher.config.json 会保留所有值；新选项只会添加在旁边。",
-                "Windows 通知中的章鱼图标更清晰了。",
-                "设置 > 服务：为已有的游戏账号设置新密码。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.46",
-        "items": {
-            "en": [
-                "The module, its discussions and its news are now on the CoA Modding Community Discord: https://discord.gg/Vhg9NktJf",
-                "CoA Bots 2.8: Dungeon Clear (your bot group clears a dungeon on its own, in Normal, Heroic and Mythic; on for the CoA realm), realm cards and names you can set, and the fixes since 2.7.",
-                "No more game data from us: the server is built on your PC from your own Conquest of Azeroth client (about 30 minutes, then the bots' navigation maps in the background). A repack you already have can be updated too.",
-                "Auction house: a Settings button (buyer, pace, price paid, CoA prices, per-seller cap, size, and the gold paid at once), applied live.",
-                "Lighter database: the old achievement rows of the bots are removed once after the update (backup first); again any time from Settings > Backups.",
-                "Also: a « Like Rexxar » card in Bot population, Stop on a single service stops only that one, and a server no longer shows « Starting » when it is stopped."
-            ],
-            "fr": [
-                "Le module, ses discussions et ses nouveautés sont maintenant sur le Discord CoA Modding Community : https://discord.gg/Vhg9NktJf",
-                "CoA Bots 2.8 : Dungeon Clear (votre groupe de bots fait un donjon en autonomie, en Normal, Héroïque et Mythique ; activé sur le royaume CoA), cartes et noms des royaumes réglables, et les correctifs depuis la 2.7.",
-                "Plus aucune donnée du jeu venant de nous : le serveur est construit sur votre PC à partir de votre propre client Conquest of Azeroth (environ 30 minutes, puis les cartes de navigation des bots en arrière-plan). Un repack que vous avez déjà peut aussi être mis à jour.",
-                "Hôtel des ventes : un bouton Réglages (acheteur, rythme, prix payé, prix de CoA, achats par vendeur, taille, et l'or payé tout de suite), appliqué en direct.",
-                "Base allégée : les anciennes lignes de hauts faits des bots sont supprimées une fois après la mise à jour (sauvegarde d'abord) ; à refaire quand vous voulez dans Réglages > Backups.",
-                "Aussi : une carte « Comme Rexxar » dans Population des bots, Stop sur un seul service n'arrête plus que lui, et un serveur arrêté n'affiche plus « Démarrage »."
-            ],
-            "ru": [
-                "Модуль, его обсуждения и новости теперь на Discord-сервере CoA Modding Community: https://discord.gg/Vhg9NktJf",
-                "CoA Bots 2.8: Dungeon Clear (ваша группа ботов сама проходит подземелье: Обычный, Героический и Эпохальный; включено для мира CoA), настраиваемые карточки и названия миров и исправления со времён 2.7.",
-                "Больше никаких игровых данных от нас: сервер собирается на вашем ПК из вашего собственного клиента Conquest of Azeroth (около 30 минут, затем навигационные карты ботов в фоне). Уже имеющийся репак тоже можно обновить.",
-                "Аукцион: кнопка «Настройки» (покупатель, темп, платимая цена, цены CoA, лимит на продавца, размер и мгновенная оплата), применяется на лету.",
-                "Облегчённая база: старые строки достижений ботов удаляются один раз после обновления (сначала копия); повторить можно в Настройки > Резервные копии.",
-                "А также: карточка «Как Rexxar» в Населении ботов, «Стоп» у одной службы останавливает только её, и остановленный сервер больше не показывает «Запуск»."
-            ],
-            "zh": [
-                "该模块、相关讨论和新闻现已移至 CoA Modding Community Discord：https://discord.gg/Vhg9NktJf",
-                "CoA Bots 2.8：Dungeon Clear（你的机器人队伍自行通关副本，支持普通、英雄和史诗难度；在 CoA 国度上默认开启）、可设置的国度卡片和名称，以及自 2.7 以来的修复。",
-                "我们不再提供游戏数据：服务器在你的电脑上根据你自己的 Conquest of Azeroth 客户端构建（约 30 分钟，之后在后台生成机器人的导航地图）。你已有的 repack 也可以更新。",
-                "拍卖行：新增设置按钮（买家、节奏、成交价、CoA 价格、每个卖家上限、规模，以及一次性支付的金币），实时生效。",
-                "数据库更轻量：更新后会一次性删除机器人的旧成就记录（先备份）；之后可随时在设置 > 备份中再次执行。",
-                "另外：机器人数量中新增「仿 Rexxar」卡片，对单个服务点击停止只会停止该服务，服务器停止后不再显示「正在启动」。"
-            ]
-        }
-    },
-    {
-        "version": "0.3.44",
-        "items": {
-            "en": [
-                "Closing the launcher never stops your server, and it can stay in the notification area. Windows notifications: new version, server ready, world crash.",
-                "Play starts the server first when it is off. Optional: open with Windows, start the server when the launcher opens, restart the world after a crash, one backup a day.",
-                "Fresh world in one click (every random bot made again at level 1), the bots XP multiplier, and the advised number of bots for your PC.",
-                "Console: export or import a character, a safer SQL console. Verification: clean the logs. A Cancel button while an update downloads."
-            ],
-            "fr": [
-                "Fermer le launcher n'arrête jamais votre serveur, et il peut rester dans la zone de notification. Notifications Windows : nouvelle version, serveur prêt, crash du monde.",
-                "Jouer démarre d'abord le serveur s'il est éteint. En option : ouvrir avec Windows, démarrer le serveur à l'ouverture, redémarrer le monde après un crash, une sauvegarde par jour.",
-                "Monde neuf en un clic (tous les bots aléatoires refaits au niveau 1), le multiplicateur d'XP des bots, et le nombre de bots conseillé pour votre PC.",
-                "Console : exporter ou importer un perso, une console SQL plus sûre. Vérification : nettoyer les logs. Un bouton Annuler pendant le téléchargement d'une mise à jour."
-            ],
-            "ru": [
-                "Закрытие лаунчера никогда не останавливает сервер, и он может оставаться в области уведомлений. Уведомления Windows: новая версия, сервер готов, сбой мира.",
-                "«Играть» сначала запускает сервер, если он выключен. Опции: открывать с Windows, запускать сервер при открытии, перезапуск мира после сбоя, одна копия в день.",
-                "Новый мир в один клик (все случайные боты заново с 1 уровня), множитель опыта ботов и рекомендуемое число ботов для вашего ПК.",
-                "Консоль: экспорт или импорт персонажа, более безопасная SQL-консоль. Проверка: очистка логов. Кнопка «Отмена» во время загрузки обновления."
-            ]
-        }
+  {
+    "version": "0.4.4",
+    "items": {
+      "en": [
+        "Ports in use: the Services page lists every port this server uses (database, login, world and the realms). It shows which program holds one and ends it in one click.",
+        "Update notes no longer mix two numbers: \"this update includes N changes\" (the official changelog count) and \"N commits behind\" (git) are written apart."
+      ],
+      "fr": [
+        "Ports utilisés : la page Services liste tous les ports de ce serveur (base de données, connexion, monde et les royaumes). Elle montre quel programme en occupe un et le termine d'un clic.",
+        "Les notes de mise à jour ne mélangent plus deux nombres : « cette mise à jour contient N changements » et « N commits de retard » sont écrits séparément."
+      ],
+      "ru": [
+        "Занятые порты: страница «Службы» показывает все порты этого сервера (база данных, вход, мир и миры). Видно, какая программа заняла порт, и её можно завершить одним нажатием.",
+        "В описании обновления два числа больше не смешиваются: «в этом обновлении N изменений» и «отставание на N коммитов» написаны отдельно."
+      ],
+      "zh": [
+        "端口占用：服务页列出本服务端用到的所有端口（数据库、登录、世界与各国度），能看到是哪个程序占着，并可一键结束。",
+        "更新说明不再混口径：「本次更新包含 N 项改动」（官方 changelog 条数）与「本地落后 N 个提交」（git）分开写。"
+      ]
     }
+  },
+  {
+    "version": "0.4.3",
+    "items": {
+      "en": [
+        "Made for CoA Bots 3.1: new Living world settings: an auction price bar (50 to 150 %), the bots' starting gold and gold by level, artisans who know rare recipes and buy missing reagents on credit, the alts' bags (these three on after the update), guild officers who answer players looking for a guild.",
+        "A gold-scarce economy on every realm: new bots start with no gold and earn it level by level, auction prices at 60 %. A value you changed yourself is kept; one left at its default takes the new one. A new Squid World also starts with no launch premium.",
+        "Squid World card: New bots can also clear the bots' auctions (a player's bid comes back by mail); Reset the world (a backup is made first, settings are kept) and Restore a backup.",
+        "Collections and transmog: a warning when both are on for every bot, with a one-click fix.",
+        "Bloodmage Eternal: bots now tank with it in normal dungeons only (new option). A value you changed yourself is kept.",
+        "Bots answer players' open questions in public channels, and in dungeon fights healers and damage dealers come out from behind walls (both on).",
+        "First start after an install or an update: while the database is being updated the launcher says so and waits up to 20 minutes, instead of an error after 10.",
+        "Realms page: a bar at the top with one button per realm and its state, and the chosen realm shown wide: figures, buttons, switches by theme, tools, and apart the actions that erase or hide.",
+        "Reset the world asks for the realm's name as it shows in the game's realm list (a renamed Squid World works), and New bots, Reset and Restore end in a window that says what was done, or why not."
+      ],
+      "fr": [
+        "Fait pour CoA Bots 3.1 : de nouveaux réglages du monde vivant : une barre des prix de l'hôtel des ventes (50 à 150 %), l'or de départ des bots et leur or par niveau, des artisans qui connaissent des recettes rares et achètent à crédit les composants manquants, les sacs des alts (ces trois-là activés après la mise à jour), des officiers de guilde qui répondent aux joueurs qui cherchent une guilde.",
+        "Une économie où l'or est rare sur tous les royaumes : les nouveaux bots partent sans or et le gagnent niveau après niveau, prix de l'hôtel des ventes à 60 %. Un réglage changé par vous est gardé ; resté par défaut, il prend la nouvelle valeur. Un nouveau Squid World démarre aussi sans prime de lancement.",
+        "Carte Squid World : Nouveaux bots peut aussi vider les enchères des bots (l'offre d'un joueur lui revient par courrier) ; Remettre le monde à neuf (une sauvegarde est faite avant, les réglages sont gardés) et Restaurer une sauvegarde.",
+        "Collections et transmog : un avertissement quand les deux sont activés pour tous les bots, avec une correction en un clic.",
+        "Bloodmage Eternal : les bots tankent maintenant avec lui en donjon normal seulement (nouvelle option). Une valeur que vous avez changée vous-même est gardée.",
+        "Les bots répondent aux questions des joueurs dans les canaux publics, et en combat de donjon les soigneurs et les DPS sortent de derrière les murs (les deux activés).",
+        "Premier démarrage après une installation ou une mise à jour : pendant la mise à jour de la base de données, le launcher l'indique et attend jusqu'à 20 minutes, au lieu d'une erreur au bout de 10.",
+        "Page Royaumes : une barre en haut avec un bouton par royaume et son état, et le royaume choisi affiché en grand : chiffres, boutons, interrupteurs par thème, outils, et à part les actions qui effacent ou masquent.",
+        "Remettre le monde à neuf demande le nom du royaume tel qu'il apparaît dans la liste des royaumes du jeu (un Squid World renommé fonctionne), et Nouveaux bots, Remettre à neuf et Restaurer se terminent par une fenêtre qui dit ce qui a été fait, ou pourquoi pas."
+      ],
+      "ru": [
+        "Для CoA Bots 3.1: новые настройки «Живого мира»: шкала цен аукциона (от 50 до 150 %), стартовое золото ботов и золото за уровни, ремесленники, знающие редкие рецепты и покупающие недостающие реагенты в долг, сумки альтов (эти три включены после обновления), офицеры гильдий, отвечающие игрокам, которые ищут гильдию.",
+        "Экономика, где золото редкость, во всех мирах: новые боты начинают без золота и получают его уровень за уровнем, цены аукциона 60 %. Значение, которое вы изменили сами, сохраняется; оставленное по умолчанию получает новое. Новый Squid World также начинается без надбавки запуска.",
+        "Карточка Squid World: «Новые боты» может также очистить аукционы ботов (ставка игрока возвращается почтой); «Начать мир заново» (сначала делается резервная копия, настройки сохраняются) и «Восстановить копию».",
+        "Коллекции и трансмогрификация: предупреждение, когда обе включены для всех ботов, с исправлением в один клик.",
+        "Bloodmage Eternal: боты теперь танкуют им только в обычных подземельях (новая опция). Значение, изменённое вами, сохраняется.",
+        "Боты отвечают на вопросы игроков в общих каналах, а в бою в подземелье лекари и бойцы выходят из-за стен (оба включены).",
+        "Первый запуск после установки или обновления: пока база данных обновляется, лаунчер сообщает об этом и ждёт до 20 минут, а не выдаёт ошибку через 10.",
+        "Страница «Миры»: панель сверху с кнопкой для каждого мира и его состоянием, а выбранный мир показан крупно: цифры, кнопки, переключатели по темам, инструменты и отдельно действия, которые удаляют или скрывают.",
+        "«Начать мир заново» просит название мира, как в списке миров игры (переименованный Squid World работает), а «Новые боты», «Начать заново» и «Восстановить» завершаются окном, где сказано, что сделано или почему нет."
+      ],
+      "zh": [
+        "为 CoA Bots 3.1 打造：新的鲜活世界设置：拍卖价格滑条（50% 到 150%）、机器人的初始金币和按等级发放的金币、懂得稀有配方并赊购缺少材料的工匠、小号的背包（这三项在更新后开启）、回应寻找公会的玩家的公会官员。",
+        "所有国度都采用金币稀缺的经济：新机器人一开始没有金币，逐级获得；拍卖价格为 60%。你自己改过的数值会保留；保持默认的会采用新值。新的 Squid World 还会在没有开服溢价的情况下开局。",
+        "Squid World 卡片：“新机器人”也可以清空机器人的拍卖（玩家的出价会通过邮件退回）；“重置世界”（先做备份，保留设置）和“恢复备份”。",
+        "收藏与幻化：当两者都对所有机器人开启时显示警告，并可一键修正。",
+        "Bloodmage Eternal：机器人现在只在普通地下城用它坦克（新选项）。你自己改过的值会保留。",
+        "机器人会在公共频道回答玩家的问题；在地下城战斗中，治疗和输出会从墙后走出（两项均开启）。",
+        "安装或更新后的首次启动：数据库更新期间，启动器会提示并等待最多 20 分钟，而不是在 10 分钟后报错。",
+        "国度页面：顶部一排按钮，每个国度一个并显示其状态，所选国度以大面板显示：数字、按钮、按主题分组的开关、工具，以及单独列出的会删除或隐藏的操作。",
+        "“重置世界”会要求输入游戏国度列表中显示的国度名称（重命名的 Squid World 也可以），“新机器人”、“重置”和“恢复”结束时会弹出窗口，说明完成了什么或为何未完成。"
+      ]
+    }
+  },
+  {
+    "version": "0.4.2",
+    "items": {
+      "en": [
+        "Fixes the launcher 0.4.1, which could not start after its update (a missing file). Nothing else changes: this is 0.4.1 as it should have been."
+      ],
+      "fr": [
+        "Corrige le launcher 0.4.1, qui ne démarrait plus après sa mise à jour (un fichier manquant). Rien d'autre ne change : c'est la 0.4.1 telle qu'elle aurait dû être."
+      ],
+      "ru": [
+        "Исправляет лаунчер 0.4.1, который не запускался после обновления (не хватало файла). Больше ничего не меняется: это 0.4.1 в том виде, в каком она должна была быть."
+      ],
+      "zh": [
+        "修复 0.4.1 版启动器更新后无法启动的问题（缺少一个文件）。其他没有变化：这就是本应如此的 0.4.1。"
+      ]
+    }
+  },
+  {
+    "version": "0.4.1",
+    "items": {
+      "en": [
+        "Squid World: the memory a realm needs is now estimated from real measures (1000 bots ≈ 7 GB instead of 11), and a realm left stopped at the server's start can be started anyway from its card.",
+        "Squid World: a new realm now starts with nothing of your CoA realm (no server firsts, learned prices or bot state copied from it). A Squid World created with 0.4.0 keeps those copied firsts and prices; \"Reset the world\" comes with the next version."
+      ],
+      "fr": [
+        "Squid World : la mémoire demandée par un royaume est maintenant estimée d'après des mesures réelles (1000 bots ≈ 7 Go au lieu de 11), et un royaume laissé arrêté au démarrage du serveur peut être démarré quand même depuis sa carte.",
+        "Squid World : un nouveau royaume démarre maintenant sans rien de votre royaume CoA (aucun premier du serveur, prix appris ni état des bots recopié). Un Squid World créé avec la 0.4.0 garde ces premiers et ces prix recopiés ; « Remettre le monde à neuf » arrive avec la prochaine version."
+      ],
+      "ru": [
+        "Squid World: память, нужная миру, теперь оценивается по реальным замерам (1000 ботов ≈ 7 ГБ вместо 11), а мир, не запущенный вместе с сервером, можно всё равно запустить с его карточки.",
+        "Squid World: новый мир теперь начинается без всего из вашего мира CoA (не копируются «первые на сервере», изученные цены и состояние ботов). Squid World, созданный в 0.4.0, сохраняет эти скопированные «первые» и цены; «Начать мир заново» появится в следующей версии."
+      ],
+      "zh": [
+        "Squid World：国度所需内存现在根据实测估算（1000 个机器人约 7 GB，而不是 11 GB），未随服务器启动的国度也可以从其卡片上仍然启动。",
+        "Squid World：新国度现在启动时不再带有你的 CoA 国度的任何内容（不复制全服首杀、已学习的价格或机器人状态）。用 0.4.0 创建的 Squid World 会保留这些复制来的首杀和价格；“重置世界”将在下一版本中推出。"
+      ]
+    }
+  },
+  {
+    "version": "0.4.0",
+    "items": {
+      "en": [
+        "Made for CoA Bots 3.0: the Living world settings (social bots, city life, economy, crafting on order, world events, group combat), each with its help, and ready-made packs prepared in one click with Go back.",
+        "Squid World: a new realm beside your classic CoA realm, our own take on levelling and a living world (1000 bots from level 1, self-loot, a growing auction house, server firsts). Your CoA realm and characters are not touched.",
+        "Home page: every realm has its light, and a realm starting or stopping is named there; the big button waits meanwhile, so nothing is started twice.",
+        "Realm cards: Bot chat and the bots' catch-up apply at once on a running realm; Switch off takes a realm out of the game's realm list without deleting anything.",
+        "The realm list of the game shows each realm's background and text as soon as they change (the login server is restarted alone; players in a world stay there).",
+        "SquidBots-AH: the auction house bot is now part of SquidBots, with recommended settings.",
+        "Updates: a test build is never offered as a normal update."
+      ],
+      "fr": [
+        "Fait pour CoA Bots 3.0 : les réglages du monde vivant (bots sociaux, vie des villes, économie, artisanat sur commande, événements du monde, combat de groupe), chacun avec son aide, et des packs prêts à l'emploi en un clic, avec retour arrière.",
+        "Squid World : un nouveau royaume à côté de votre royaume CoA classique, notre version du leveling et du monde vivant (1000 bots dès le niveau 1, self-loot, un hôtel des ventes qui grandit, des « premiers du serveur »). Votre royaume CoA et vos personnages ne sont pas touchés.",
+        "Accueil : chaque royaume a sa pastille, et un royaume qui démarre ou s'arrête y est nommé ; le gros bouton attend pendant ce temps, rien n'est lancé deux fois.",
+        "Cartes des royaumes : le chat des bots et le rattrapage des bots s'appliquent tout de suite sur un royaume en marche ; Éteindre retire un royaume de la liste du jeu sans rien supprimer.",
+        "La liste des royaumes du jeu montre le fond et le texte de chaque royaume dès qu'ils changent (le serveur de connexion redémarre seul ; les joueurs en jeu restent connectés).",
+        "SquidBots-AH : le bot de l'hôtel des ventes fait maintenant partie de SquidBots, avec des réglages recommandés.",
+        "Mises à jour : une version de test n'est jamais proposée comme mise à jour normale."
+      ],
+      "ru": [
+        "Для CoA Bots 3.0: настройки живого мира (общительные боты, жизнь городов, экономика, ремесло на заказ, события мира, групповой бой), у каждой своя подсказка, и готовые наборы в один клик с возможностью вернуть всё назад.",
+        "Squid World: новый мир рядом с вашим классическим миром CoA, наш взгляд на прокачку и живой мир (1000 ботов с 1-го уровня, self-loot, растущий аукцион, первые на сервере). Ваш мир CoA и персонажи не затрагиваются.",
+        "Главная страница: у каждого мира свой индикатор, а запускающийся или останавливающийся мир назван там же; большая кнопка в это время ждёт, ничего не запускается дважды.",
+        "Карточки миров: чат ботов и догоняющий опыт ботов применяются сразу в работающем мире; «Выключить» убирает мир из списка игры, ничего не удаляя.",
+        "Список миров в игре показывает фон и текст каждого мира сразу после изменения (сервер входа перезапускается сам; игроки в мире остаются).",
+        "SquidBots-AH: бот аукциона теперь часть SquidBots, с рекомендуемыми настройками.",
+        "Обновления: тестовая сборка никогда не предлагается как обычное обновление."
+      ],
+      "zh": [
+        "为 CoA Bots 3.0 打造：鲜活世界设置（社交机器人、城市生活、经济、订单制作、世界事件、团队战斗），每项都有说明，并提供一键准备、可撤回的现成方案。",
+        "Squid World：与你的经典 CoA 国度并存的新国度，我们自己的练级与鲜活世界玩法（1000 个从 1 级开始的机器人、自拾取、不断壮大的拍卖行、全服首杀）。你的 CoA 国度和角色不受影响。",
+        "主页：每个国度都有自己的指示灯，正在启动或停止的国度会在主页上标明；此时大按钮会等待，不会重复启动。",
+        "国度卡片：在运行中的国度上，机器人聊天和机器人追赶会立即生效；“关闭”会将国度移出游戏列表，不删除任何内容。",
+        "游戏的国度列表会在更改后立即显示每个国度的背景和文字（登录服务器会单独重启；已在世界中的玩家不受影响）。",
+        "SquidBots-AH：拍卖行机器人现已并入 SquidBots，并附带推荐设置。",
+        "更新：测试版本永远不会作为普通更新提供。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.59",
+    "items": {
+      "en": [
+        "Server settings, Realm: « Instances per hour » sets how many different dungeons or raids an account may enter in one hour (CoA ships 5). Your current value is shown and only changed when you change it.",
+        "Server stop: MySQL is always stopped, even when its stop command fails or a previous launcher started it. It is only ended once the worlds and the authserver are gone, and only the MySQL of your server, never another one of the PC.",
+        "Safer stop: a process number reused by Windows is no longer mistaken for your authserver or MySQL, and the launcher no longer crashes when a world stops by itself while it sends it a command.",
+        "Settings files saved with a UTF-8 BOM (some editors add it) no longer stop the server at its first line: the BOM is removed before the start, a copy of the file is kept and the change is written in logs\\launcher-config.log.",
+        "Extra realms: their log folder is relative, so a server moved to another drive or folder keeps working.",
+        "Server settings, Creature difficulty: « Dungeon scaling for Dungeon Finder groups only » (CoA 2.9.5). On, as on the official CoA, only a Dungeon Finder group plays a classic dungeon at its own level. Off by default; an update never changes your value.",
+        "Server settings, Your alts: « Your own bots spend their talent points » lets your alts added as bots spend their free talent points themselves. Off by default.",
+        "Server settings, Collections and mounts: « Legacy mount flight » (CoA.LegacyMountFlight). Off by default: no flying in Azeroth. On: the flight rule only covers spellbook mounts, other mounts fly wherever their own spell allows. Your value is shown and only changed when you change it.",
+        "Server settings, Realm: « Day/night cycle speed » (CoA 2.9.5) makes the day and night go 1 to 12 times faster than real time, for the sky and the CoA abilities that read the night. Real time by default.",
+        "After a CoA Bots update, a server that was running starts again even when the update's last test is still shutting down: the launcher waits for it (up to a minute) instead of leaving the server stopped without a word."
+      ],
+      "fr": [
+        "Réglages du serveur, Royaume : « Instances par heure » fixe le nombre de donjons ou raids différents qu'un compte peut ouvrir en une heure (CoA est livré avec 5). Votre valeur actuelle est affichée et ne change que si vous la changez.",
+        "Arrêt du serveur : MySQL est toujours arrêté, même quand sa commande d'arrêt échoue ou qu'un ancien launcher l'a démarré. Il n'est terminé qu'une fois les mondes et l'authserver arrêtés, et seulement le MySQL de votre serveur, jamais un autre du PC.",
+        "Arrêt plus sûr : un numéro de processus réutilisé par Windows n'est plus pris pour votre authserver ou votre MySQL, et le launcher ne plante plus quand un monde s'arrête de lui-même pendant qu'il lui envoie une commande.",
+        "Les fichiers de réglages enregistrés avec un BOM UTF-8 (certains éditeurs l'ajoutent) n'arrêtent plus le serveur à leur première ligne : le BOM est retiré avant le démarrage, une copie du fichier est gardée et le changement est noté dans logs\\launcher-config.log.",
+        "Royaumes supplémentaires : leur dossier de logs est relatif, un serveur déplacé sur un autre disque ou dossier continue de fonctionner.",
+        "Réglages du serveur, Difficulté des créatures : « Donjons ajustés seulement pour les groupes de la Recherche de donjons » (CoA 2.9.5). Activé, comme sur le CoA officiel, seul un groupe de la Recherche de donjons joue un donjon classique à son niveau. Désactivé par défaut ; une mise à jour ne change jamais votre valeur.",
+        "Réglages du serveur, Vos alts : « Vos propres bots dépensent leurs talents » laisse vos alts ajoutés en bots dépenser eux-mêmes leurs points de talent libres. Désactivé par défaut.",
+        "Réglages du serveur, Collections et montures : « Vol des montures à l'ancienne » (CoA.LegacyMountFlight). Désactivé par défaut : pas de vol en Azeroth. Activé : la règle de vol ne couvre que les montures du grimoire, les autres volent là où leur propre sort le permet. Votre valeur est affichée et ne change que si vous la changez.",
+        "Réglages du serveur, Royaume : « Vitesse du cycle jour/nuit » (CoA 2.9.5) fait passer le jour et la nuit 1 à 12 fois plus vite que le temps réel, pour le ciel et les techniques CoA qui dépendent de la nuit. Temps réel par défaut.",
+        "Après une mise à jour de CoA Bots, un serveur qui tournait redémarre même si le dernier essai de la mise à jour finit encore de s'arrêter : le launcher l'attend (jusqu'à une minute) au lieu de laisser le serveur arrêté sans rien dire."
+      ],
+      "ru": [
+        "Настройки сервера, Игровой мир: « Подземелий в час » задаёт, сколько разных подземелий или рейдов аккаунт может открыть за час (в CoA — 5). Показано ваше текущее значение, оно меняется только когда вы его меняете.",
+        "Остановка сервера: MySQL теперь всегда останавливается, даже если его команда остановки не сработала или его запустил прежний лаунчер. Он завершается только после остановки миров и authserver, и только MySQL вашего сервера, никогда другой на ПК.",
+        "Более надёжная остановка: номер процесса, повторно выданный Windows, больше не принимается за ваш authserver или MySQL, а лаунчер больше не падает, если мир остановился сам, пока ему отправлялась команда.",
+        "Файлы настроек, сохранённые с UTF-8 BOM (его добавляют некоторые редакторы), больше не останавливают сервер на первой строке: BOM удаляется перед запуском, копия файла сохраняется, изменение записывается в logs\\launcher-config.log.",
+        "Дополнительные миры: их папка логов теперь относительная, сервер, перенесённый на другой диск или в другую папку, продолжает работать.",
+        "Настройки сервера, Сложность существ: «Масштабирование подземелий только для групп поиска подземелий» (CoA 2.9.5). Если включено, как на официальном CoA, только группа поиска подземелий проходит классическое подземелье на своём уровне. По умолчанию выключено; обновление никогда не меняет ваше значение.",
+        "Настройки сервера, Ваши альты: «Ваши боты сами распределяют таланты» — ваши альты-боты сами тратят свободные очки талантов. По умолчанию выключено.",
+        "Настройки сервера, Коллекции и маунты: «Старые правила полёта на маунтах» (CoA.LegacyMountFlight). По умолчанию выключено: в Азероте не летают. Включено: правило полёта касается только маунтов из книги заклинаний, остальные летают там, где позволяет их заклинание. Ваше значение показано и меняется только вами.",
+        "Настройки сервера, Игровой мир: «Скорость смены дня и ночи» (CoA 2.9.5) ускоряет день и ночь в 1–12 раз относительно реального времени — для неба и способностей CoA, зависящих от ночи. По умолчанию реальное время.",
+        "После обновления CoA Bots работавший сервер снова запускается, даже если последний тестовый запуск обновления ещё завершается: лаунчер ждёт его (до минуты), а не оставляет сервер молча остановленным."
+      ],
+      "zh": [
+        "服务器设置 › 国度：「每小时副本数」设置一个账号每小时可进入的不同副本或团队副本数量（CoA 默认为 5）。显示您当前的数值，只有您修改时才会更改。",
+        "停止服务器：即使 MySQL 的停止命令失败，或由之前的启动器启动，MySQL 也一定会被停止。只有在世界服和登录服都停止后才会结束它，而且只结束您服务器的 MySQL，绝不动电脑上的其他 MySQL。",
+        "更安全的停止：被 Windows 重复使用的进程号不再被误认为您的登录服或 MySQL；世界服在接收命令时自行停止，启动器也不再崩溃。",
+        "带 UTF-8 BOM 保存的设置文件（某些编辑器会添加）不再让服务器在第一行停止：启动前会移除 BOM，保留文件副本，并将更改记录在 logs\\launcher-config.log 中。",
+        "额外国度：其日志文件夹改为相对路径，服务器移动到其他磁盘或文件夹后仍可正常运行。",
+        "服务器设置，怪物难度：「仅为地下城查找器队伍缩放地下城」（CoA 2.9.5）。开启后与官方 CoA 一致，只有地下城查找器队伍会按自身等级挑战经典地下城。默认关闭；更新永远不会更改你的设置值。",
+        "服务器设置，你的小号：「你自己的机器人自动分配天赋点」让作为机器人加入的小号自行分配空闲天赋点。默认关闭。",
+        "服务器设置，收藏与坐骑：「旧版坐骑飞行规则」（CoA.LegacyMountFlight）。默认关闭：艾泽拉斯不能飞行。开启：飞行规则只适用于法术书中的坐骑，其他坐骑可在其自身法术允许的地方飞行。会显示你的当前值，只有你更改时才会改变。",
+        "服务器设置，国度：「昼夜循环速度」（CoA 2.9.5）让昼夜比现实时间快 1 到 12 倍，影响天空以及依赖夜晚的 CoA 技能。默认为现实时间。",
+        "CoA Bots 更新后，即使更新的最后一次测试仍在关闭，原本运行的服务器也会重新启动：启动器会等待它（最多一分钟），而不是默默地让服务器保持停止。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.58",
+    "items": {
+      "en": [
+        "Server update: the public SQL of the CoA core no longer need the whole 334 MB archive. The files already on your server are reused and the few new ones are downloaded one by one, each checked: a few seconds instead of several minutes on a slow connection.",
+        "Update window: the questions of the update tool no longer show as they are (« Stop them now? -> yes »): you read « Stopping the programs of the server… » or « Installing CoA Bots… ». The SQL step shows how many files are done.",
+        "Server start: on a slow or busy PC, a world taking more than 20 s to start no longer ends in « world stopped during startup ». The launcher waits while it is still starting, up to 10 minutes.",
+        "Server start: MySQL on a slow disk gets up to 16 minutes instead of 2.",
+        "Server settings, Collections and mounts: the transmog of the random bots can be set (on or off, the share of bots, from which level, the share in full cosmetic sets). These settings are greyed when every bot uses the collections."
+      ],
+      "fr": [
+        "Mise à jour du serveur : les SQL publics du cœur CoA ne demandent plus l'archive entière de 334 Mo. Les fichiers déjà sur votre serveur sont repris et les quelques nouveaux téléchargés un par un, chacun vérifié : quelques secondes au lieu de plusieurs minutes sur une connexion lente.",
+        "Fenêtre de mise à jour : les questions de l'outil de mise à jour ne s'affichent plus telles quelles (« Stop them now? -> yes ») : vous lisez « Arrêt des programmes du serveur… » ou « Installation de CoA Bots… ». L'étape des SQL montre combien de fichiers sont faits.",
+        "Démarrage du serveur : sur un PC lent ou occupé, un monde qui met plus de 20 s à démarrer ne finit plus sur « world stopped during startup ». Le launcher attend tant qu'il démarre encore, jusqu'à 10 minutes.",
+        "Démarrage du serveur : MySQL sur un disque lent a jusqu'à 16 minutes au lieu de 2.",
+        "Réglages du serveur, Collections et montures : la transmog des bots aléatoires se règle (activée ou non, la part des bots, à partir de quel niveau, la part en sets cosmétiques entiers). Ces réglages sont grisés quand tous les bots utilisent les collections."
+      ],
+      "ru": [
+        "Обновление сервера: публичным SQL ядра CoA больше не нужен весь архив на 334 МБ. Файлы, которые уже есть на вашем сервере, используются повторно, а немногие новые скачиваются по одному, каждый с проверкой: несколько секунд вместо нескольких минут на медленном соединении.",
+        "Окно обновления: вопросы средства обновления больше не показываются как есть («Stop them now? -> yes»): вы видите «Остановка программ сервера…» или «Установка CoA Bots…». Шаг SQL показывает, сколько файлов готово.",
+        "Запуск сервера: на медленном или загруженном ПК мир, которому нужно больше 20 с на запуск, больше не заканчивается сообщением «world stopped during startup». Лаунчер ждёт, пока он ещё запускается, до 10 минут.",
+        "Запуск сервера: MySQL на медленном диске получает до 16 минут вместо 2.",
+        "Настройки сервера, Коллекции и маунты: трансмог случайных ботов настраивается (вкл. или выкл., доля ботов, с какого уровня, доля в полных косметических комплектах). Эти настройки неактивны, когда все боты используют коллекции."
+      ],
+      "zh": [
+        "服务器更新：CoA 核心的公开 SQL 不再需要下载整个 334 MB 的压缩包。服务器上已有的文件会被直接复用，少量新文件逐个下载并逐一校验：在慢速网络下只需几秒，而不是几分钟。",
+        "更新窗口：更新工具的提问不再原样显示（“Stop them now? -> yes”），而是显示“正在停止服务器程序…”或“正在安装 CoA Bots…”。SQL 步骤会显示已完成的文件数。",
+        "服务器启动：在较慢或繁忙的电脑上，启动超过 20 秒的世界服务器不再以“world stopped during startup”结束。启动器会在它仍在启动时继续等待，最长 10 分钟。",
+        "服务器启动：慢速磁盘上的 MySQL 最多可等待 16 分钟，而不是 2 分钟。",
+        "服务器设置，收藏与坐骑：可以设置随机机器人的幻化（开启或关闭、机器人比例、起始等级、完整外观套装的比例）。当所有机器人都使用收藏时，这些设置显示为灰色。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.57",
+    "items": {
+      "en": [
+        "Home: a server update is shown as soon as the launcher has checked its own version (« Server 2.5 → 2.9.1 available »). It could stay on « Looking for a new launcher first… » until a restart. Thanks to LockDudeBro!",
+        "Settings, About: the line names the launcher (« Launcher 0.3.57: up to date »), so it is not mistaken for the server, which has its own updates on the home page.",
+        "Create a new server with other ports: the server downloaded into that folder keeps the ports you chose.",
+        "Server settings: the badge of a value set by a realm's rules now says « Locked by the rules of Dungeon Clear », for instance, and the help of the released content says that 8 opens everything, Naxxramas included.",
+        "French and Russian: the messages of the players' copy from an old server show the right text again."
+      ],
+      "fr": [
+        "Accueil : une mise à jour du serveur s'affiche dès que le launcher a vérifié sa propre version (« Serveur 2.5 → 2.9.1 disponible »). Elle pouvait rester sur « Recherche d'un nouveau launcher d'abord… » jusqu'au redémarrage. Merci à LockDudeBro !",
+        "Réglages, À propos : la ligne nomme le launcher (« Launcher 0.3.57 : à jour »), pour ne plus la confondre avec le serveur, qui a ses propres mises à jour sur l'accueil.",
+        "Créer un nouveau serveur avec d'autres ports : le serveur téléchargé dans ce dossier garde les ports choisis.",
+        "Réglages serveur : le badge d'une valeur fixée par les règles d'un royaume dit maintenant « Verrouillé par les règles de Dungeon Clear », par exemple, et l'aide du contenu sorti précise que 8 ouvre tout, Naxxramas compris.",
+        "Français et russe : les messages de la copie des joueurs d'un ancien serveur affichent de nouveau le bon texte."
+      ],
+      "ru": [
+        "Главная: обновление сервера показывается сразу после того, как лаунчер проверил свою версию («Сервер 2.5 → 2.9.1: доступно обновление»). Раньше оно могло оставаться на «Сначала ищем новый лаунчер…» до перезапуска. Спасибо LockDudeBro!",
+        "Настройки, О программе: строка называет лаунчер («Лаунчер 0.3.57: актуален»), чтобы его не путали с сервером, у которого свои обновления на главной.",
+        "Новый сервер с другими портами: сервер, загруженный в эту папку, сохраняет выбранные порты.",
+        "Настройки сервера: значок значения, заданного правилами мира, теперь пишет например «Заблокировано правилами Dungeon Clear», а справка по открытому контенту уточняет, что 8 открывает всё, включая Наксрамас.",
+        "Французский и русский: сообщения копирования игроков со старого сервера снова показывают правильный текст."
+      ],
+      "zh": [
+        "主页：启动器检查完自身版本后，立即显示服务器更新（“服务器 2.5 → 2.9.1 可更新”）。之前它可能一直停在“先查找新启动器…”，直到重启。感谢 LockDudeBro！",
+        "设置，关于：这一行写明是启动器（“启动器 0.3.57：已是最新”），不会再与服务器混淆，服务器的更新在主页上。",
+        "使用其他端口创建新服务器：下载到该文件夹的服务器会保留你选择的端口。",
+        "服务器设置：由某个服务器的规则设定的值，其标记现在显示例如“由 Dungeon Clear 的规则锁定”；已开放内容的说明写明 8 会开放全部内容，包括纳克萨玛斯。",
+        "法语和俄语：从旧服务器复制玩家时的提示再次显示正确的文字。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.56",
+    "items": {
+      "en": [
+        "Bot damage: the class and spec sliders go up to 500 % (some specs, like the Chronomancer, need it).",
+        "Server settings, World: a new Progression group to play like a progressive server: the content released on the realm (dungeon difficulties and raids, Molten Core to Naxxramas), Mythic+ and Manastorm on or off, and the Callboard and Prestigious Caches. Thanks to The Chicken for the idea!",
+        "Home: the « start the world again after a crash » option is right under the server button.",
+        "Several realms starting together after an update (CoA, Wildcard, Reborn) no longer stop on « Access denied for user … (using password: NO) »: each world has its own temporary folder.",
+        "Realms: an « Eco mode when nobody plays » switch on each realm card (CoA Bots 2.9.1 and later). With no player for 10 minutes, the bots far from players sleep; your own value comes back as soon as someone logs in.",
+        "Realms: a realm that takes long to start (thousands of updates on a busy PC) is waited for as long as it progresses; one really stuck is stopped instead of being left running, which blocked the next update (code 13).",
+        "A server bound to a precise address (BindIP set to the LAN IP of the PC, for instance) is seen started: its worlds and realms no longer wait for nothing.",
+        "Updating the server while the navigation maps of the bots are being built no longer fails with code 13: the build is paused for the update and goes on after it (the maps already built are kept)."
+      ],
+      "fr": [
+        "Dégâts des bots : les curseurs des classes et des spés montent jusqu'à 500 % (certaines spés, comme le Chronomancer, en ont besoin).",
+        "Réglages serveur, Monde : un nouveau groupe Progression pour jouer comme sur un serveur progressif : le contenu sorti sur le royaume (difficultés de donjon et raids, du Cœur du Magma à Naxxramas), Mythique+ et Manastorm activés ou non, et les coffres du Callboard et prestigieux. Merci à The Chicken pour l'idée !",
+        "Accueil : l'option « relancer le monde après un plantage » est juste sous le bouton du serveur.",
+        "Plusieurs royaumes qui démarrent ensemble après une mise à jour (CoA, Wildcard, Reborn) ne s'arrêtent plus sur « Access denied for user … (using password: NO) » : chaque monde a son propre dossier temporaire.",
+        "Royaumes : un interrupteur « Mode éco quand personne ne joue » sur chaque carte de royaume (CoA Bots 2.9.1 et plus). Sans joueur depuis 10 minutes, les bots loin des joueurs dorment ; votre propre valeur revient dès que quelqu'un se connecte.",
+        "Royaumes : un royaume long à démarrer (des milliers de mises à jour sur un PC chargé) est attendu tant qu'il avance ; un royaume vraiment bloqué est arrêté au lieu de rester lancé, ce qui bloquait la mise à jour suivante (code 13).",
+        "Un serveur lié à une adresse précise (BindIP réglé sur l'IP réseau local du PC, par exemple) est bien vu démarré : ses mondes et royaumes n'attendent plus dans le vide.",
+        "Mettre à jour le serveur pendant la génération des cartes de navigation des bots n'échoue plus en code 13 : la génération est mise en pause le temps de la mise à jour et reprend ensuite (les cartes déjà faites sont gardées)."
+      ],
+      "ru": [
+        "Урон ботов: ползунки классов и специализаций теперь до 500 % (некоторым специализациям, например Хрономанту, это нужно).",
+        "Настройки сервера, Игровой мир: новая группа «Прогрессия», чтобы играть как на прогрессивном сервере: открытый контент (сложности подземелий и рейды, от Огненных Недр до Наксрамаса), Мифик+ и Manastorm вкл/выкл, сундуки Callboard и престижные сундуки. Спасибо The Chicken за идею!",
+        "Главная: опция «перезапускать мир после сбоя» теперь прямо под кнопкой сервера.",
+        "Несколько миров, запускающихся вместе после обновления (CoA, Wildcard, Reborn), больше не останавливаются с ошибкой «Access denied for user … (using password: NO)»: у каждого мира своя временная папка.",
+        "Миры: переключатель «Эко-режим, когда никто не играет» на карточке каждого мира (CoA Bots 2.9.1 и новее). Если 10 минут нет игроков, боты вдали от игроков засыпают; ваше значение возвращается, как только кто-то входит.",
+        "Миры: долго запускающийся мир (тысячи обновлений на загруженном ПК) ожидается, пока он продвигается; действительно зависший мир останавливается, а не остаётся запущенным, что блокировало следующее обновление (код 13).",
+        "Сервер, привязанный к конкретному адресу (например, BindIP = локальный IP ПК), теперь определяется как запущенный: его миры больше не ждут впустую.",
+        "Обновление сервера во время построения навигационных карт ботов больше не завершается ошибкой с кодом 13: построение приостанавливается на время обновления и продолжается после него (готовые карты сохраняются)."
+      ],
+      "zh": [
+        "机器人伤害：职业和专精滑块最高可达 500 %（部分专精，如时光法师，需要这么高）。",
+        "服务器设置 > 世界：新增“进度”分组，可像渐进式服务器一样游玩：本服务器已开放的内容（地下城难度和团队副本，从熔火之心到纳克萨玛斯）、史诗+ 和 Manastorm 开关，以及 Callboard 宝箱和荣耀宝箱。感谢 The Chicken 的创意！",
+        "主页：“崩溃后重新启动世界”选项现在就在服务器按钮下方。",
+        "更新后多个服务器同时启动（CoA、Wildcard、Reborn）时，不再因“Access denied for user … (using password: NO)”而停止：每个世界都有自己的临时文件夹。",
+        "服务器：每张服务器卡片上新增“无人游戏时的节能模式”开关（CoA Bots 2.9.1 及以上）。10 分钟无玩家时，远离玩家的机器人进入休眠；有人登录后立即恢复你自己的数值。",
+        "服务器：启动较慢的服务器（繁忙电脑上需应用数千个更新）只要仍在推进就会继续等待；真正卡住的服务器会被停止，而不是继续运行并阻止下一次更新（代码 13）。",
+        "绑定到特定地址的服务器（例如 BindIP 设为电脑的局域网 IP）现在能被正确识别为已启动：其世界和服务器不再空等。",
+        "在生成机器人导航地图期间更新服务器不再因代码 13 失败：更新期间生成会暂停，更新后继续（已完成的地图会保留）。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.55",
+    "items": {
+      "en": [
+        "Maps new in the game (after a CoA patch) get the navigation of the bots: « Update the data » adds it for them alone, and Verification offers it when it is missing. The other maps are not touched.",
+        "Bot damage: a slider for the threat of the bot tanks, up to ×3.",
+        "Settings saved while the server runs (bot damage, tank threat and the others marked « after .reload config ») apply at once, without a restart."
+      ],
+      "fr": [
+        "Les cartes nouvelles du jeu (après un patch CoA) reçoivent la navigation des bots : « Mettre à jour les données » l'ajoute pour elles seules, et la Vérification la propose quand elle manque. Les autres cartes ne sont pas touchées.",
+        "Dégâts des bots : un curseur pour la menace des bots tanks, jusqu'à ×3.",
+        "Les réglages enregistrés pendant que le serveur tourne (dégâts des bots, menace des tanks et les autres marqués « après .reload config ») s'appliquent tout de suite, sans redémarrer."
+      ],
+      "ru": [
+        "Новые карты игры (после патча CoA) получают навигацию ботов: «Обновить данные» добавляет её только для них, а Проверка предлагает её, если она отсутствует. Другие карты не затрагиваются.",
+        "Урон ботов: ползунок угрозы ботов-танков, до ×3.",
+        "Настройки, сохранённые при работающем сервере (урон ботов, угроза танков и другие с пометкой «после .reload config»), применяются сразу, без перезапуска."
+      ],
+      "zh": [
+        "游戏中的新地图（CoA 补丁之后）会获得机器人导航：“更新数据”只为它们添加，缺失时“检查”也会提供。其他地图不受影响。",
+        "机器人伤害：新增机器人坦克威胁滑块，最高 ×3。",
+        "服务器运行时保存的设置（机器人伤害、坦克威胁以及其他标注“执行 .reload config 后”的设置）立即生效，无需重启。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.54",
+    "items": {
+      "en": [
+        "Updating CoA Bots is no longer refused with code 13 when the launcher is installed inside the server folder.",
+        "Windows 11 26H2: updating CoA Bots no longer stops at the test start (code 50, « mysql is still starting »).",
+        "Windows 11 26H2: the checks of CoA Bots no longer take leftover connections for another program on the MySQL port.",
+        "The SquidBots Lite addon is never replaced by an older version.",
+        "With CoA Bots 2.9: a Bot damage tab in Settings raises or lowers the damage of the bots by class and specialization.",
+        "With CoA Bots 2.9: a setting for random suffixes on the gear of the bots.",
+        "Modules: the Enchanter NPC for Warcraft Reborn shows as coming soon when that realm is on."
+      ],
+      "fr": [
+        "La mise à jour de CoA Bots n'est plus refusée avec le code 13 quand le launcher est installé dans le dossier du serveur.",
+        "Windows 11 26H2 : la mise à jour de CoA Bots ne s'arrête plus au démarrage de test (code 50, « mysql is still starting »).",
+        "Windows 11 26H2 : les contrôles de CoA Bots ne prennent plus des connexions restantes pour un autre programme sur le port MySQL.",
+        "L'addon SquidBots Lite n'est jamais remplacé par une version plus ancienne.",
+        "Avec CoA Bots 2.9 : un onglet Dégâts des bots dans les Réglages augmente ou baisse les dégâts des bots par classe et spécialisation.",
+        "Avec CoA Bots 2.9 : un réglage pour les suffixes aléatoires de l'équipement des bots.",
+        "Modules : le PNJ enchanteur de Warcraft Reborn s'affiche « bientôt » quand ce royaume est activé."
+      ],
+      "ru": [
+        "Обновление CoA Bots больше не отклоняется с кодом 13, если лаунчер установлен в папке сервера.",
+        "Windows 11 26H2: обновление CoA Bots больше не останавливается на тестовом запуске (код 50, « mysql is still starting »).",
+        "Windows 11 26H2: проверки CoA Bots больше не принимают оставшиеся соединения за другую программу на порту MySQL.",
+        "Аддон SquidBots Lite больше никогда не заменяется более старой версией.",
+        "С CoA Bots 2.9: вкладка «Урон ботов» в настройках повышает или снижает урон ботов по классу и специализации.",
+        "С CoA Bots 2.9: настройка случайных суффиксов на снаряжении ботов.",
+        "Модули: NPC-зачарователь для Warcraft Reborn отображается как «скоро», когда этот мир включён."
+      ],
+      "zh": [
+        "当启动器安装在服务器文件夹内时，CoA Bots 更新不再因代码 13 被拒绝。",
+        "Windows 11 26H2：CoA Bots 更新不再在测试启动时停止（代码 50，« mysql is still starting »）。",
+        "Windows 11 26H2：CoA Bots 的检查不再把残留连接误认为 MySQL 端口上的其他程序。",
+        "SquidBots Lite 插件不会再被旧版本替换。",
+        "CoA Bots 2.9 起：设置中的“机器人伤害”标签可按职业和专精提高或降低机器人的伤害。",
+        "CoA Bots 2.9 起：机器人装备随机后缀的设置。",
+        "模块：启用 Warcraft Reborn 服务器时，其附魔师 NPC 显示为“即将推出”。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.53",
+    "items": {
+      "en": [
+        "Windows 11 26H2: preparing and starting the server no longer stops at the database (\"This repack does not own the MySQL listener\").",
+        "Realms show online right after the login server starts, instead of up to 10 minutes later.",
+        "Home: the two install steps (your game, then Install the server) show whenever the saved folder holds no server, after a reinstall from scratch too.",
+        "One way to install: the launcher downloads the server and prepares it from your game. The zip import and the \"Where to download it\" link are gone.",
+        "Uninstalling the launcher removes its settings, so a reinstall starts fresh. Your server folder and its characters are kept.",
+        "Server preparation: the long steps show what they are working on (the map, the model, the database part)."
+      ],
+      "fr": [
+        "Windows 11 26H2 : la préparation et le démarrage du serveur ne s'arrêtent plus à la base de données (« This repack does not own the MySQL listener »).",
+        "Les royaumes s'affichent en ligne dès le démarrage du serveur de connexion, au lieu de jusqu'à 10 minutes plus tard.",
+        "Accueil : les deux étapes d'installation (votre jeu, puis Installer le serveur) s'affichent dès que le dossier enregistré ne contient pas de serveur, y compris après une réinstallation de zéro.",
+        "Une seule façon d'installer : le launcher télécharge le serveur et le prépare à partir de votre jeu. L'import de zip et le lien « Où le télécharger » disparaissent.",
+        "Désinstaller le launcher efface ses réglages : une réinstallation repart à neuf. Le dossier du serveur et ses personnages sont gardés.",
+        "Préparation du serveur : les longues étapes montrent ce qu'elles traitent (la carte, le modèle, la partie de la base)."
+      ],
+      "ru": [
+        "Windows 11 26H2: подготовка и запуск сервера больше не останавливаются на базе данных («This repack does not own the MySQL listener»).",
+        "Миры показываются в сети сразу после запуска сервера входа, а не через 10 минут.",
+        "Главная: два шага установки (ваша игра, затем «Установить сервер») показываются, когда в сохранённой папке нет сервера, в том числе после переустановки с нуля.",
+        "Один способ установки: лаунчер скачивает сервер и готовит его из вашей игры. Импорт zip и ссылка «Где скачать» убраны.",
+        "Удаление лаунчера стирает его настройки: переустановка начинается с чистого листа. Папка сервера и персонажи сохраняются.",
+        "Подготовка сервера: долгие этапы показывают, над чем работают (карта, модель, часть базы)."
+      ],
+      "zh": [
+        "Windows 11 26H2：准备和启动服务器不再停在数据库（“This repack does not own the MySQL listener”）。",
+        "登录服务器启动后，各服务器立即显示在线，而不是最多 10 分钟后。",
+        "主页：只要保存的文件夹中没有服务器（包括从头重新安装后），就会显示两个安装步骤（你的游戏，然后“安装服务器”）。",
+        "只有一种安装方式：启动器下载服务器并从你的游戏准备数据。导入 zip 和“在哪里下载”链接已移除。",
+        "卸载启动器会删除其设置：重新安装将从头开始。服务器文件夹及其角色会保留。",
+        "服务器准备：耗时的步骤会显示正在处理的内容（地图、模型、数据库部分）。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.52",
+    "items": {
+      "en": [
+        "Verification: \"Update map data\" now shows on every server prepared from your game, older installs included, so a new zone (Pale Reach) no longer needs a reinstall.",
+        "Verification: the \"Maps and game data present\" line shows its text again.",
+        "Reinstall and map data use the game the Play tab shows, even when no game folder was chosen in the settings.",
+        "Verification: the Troubleshooting panel is open by default.",
+        "Settings files with Windows line endings: a setting is no longer stuck to the comment above it, and Verification repairs the files already affected (thanks Nightlund)."
+      ],
+      "fr": [
+        "Vérification : « Mettre à jour les données » apparaît sur tout serveur préparé à partir de votre jeu, anciennes installations comprises : une nouvelle zone (Pale Reach) ne demande plus de réinstallation.",
+        "Vérification : la ligne « Cartes et données du jeu présentes » affiche de nouveau son texte.",
+        "La réinstallation et les données de cartes utilisent le jeu affiché dans l'onglet Jouer, même sans dossier de jeu choisi dans les réglages.",
+        "Vérification : le panneau Dépannage est ouvert par défaut.",
+        "Fichiers de réglages aux fins de ligne Windows : un réglage ne se colle plus au commentaire du dessus, et Vérification répare les fichiers déjà touchés (merci Nightlund)."
+      ],
+      "ru": [
+        "Проверка: «Обновить данные карт» теперь есть на любом сервере, подготовленном из вашей игры, включая старые установки: новая зона (Pale Reach) больше не требует переустановки.",
+        "Проверка: строка «Карты и данные игры на месте» снова показывает свой текст.",
+        "Переустановка и данные карт используют игру, показанную на вкладке «Играть», даже если папка игры не выбрана в настройках.",
+        "Проверка: панель «Устранение неполадок» открыта по умолчанию.",
+        "Файлы настроек с окончаниями строк Windows: настройка больше не прилипает к комментарию выше, а Проверка чинит уже затронутые файлы (спасибо Nightlund)."
+      ],
+      "zh": [
+        "检查：“更新地图数据”现在会出现在所有从你的游戏准备的服务器上，包括旧的安装：新区域（Pale Reach）不再需要重新安装。",
+        "检查：“地图和游戏数据齐全”一行重新显示其说明。",
+        "重新安装和地图数据使用“游戏”页显示的游戏，即使设置中没有选择游戏文件夹。",
+        "检查：“故障排除”面板默认展开。",
+        "使用 Windows 换行符的设置文件：设置不再粘到上方的注释行，检查页会修复已受影响的文件（感谢 Nightlund）。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.51",
+    "items": {
+      "en": [
+        "The launcher in Simplified Chinese (Launcher settings > Language).",
+        "Server live on the home page: how long the server has been up, and its crashes of the last 7 days.",
+        "Your alts: the level from which bots ride. Lower it so your low-level alts mount up and dismount with you.",
+        "Dungeon Clear tab in the server settings: smart rest and the health/mana thresholds the tank waits for, how many mobs the tank charges at once, loot, chests, resurrection; the rest thresholds of self-found parties too.",
+        "A clear message when the server preparation cannot reach GitHub because the secure connection is refused (an antivirus that scans HTTPS): what to do, in your language.",
+        "Guild bank deposits by your alts are on by default since CoA Bots 2.8.3: the setting and the wizard say what they deposit.",
+        "Verification: \"Update the data\" takes the map data again from your game, after a game patch with a new zone (the server is stopped first). The home page also tells you when your game was updated.",
+        "The server preparation now also downloads through Windows's own connection when an antivirus refuses Python's one.",
+        "Modules: preview of the Enchanter NPC, coming soon."
+      ],
+      "fr": [
+        "Le launcher en chinois simplifié (Réglages du launcher > Langue).",
+        "Serveur en direct sur l'accueil : depuis combien de temps le serveur tourne, et ses plantages des 7 derniers jours.",
+        "Vos alts : le niveau à partir duquel les bots montent à cheval. Baissez-le pour que vos alts de bas niveau montent et descendent avec vous.",
+        "Onglet Dungeon Clear dans les réglages du serveur : repos intelligent et seuils de vie/mana que le tank attend, nombre de monstres chargés à la fois, butin, coffres, résurrection ; les seuils de repos des groupes self-found aussi.",
+        "Un message clair quand la préparation du serveur n'arrive pas à joindre GitHub parce que la connexion sécurisée est refusée (antivirus qui analyse le HTTPS) : quoi faire, dans votre langue.",
+        "Les dépôts de vos alts à la banque de guilde sont activés par défaut depuis CoA Bots 2.8.3 : le réglage et l'assistant disent ce qu'ils déposent.",
+        "Vérification : « Mettre à jour les données » reprend les cartes de votre jeu après un patch qui ajoute une zone (le serveur est d'abord arrêté). L'accueil vous prévient aussi quand votre jeu a été mis à jour.",
+        "La préparation du serveur télécharge aussi par la connexion de Windows quand un antivirus refuse celle de Python.",
+        "Modules : aperçu du PNJ enchanteur, bientôt disponible."
+      ],
+      "ru": [
+        "Лаунчер на упрощённом китайском («Настройки лаунчера» > «Язык»).",
+        "«Сервер в реальном времени» на главной: сколько сервер уже работает и его сбои за последние 7 дней.",
+        "«Ваши альты»: уровень, с которого боты ездят верхом. Понизьте его, чтобы альты низкого уровня садились верхом и спешивались вместе с вами.",
+        "Вкладка Dungeon Clear в настройках сервера: умный отдых и пороги здоровья/маны, которых ждёт танк, сколько мобов танк берёт за раз, добыча, сундуки, воскрешение; а также пороги отдыха групп self-found.",
+        "Понятное сообщение, когда подготовка сервера не может связаться с GitHub из-за отклонённого безопасного соединения (антивирус проверяет HTTPS): что делать, на вашем языке.",
+        "Пополнение банка гильдии вашими альтами включено по умолчанию с CoA Bots 2.8.3: настройка и мастер объясняют, что они кладут.",
+        "Проверка: «Обновить данные» снова берёт данные карт из вашей игры после патча с новой зоной (сервер сначала останавливается). Главная страница тоже сообщает, когда игра обновилась.",
+        "Подготовка сервера теперь скачивает и через соединение Windows, если антивирус блокирует соединение Python.",
+        "Модули: предварительный показ NPC-зачарователя, скоро."
+      ],
+      "zh": [
+        "启动器支持简体中文（启动器设置 > 语言）。",
+        "主页“服务器实时状态”：服务器已运行多久，以及最近 7 天的崩溃次数。",
+        "你的小号：机器人开始使用坐骑的等级。调低它，让你的低等级小号和你一起上下坐骑。",
+        "服务器设置新增 Dungeon Clear 选项卡：智能休息及坦克等待的生命/法力阈值、坦克一次冲多少怪、拾取、宝箱、复活；以及自给小队的休息阈值。",
+        "当服务器准备过程因安全连接被拒绝（扫描 HTTPS 的杀毒软件）而无法连接 GitHub 时，会用你的语言给出明确提示和解决方法。",
+        "自 CoA Bots 2.8.3 起，小号存入公会银行默认开启：设置项和向导会说明它们存入哪些物品。",
+        "检查：“更新数据”会在游戏补丁加入新区域后，重新从你的游戏中提取地图数据（会先停止服务器）。主页也会在你的游戏更新后提醒你。",
+        "当杀毒软件拒绝 Python 的连接时，服务器准备现在也会通过 Windows 自带的连接下载。",
+        "模块：附魔师 NPC 预览，即将推出。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.50",
+    "items": {
+      "en": [
+        "Setup wizard (Server settings > Presets and profiles): realms, world style, bots, what the bots do, your alts, experience, collections, server life, PvP and difficulty, with a recommendation for each, a summary, then it applies everything and starts your server. Your characters are never touched.",
+        "Search in the server settings: the launcher's settings first, then every key of the .conf files, editable in place.",
+        "New settings tabs: PvP (High Risk, War Mode, battlegrounds, duels) and Your alts (missions, quests, guild bank); the tabs are sorted in sections.",
+        "Settings profiles: export every value you changed to a file, and import one on another server (the differences are shown first).",
+        "\"Keep my modified files\" on the banner of a changed game, at your own risk; Verification reminds you, and \"Update the data\" goes back.",
+        "Reinstall completely also keeps own-settings.json, and an update list served stale just after a release is read again at once."
+      ],
+      "fr": [
+        "Assistant de configuration (Réglages du serveur > Préréglages et profils) : royaumes, style de monde, bots, activités des bots, vos alts, expérience, collections, vie du serveur, PvP et difficulté, avec une recommandation pour chaque question, un résumé, puis tout est appliqué et votre serveur démarre. Vos personnages ne sont jamais touchés.",
+        "Recherche dans les réglages du serveur : les réglages du launcher en premier, puis toutes les clés des fichiers .conf, modifiables sur place.",
+        "Nouveaux onglets de réglages : PvP (High Risk, War Mode, champs de bataille, duels) et Vos alts (missions, quêtes, banque de guilde) ; les onglets sont rangés en sections.",
+        "Profils de réglages : exportez toutes les valeurs que vous avez changées dans un fichier, et importez-le sur un autre serveur (les différences sont montrées d'abord).",
+        "« Garder mes fichiers modifiés » sur le bandeau du jeu modifié, à vos risques ; la Vérification vous le rappelle, et « Mettre à jour les données » revient en arrière.",
+        "Réinstaller complètement garde aussi own-settings.json, et une liste de mise à jour servie trop ancienne juste après une sortie est relue aussitôt."
+      ],
+      "ru": [
+        "Мастер настройки («Настройки сервера» > «Пресеты и профили»): миры, стиль мира, боты, занятия ботов, ваши альты, опыт, коллекции, жизнь сервера, PvP и сложность, с рекомендацией к каждому вопросу и сводкой, затем всё применяется и сервер запускается. Ваши персонажи не затрагиваются.",
+        "Поиск в настройках сервера: сначала настройки лаунчера, затем все ключи файлов .conf с правкой на месте.",
+        "Новые вкладки настроек: PvP (High Risk, War Mode, поля боя, дуэли) и «Ваши альты» (задания, квесты, банк гильдии); вкладки разбиты на разделы.",
+        "Профили настроек: экспортируйте все изменённые значения в файл и импортируйте на другом сервере (различия показываются заранее).",
+        "«Оставить мои изменённые файлы» на баннере изменённой игры, на ваш риск; Проверка напоминает об этом, а «Обновить данные» возвращает всё назад.",
+        "Полная переустановка сохраняет и own-settings.json, а устаревший сразу после выхода список обновлений перечитывается немедленно."
+      ],
+      "zh": [
+        "设置向导（服务器设置 > 预设与配置档）：国度、世界风格、机器人、机器人做什么、你的小号、经验、收藏、服务器生活、PvP 和难度，每项都有推荐，最后给出汇总，然后应用全部设置并启动服务器。你的角色永远不会被改动。",
+        "在服务器设置中搜索：先搜索启动器的设置，再搜索 .conf 文件的每个键，可直接编辑。",
+        "新的设置标签页：PvP（High Risk、War Mode、战场、决斗）和你的小号（采集任务、任务、公会银行）；标签页已按分区排列。",
+        "设置配置档：将你更改过的所有值导出到文件，并可在另一台服务器上导入（会先显示差异）。",
+        "游戏文件被修改时的横幅上新增“保留我修改的文件”，风险自负；“验证”会提醒你，“更新数据”可恢复。",
+        "“完全重新安装”也会保留 own-settings.json；发布后立即拿到的过期更新列表会马上重新读取。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.49",
+    "items": {
+      "en": [
+        "Solo self-found in one preset and its own settings tab: bots level from 1 to 59 without generated gear, and 20 % of them clear the dungeons of their level in parties of five.",
+        "\"Bots online around my level\": among all your bots, those that log in are picked near the level of the players online, and no bot changes level.",
+        "Raids with your bots through Dungeon Clear, experimental: boss health counts a bot as 0.3 of a player (setting in Creature difficulty).",
+        "Verification > Troubleshooting: reinstall CoA + Bots completely in a new folder, with your accounts, characters, bots, realms and settings copied in; the old server stays until you delete it.",
+        "New experimental realm Free Pick (Dawnrise): one class, the Hero, every spell and talent chosen by you. No bots for now: they come in a next version.",
+        "Verification warns when Windows Firewall blocks the server (a \"Block\" rule left by a cancelled Windows window) and fixes it with your consent; a new realm gets its port opened when the server is open to other PCs.",
+        "Backups and Verification know every extra realm database."
+      ],
+      "fr": [
+        "Solo self-found en un seul préréglage et son propre onglet de réglages : les bots montent de 1 à 59 sans équipement fabriqué, et 20 % d'entre eux font les donjons de leur niveau en groupes de cinq.",
+        "« Bots en ligne autour de mon niveau » : parmi tous vos bots, ceux qui se connectent sont choisis près du niveau des joueurs en ligne, et aucun bot ne change de niveau.",
+        "Raids avec vos bots via Dungeon Clear, en expérimental : les PV des boss comptent un bot pour 0,3 joueur (réglage dans Difficulté des créatures).",
+        "Vérification > Dépannage : réinstaller complètement CoA + Bots dans un nouveau dossier, avec vos comptes, persos, bots, royaumes et réglages copiés ; l'ancien serveur reste jusqu'à ce que vous le supprimiez.",
+        "Nouveau royaume expérimental Free Pick (Dawnrise) : une seule classe, le Héros, chaque sort et talent choisi par vous. Sans bots pour l'instant : ils arrivent dans une prochaine version.",
+        "Vérification signale quand le pare-feu Windows bloque le serveur (une règle « Block » laissée par une fenêtre Windows annulée) et le corrige avec votre accord ; un nouveau royaume a son port ouvert quand le serveur est ouvert aux autres PC.",
+        "Les sauvegardes et la Vérification connaissent toutes les bases des royaumes en plus."
+      ],
+      "ru": [
+        "Solo self-found одним пресетом и своей вкладкой настроек: боты растут с 1 по 59 без созданной экипировки, а 20 % из них проходят подземелья своего уровня группами по пять.",
+        "«Онлайн боты около моего уровня»: из всех ваших ботов в игру заходят те, кто близок к уровню игроков онлайн, и ни один бот не меняет уровень.",
+        "Рейды с вашими ботами через Dungeon Clear, экспериментально: здоровье боссов считает бота как 0,3 игрока (настройка в «Сложность существ»).",
+        "Проверка > Устранение неполадок: полная переустановка CoA + Bots в новую папку с копией аккаунтов, персонажей, ботов, миров и настроек; прежний сервер остаётся, пока вы его не удалите.",
+        "Новый экспериментальный мир Free Pick (Dawnrise): один класс — Герой, каждое заклинание и талант выбираете вы. Пока без ботов: они появятся в следующей версии.",
+        "Проверка сообщает, когда брандмауэр Windows блокирует сервер (правило «Block» после отменённого окна Windows), и исправляет это с вашего согласия; новому миру открывается порт, когда сервер открыт для других ПК.",
+        "Резервные копии и Проверка знают базы всех дополнительных миров."
+      ],
+      "zh": [
+        "单人自给自足有了一个预设和专属设置标签页：机器人从 1 级到 59 级不生成装备，其中 20 % 以五人小队刷对应等级的副本。",
+        "“在线机器人接近我的等级”：在你的所有机器人中，挑选与在线玩家等级相近的机器人登录，没有机器人会改变等级。",
+        "通过 Dungeon Clear 带你的机器人打团队副本（实验性）：首领生命值将一个机器人计为 0.3 名玩家（设置位于“怪物难度”）。",
+        "验证 > 故障排除：在新文件夹中完全重新安装 CoA + Bots，并复制你的账号、角色、机器人、国度和设置；旧服务器会保留，直到你删除它。",
+        "新的实验性国度 Free Pick（Dawnrise）：只有一个职业 Hero，所有法术和天赋都由你选择。暂时没有机器人：将在后续版本加入。",
+        "当 Windows 防火墙阻止服务器（被取消的 Windows 窗口留下的“阻止”规则）时，“验证”会发出警告，并在你同意后修复；当服务器对其他电脑开放时，新国度会自动打开其端口。",
+        "备份和验证现已识别所有额外的国度数据库。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.48",
+    "items": {
+      "en": [
+        "A new server downloads the bots' navigation maps (about 1.9 GB, minutes) instead of building them for hours; Verification offers newer ones when they are published.",
+        "\"Solo self-found (1-59)\" preset, \"Bot experience speed\" setting (×1 to ×5), and a \"Self-found bots in dungeons\" card, coming soon.",
+        "Switches show a tick or a cross, not only a colour.",
+        "The installer lets you choose where the launcher goes.",
+        "Preparing the server: a database build that was cut is done again, finished steps are ticked, the world import shows its progress, and a warning shows when the server is on a USB drive.",
+        "The launcher no longer restarts during the server preparation, and reads the signed list again before refusing a new version."
+      ],
+      "fr": [
+        "Un nouveau serveur télécharge les cartes de navigation des bots (environ 1,9 Go, quelques minutes) au lieu de les construire pendant des heures ; Vérification propose les plus récentes quand elles sont publiées.",
+        "Préréglage « Solo self-found (1-59) », réglage « Vitesse d'expérience des bots » (×1 à ×5), et une carte « Bots self-found en donjon », bientôt disponible.",
+        "Les interrupteurs affichent une coche ou une croix, pas seulement une couleur.",
+        "L'installeur vous laisse choisir où mettre le launcher.",
+        "Préparation du serveur : une base coupée en route est refaite, les étapes finies sont cochées, l'import du monde affiche sa progression, et un avertissement s'affiche si le serveur est sur un disque USB.",
+        "Le launcher ne redémarre plus pendant la préparation du serveur, et relit la liste signée avant de refuser une nouvelle version."
+      ],
+      "ru": [
+        "Новый сервер скачивает навигационные карты ботов (около 1,9 ГБ, несколько минут) вместо многочасового построения; «Проверка» предлагает более новые, когда они опубликованы.",
+        "Пресет «Solo self-found (1-59)», настройка «Скорость получения опыта ботами» (×1–×5) и карточка «Боты без готовой экипировки в подземельях» — скоро.",
+        "Переключатели показывают галочку или крестик, а не только цвет.",
+        "Установщик позволяет выбрать папку лаунчера.",
+        "Подготовка сервера: прерванное создание базы выполняется заново, готовые шаги отмечены, импорт мира показывает прогресс, а для сервера на USB-диске выводится предупреждение.",
+        "Лаунчер больше не перезапускается во время подготовки сервера и перечитывает подписанный список, прежде чем отклонить новую версию."
+      ],
+      "zh": [
+        "新服务器会下载机器人的导航地图（约 1.9 GB，几分钟），而不是花几个小时生成；有新版本发布时，“验证”会提供更新。",
+        "“单人自给自足（1-59）”预设、“机器人经验速度”设置（×1 到 ×5），以及“副本中的自给自足机器人”卡片，即将推出。",
+        "开关会显示勾或叉，而不仅仅是颜色。",
+        "安装程序允许你选择启动器的安装位置。",
+        "准备服务器：中断的数据库构建会重新进行，已完成的步骤会打勾，世界数据导入会显示进度，服务器位于 USB 驱动器上时会显示警告。",
+        "启动器在服务器准备期间不再重启，并会在拒绝新版本前重新读取签名列表。"
+      ]
+    },
+    "title": {
+      "en": "CoA Bots 2.8.1 and launcher 0.3.48",
+      "fr": "CoA Bots 2.8.1 et launcher 0.3.48",
+      "ru": "CoA Bots 2.8.1 и лаунчер 0.3.48",
+      "zh": "CoA Bots 2.8.1 与启动器 0.3.48"
+    },
+    "sections": [
+      {
+        "title": {
+          "en": "Solo self-found (1-59), optional",
+          "fr": "Solo self-found (1-59), en option",
+          "ru": "Solo self-found (1-59), по желанию",
+          "zh": "单人自给自足（1-59），可选"
+        },
+        "items": {
+          "en": [
+            "A new preset in Settings › Bot population: bots level up from level 1 and only wear what they loot, earn from quests or get from you. At 60 they are geared as usual. Nothing changes unless you pick it."
+          ],
+          "fr": [
+            "Nouveau préréglage dans Réglages › Population de bots : les bots montent depuis le niveau 1 et ne portent que ce qu'ils ramassent, gagnent en quête ou reçoivent de vous. Au niveau 60, ils sont équipés comme d'habitude. Rien ne change si vous ne le choisissez pas."
+          ],
+          "ru": [
+            "Новый пресет в Настройки › Население ботов: боты растут с 1 уровня и носят только добычу, награды за задания или то, что дали вы. На 60-м уровне экипируются как обычно. Ничего не меняется, пока вы его не выберете."
+          ],
+          "zh": [
+            "设置 › 机器人数量中的新预设：机器人从 1 级开始升级，只穿戴拾取的、任务获得的或你给的装备。到 60 级时照常配装。除非你选择它，否则不会有任何改变。"
+          ]
+        }
+      },
+      {
+        "title": {
+          "en": "Latest CoA core (284 changes since 2.8)",
+          "fr": "Dernier cœur CoA (284 changements depuis la 2.8)",
+          "ru": "Новое ядро CoA (284 изменения после 2.8)",
+          "zh": "最新 CoA 核心（自 2.8 起 284 项更改）"
+        },
+        "items": {
+          "en": [
+            "Creature magic resistance and new open-world creature damage.",
+            "PvE Power and PvP Power.",
+            "Cross-faction battlegrounds.",
+            "Road to De Other Side (map 937) is back.",
+            "Name filter and account-wide friends (opt-in).",
+            "Gathering nodes at their Ascension positions.",
+            "Large batches of dungeon, item, quest and class fixes."
+          ],
+          "fr": [
+            "Résistance magique des créatures et nouveaux dégâts des créatures en monde ouvert.",
+            "PvE Power et PvP Power.",
+            "Champs de bataille inter-factions.",
+            "Road to De Other Side (carte 937) est de retour.",
+            "Filtre des noms et amis à l'échelle du compte (au choix).",
+            "Points de récolte aux positions d'Ascension.",
+            "Gros lots de correctifs de donjons, objets, quêtes et classes."
+          ],
+          "ru": [
+            "Магическое сопротивление существ и новый урон существ в открытом мире.",
+            "PvE Power и PvP Power.",
+            "Межфракционные поля боя.",
+            "Road to De Other Side (карта 937) вернулась.",
+            "Фильтр имён и друзья на весь аккаунт (по желанию).",
+            "Точки сбора на позициях Ascension.",
+            "Большие наборы исправлений подземелий, предметов, заданий и классов."
+          ],
+          "zh": [
+            "怪物魔法抗性和新的野外怪物伤害。",
+            "PvE 强度和 PvP 强度。",
+            "跨阵营战场。",
+            "Road to De Other Side（地图 937）回归。",
+            "名称过滤和账号通用好友（可选启用）。",
+            "采集点位于其 Ascension 中的位置。",
+            "大量副本、物品、任务和职业修复。"
+          ]
+        }
+      },
+      {
+        "title": {
+          "en": "Bots",
+          "fr": "Bots",
+          "ru": "Боты",
+          "zh": "机器人"
+        },
+        "items": {
+          "en": [
+            "Boss mechanics in the classic dungeons (thanks to Brytenwally).",
+            "Boss strategy for Road to De Other Side (thanks to steviecraycray).",
+            "Molten Core is back on Heroic, Mythic and Ascended on older databases.",
+            "Safety nets against battleground crashes (thanks to nightlund).",
+            "Bloodmage Eternal tanks play their form properly.",
+            "Gear settings are respected at level up (\"loot only\" bots)."
+          ],
+          "fr": [
+            "Mécaniques de boss dans les donjons classiques (merci à Brytenwally).",
+            "Stratégie de boss pour Road to De Other Side (merci à steviecraycray).",
+            "Cœur du Magma de retour en héroïque, mythique et Ascended sur les anciennes bases.",
+            "Filets de sécurité contre les plantages en champ de bataille (merci à nightlund).",
+            "Les tanks Bloodmage Eternal jouent correctement leur forme.",
+            "Les réglages d'équipement sont respectés à la montée de niveau (bots « butin seulement »)."
+          ],
+          "ru": [
+            "Механики боссов в классических подземельях (спасибо Brytenwally).",
+            "Стратегия боссов для Road to De Other Side (спасибо steviecraycray).",
+            "Огненные Недра снова в героическом, мифическом и Ascended режимах на старых базах.",
+            "Защита от падений на полях боя (спасибо nightlund).",
+            "Танки Bloodmage Eternal правильно используют свою форму.",
+            "Настройки экипировки соблюдаются при повышении уровня (боты «только добыча»)."
+          ],
+          "zh": [
+            "经典副本中的首领机制（感谢 Brytenwally）。",
+            "Road to De Other Side 的首领策略（感谢 steviecraycray）。",
+            "旧数据库上的熔火之心重新提供英雄、史诗和 Ascended 难度。",
+            "防止战场崩溃的安全措施（感谢 nightlund）。",
+            "Bloodmage Eternal 坦克能正确使用其形态。",
+            "升级时遵守装备设置（“仅靠拾取”的机器人）。"
+          ]
+        }
+      },
+      {
+        "title": {
+          "en": "Dungeon Clear 2.8.1",
+          "fr": "Dungeon Clear 2.8.1",
+          "ru": "Dungeon Clear 2.8.1",
+          "zh": "Dungeon Clear 2.8.1"
+        },
+        "items": {
+          "en": [
+            "Heroic and Mythic runs are about 10 minutes faster.",
+            "Fixes in Blackrock Depths, Stratholme and Shadowfang Keep.",
+            "Known limits: Blackfathom Deeps and the Scarlet Cathedral can still get stuck; a Heroic or Mythic run still going at the 04:00 reset gets stuck: type .dc off."
+          ],
+          "fr": [
+            "Les runs héroïques et mythiques sont environ 10 minutes plus rapides.",
+            "Correctifs dans les Profondeurs de Blackrock, Stratholme et le donjon d'Ombrecroc.",
+            "Limites connues : les Profondeurs de Brassenoire et la cathédrale du Monastère écarlate peuvent encore bloquer ; un run héroïque ou mythique encore en cours à la remise à zéro de 04:00 se bloque : tapez .dc off."
+          ],
+          "ru": [
+            "Героические и мифические забеги примерно на 10 минут быстрее.",
+            "Исправления в Глубинах Черной горы, Стратхольме и Крепости Темного Клыка.",
+            "Известные ограничения: Непроглядная Пучина и Собор Монастыря Алого ордена ещё могут застрять; героический или мифический забег, идущий во время сброса в 04:00, застревает: введите .dc off."
+          ],
+          "zh": [
+            "英雄和史诗难度的副本快了约 10 分钟。",
+            "修复了黑石深渊、斯坦索姆和影牙城堡中的问题。",
+            "已知限制：黑暗深渊和血色修道院大教堂仍可能卡住；在 04:00 重置时仍在进行的英雄或史诗副本会卡住：请输入 .dc off。"
+          ]
+        }
+      },
+      {
+        "title": {
+          "en": "Launcher 0.3.48",
+          "fr": "Launcher 0.3.48",
+          "ru": "Лаунчер 0.3.48",
+          "zh": "启动器 0.3.48"
+        },
+        "items": {
+          "en": [
+            "A new server downloads the bots' navigation maps (about 1.9 GB, minutes) instead of building them for hours; Verification offers newer ones when they are published.",
+            "\"Solo self-found (1-59)\" preset, \"Bot experience speed\" setting (×1 to ×5), and a \"Self-found bots in dungeons\" card, coming soon.",
+            "Switches show a tick or a cross, not only a colour.",
+            "The installer lets you choose where the launcher goes.",
+            "Preparing the server: a database build that was cut is done again, finished steps are ticked, the world import shows its progress, and a warning shows when the server is on a USB drive.",
+            "The launcher no longer restarts during the server preparation, and reads the signed list again before refusing a new version."
+          ],
+          "fr": [
+            "Un nouveau serveur télécharge les cartes de navigation des bots (environ 1,9 Go, quelques minutes) au lieu de les construire pendant des heures ; Vérification propose les plus récentes quand elles sont publiées.",
+            "Préréglage « Solo self-found (1-59) », réglage « Vitesse d'expérience des bots » (×1 à ×5), et une carte « Bots self-found en donjon », bientôt disponible.",
+            "Les interrupteurs affichent une coche ou une croix, pas seulement une couleur.",
+            "L'installeur vous laisse choisir où mettre le launcher.",
+            "Préparation du serveur : une base coupée en route est refaite, les étapes finies sont cochées, l'import du monde affiche sa progression, et un avertissement s'affiche si le serveur est sur un disque USB.",
+            "Le launcher ne redémarre plus pendant la préparation du serveur, et relit la liste signée avant de refuser une nouvelle version."
+          ],
+          "ru": [
+            "Новый сервер скачивает навигационные карты ботов (около 1,9 ГБ, несколько минут) вместо многочасового построения; «Проверка» предлагает более новые, когда они опубликованы.",
+            "Пресет «Solo self-found (1-59)», настройка «Скорость получения опыта ботами» (×1–×5) и карточка «Боты без готовой экипировки в подземельях» — скоро.",
+            "Переключатели показывают галочку или крестик, а не только цвет.",
+            "Установщик позволяет выбрать папку лаунчера.",
+            "Подготовка сервера: прерванное создание базы выполняется заново, готовые шаги отмечены, импорт мира показывает прогресс, а для сервера на USB-диске выводится предупреждение.",
+            "Лаунчер больше не перезапускается во время подготовки сервера и перечитывает подписанный список, прежде чем отклонить новую версию."
+          ],
+          "zh": [
+            "新服务器会下载机器人的导航地图（约 1.9 GB，几分钟），而不是花几个小时生成；有新版本发布时，“验证”会提供更新。",
+            "“单人自给自足（1-59）”预设、“机器人经验速度”设置（×1 到 ×5），以及“副本中的自给自足机器人”卡片，即将推出。",
+            "开关会显示勾或叉，而不仅仅是颜色。",
+            "安装程序允许你选择启动器的安装位置。",
+            "准备服务器：中断的数据库构建会重新进行，已完成的步骤会打勾，世界数据导入会显示进度，服务器位于 USB 驱动器上时会显示警告。",
+            "启动器在服务器准备期间不再重启，并会在拒绝新版本前重新读取签名列表。"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "version": "0.3.47",
+    "items": {
+      "en": [
+        "Stop all never cuts a realm that is still saving: it waits for it, and if it is not done after 5 minutes it leaves it and MySQL running and tells you (no more lost saves on Wildcard or Reborn).",
+        "After a CoA patch of your game, the home page offers to take the server data from it again, so the server matches your game.",
+        "The bots' navigation maps are built once and kept: updating the data after a game patch no longer builds them again. Bots walking oddly? Verification > Bots has a Rebuild button, and the home page offers to restart the server once they are ready.",
+        "A network drive (NAS, shared folder) is refused for the server: MySQL cannot run there.",
+        "Installing the bots tries again by itself when MySQL is unreachable for a moment.",
+        "Your own launcher.config.json keeps all its values; new options are only added next to them.",
+        "A sharper octopus in the Windows notifications.",
+        "Settings > Services: give an existing game account a new password."
+      ],
+      "fr": [
+        "Tout arrêter ne coupe plus un royaume qui sauvegarde encore : il l'attend, et s'il n'a pas fini au bout de 5 minutes, il le laisse tourner avec MySQL et vous prévient (plus de sauvegardes perdues sur Wildcard ou Reborn).",
+        "Après un patch CoA de votre jeu, l'accueil propose de reprendre les données du serveur, pour qu'il corresponde à votre jeu.",
+        "Les cartes de navigation des bots sont construites une fois puis gardées : reprendre les données après un patch du jeu ne les refait plus. Des bots qui marchent bizarrement ? Vérification > Bots a un bouton Reconstruire, et l'accueil propose de redémarrer le serveur quand elles sont prêtes.",
+        "Un lecteur réseau (NAS, dossier partagé) est refusé pour le serveur : MySQL ne peut pas y tourner.",
+        "L'installation des bots réessaie toute seule quand MySQL est injoignable un instant.",
+        "Votre propre launcher.config.json garde toutes ses valeurs ; les nouvelles options sont seulement ajoutées à côté.",
+        "Une pieuvre plus nette dans les notifications Windows.",
+        "Réglages > Services : donner un nouveau mot de passe à un compte de jeu existant."
+      ],
+      "ru": [
+        "«Остановить всё» больше не обрывает мир, который ещё сохраняется: ждёт его, а если через 5 минут он не закончил, оставляет его и MySQL работать и предупреждает (больше никаких потерянных сохранений в Wildcard и Reborn).",
+        "После патча CoA вашей игры главная страница предлагает заново взять из неё данные сервера, чтобы сервер соответствовал игре.",
+        "Навигационные карты ботов строятся один раз и сохраняются: обновление данных после патча игры больше их не перестраивает. Боты ходят странно? В Проверка > Боты есть кнопка «Перестроить», а главная страница предложит перезапустить сервер, когда они готовы.",
+        "Сетевой диск (NAS, общая папка) не принимается для сервера: MySQL там не работает.",
+        "Установка ботов сама повторяет попытку, если MySQL на мгновение недоступен.",
+        "Ваш собственный launcher.config.json сохраняет все свои значения; новые параметры лишь добавляются рядом.",
+        "Более чёткий осьминог в уведомлениях Windows.",
+        "Настройки > Службы: новый пароль для существующего игрового аккаунта."
+      ],
+      "zh": [
+        "“全部停止”永远不会中断仍在保存的国度：它会等待，如果 5 分钟后仍未完成，就让该国度和 MySQL 继续运行并通知你（Wildcard 或 Reborn 上不再丢失存档）。",
+        "游戏打了 CoA 补丁后，主页会提示从游戏重新提取服务器数据，使服务器与你的游戏保持一致。",
+        "机器人的导航地图只生成一次并保留：游戏补丁后更新数据不再重新生成。机器人走路异常？验证 > 机器人中有“重新生成”按钮，生成完成后主页会提示重启服务器。",
+        "网络驱动器（NAS、共享文件夹）不能用于服务器：MySQL 无法在其上运行。",
+        "MySQL 暂时无法连接时，安装机器人会自动重试。",
+        "你自己的 launcher.config.json 会保留所有值；新选项只会添加在旁边。",
+        "Windows 通知中的章鱼图标更清晰了。",
+        "设置 > 服务：为已有的游戏账号设置新密码。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.46",
+    "items": {
+      "en": [
+        "The module, its discussions and its news are now on the CoA Modding Community Discord: https://discord.gg/Vhg9NktJf",
+        "CoA Bots 2.8: Dungeon Clear (your bot group clears a dungeon on its own, in Normal, Heroic and Mythic; on for the CoA realm), realm cards and names you can set, and the fixes since 2.7.",
+        "No more game data from us: the server is built on your PC from your own Conquest of Azeroth client (about 30 minutes, then the bots' navigation maps in the background). A repack you already have can be updated too.",
+        "Auction house: a Settings button (buyer, pace, price paid, CoA prices, per-seller cap, size, and the gold paid at once), applied live.",
+        "Lighter database: the old achievement rows of the bots are removed once after the update (backup first); again any time from Settings > Backups.",
+        "Also: a « Like Rexxar » card in Bot population, Stop on a single service stops only that one, and a server no longer shows « Starting » when it is stopped."
+      ],
+      "fr": [
+        "Le module, ses discussions et ses nouveautés sont maintenant sur le Discord CoA Modding Community : https://discord.gg/Vhg9NktJf",
+        "CoA Bots 2.8 : Dungeon Clear (votre groupe de bots fait un donjon en autonomie, en Normal, Héroïque et Mythique ; activé sur le royaume CoA), cartes et noms des royaumes réglables, et les correctifs depuis la 2.7.",
+        "Plus aucune donnée du jeu venant de nous : le serveur est construit sur votre PC à partir de votre propre client Conquest of Azeroth (environ 30 minutes, puis les cartes de navigation des bots en arrière-plan). Un repack que vous avez déjà peut aussi être mis à jour.",
+        "Hôtel des ventes : un bouton Réglages (acheteur, rythme, prix payé, prix de CoA, achats par vendeur, taille, et l'or payé tout de suite), appliqué en direct.",
+        "Base allégée : les anciennes lignes de hauts faits des bots sont supprimées une fois après la mise à jour (sauvegarde d'abord) ; à refaire quand vous voulez dans Réglages > Backups.",
+        "Aussi : une carte « Comme Rexxar » dans Population des bots, Stop sur un seul service n'arrête plus que lui, et un serveur arrêté n'affiche plus « Démarrage »."
+      ],
+      "ru": [
+        "Модуль, его обсуждения и новости теперь на Discord-сервере CoA Modding Community: https://discord.gg/Vhg9NktJf",
+        "CoA Bots 2.8: Dungeon Clear (ваша группа ботов сама проходит подземелье: Обычный, Героический и Эпохальный; включено для мира CoA), настраиваемые карточки и названия миров и исправления со времён 2.7.",
+        "Больше никаких игровых данных от нас: сервер собирается на вашем ПК из вашего собственного клиента Conquest of Azeroth (около 30 минут, затем навигационные карты ботов в фоне). Уже имеющийся репак тоже можно обновить.",
+        "Аукцион: кнопка «Настройки» (покупатель, темп, платимая цена, цены CoA, лимит на продавца, размер и мгновенная оплата), применяется на лету.",
+        "Облегчённая база: старые строки достижений ботов удаляются один раз после обновления (сначала копия); повторить можно в Настройки > Резервные копии.",
+        "А также: карточка «Как Rexxar» в Населении ботов, «Стоп» у одной службы останавливает только её, и остановленный сервер больше не показывает «Запуск»."
+      ],
+      "zh": [
+        "该模块、相关讨论和新闻现已移至 CoA Modding Community Discord：https://discord.gg/Vhg9NktJf",
+        "CoA Bots 2.8：Dungeon Clear（你的机器人队伍自行通关副本，支持普通、英雄和史诗难度；在 CoA 国度上默认开启）、可设置的国度卡片和名称，以及自 2.7 以来的修复。",
+        "我们不再提供游戏数据：服务器在你的电脑上根据你自己的 Conquest of Azeroth 客户端构建（约 30 分钟，之后在后台生成机器人的导航地图）。你已有的 repack 也可以更新。",
+        "拍卖行：新增设置按钮（买家、节奏、成交价、CoA 价格、每个卖家上限、规模，以及一次性支付的金币），实时生效。",
+        "数据库更轻量：更新后会一次性删除机器人的旧成就记录（先备份）；之后可随时在设置 > 备份中再次执行。",
+        "另外：机器人数量中新增「仿 Rexxar」卡片，对单个服务点击停止只会停止该服务，服务器停止后不再显示「正在启动」。"
+      ]
+    }
+  },
+  {
+    "version": "0.3.44",
+    "items": {
+      "en": [
+        "Closing the launcher never stops your server, and it can stay in the notification area. Windows notifications: new version, server ready, world crash.",
+        "Play starts the server first when it is off. Optional: open with Windows, start the server when the launcher opens, restart the world after a crash, one backup a day.",
+        "Fresh world in one click (every random bot made again at level 1), the bots XP multiplier, and the advised number of bots for your PC.",
+        "Console: export or import a character, a safer SQL console. Verification: clean the logs. A Cancel button while an update downloads."
+      ],
+      "fr": [
+        "Fermer le launcher n'arrête jamais votre serveur, et il peut rester dans la zone de notification. Notifications Windows : nouvelle version, serveur prêt, crash du monde.",
+        "Jouer démarre d'abord le serveur s'il est éteint. En option : ouvrir avec Windows, démarrer le serveur à l'ouverture, redémarrer le monde après un crash, une sauvegarde par jour.",
+        "Monde neuf en un clic (tous les bots aléatoires refaits au niveau 1), le multiplicateur d'XP des bots, et le nombre de bots conseillé pour votre PC.",
+        "Console : exporter ou importer un perso, une console SQL plus sûre. Vérification : nettoyer les logs. Un bouton Annuler pendant le téléchargement d'une mise à jour."
+      ],
+      "ru": [
+        "Закрытие лаунчера никогда не останавливает сервер, и он может оставаться в области уведомлений. Уведомления Windows: новая версия, сервер готов, сбой мира.",
+        "«Играть» сначала запускает сервер, если он выключен. Опции: открывать с Windows, запускать сервер при открытии, перезапуск мира после сбоя, одна копия в день.",
+        "Новый мир в один клик (все случайные боты заново с 1 уровня), множитель опыта ботов и рекомендуемое число ботов для вашего ПК.",
+        "Консоль: экспорт или импорт персонажа, более безопасная SQL-консоль. Проверка: очистка логов. Кнопка «Отмена» во время загрузки обновления."
+      ]
+    }
+  }
 ]

@@ -1,50 +1,52 @@
-/* CoA Launcher Lite — "Abyss": deep water, bioluminescent light, the gold of the SquidBots crest. */
+/* By lrrry 2026-11-15: 基础调色板改为魔兽世界主题 —— 暗夜石炭底色、鎏金与青铜强调、羊皮纸正文，
+   取代原来的"深海鱿鱼"配色；画布背景用的鱿鱼变量同步更名为余烬变量（见 js/ocean.js）。 */
+/* End By lrrry */
 :root {
   color-scheme: dark;
-  --bg0: #020a11;
-  --bg1: #06202f;
-  --panel: rgba(5, 24, 36, 0.74);
-  --panel-solid: #0a2233;
-  --panel-2: rgba(12, 44, 60, 0.6);
-  --line: rgba(120, 220, 230, 0.13);
-  --line-strong: rgba(120, 220, 230, 0.26);
-  --text: #e4f3f4;
-  --muted: #92b3ba;
-  --faint: #5d7f88;
-  --accent: #3fe0c5;
-  --accent-deep: #0e6c63;
-  --gold: #e8b04a;
-  --gold-deep: #b9802a;
-  --ok: #4ade9c;
+  --bg0: #0b0806;
+  --bg1: #1b1208;
+  --panel: rgba(24, 16, 9, 0.78);
+  --panel-solid: #1d140b;
+  --panel-2: rgba(58, 41, 21, 0.55);
+  --line: rgba(222, 172, 92, 0.16);
+  --line-strong: rgba(222, 172, 92, 0.32);
+  --text: #f0e6d2;
+  --muted: #c0ac8c;
+  --faint: #8a7658;
+  --accent: #f2c14e;
+  --accent-deep: #9a6a1c;
+  --gold: #f0c060;
+  --gold-deep: #a87a24;
+  --ok: #7fd48a;
   --warn: #f2b554;
-  --bad: #ff6b7a;
-  --info: #7cc7ff;
-  --squid-deep: #22103a;
-  --squid-tip: #6f3a98;
-  --squid-sucker: #d5a0cc;
-  --mote: #7ff5e3;
-  --surface-light: rgba(80, 200, 220, 0.16);
+  --bad: #ff6a5a;
+  --info: #9cc8ff;
+  --ember-deep: #2a1608;
+  --ember-tip: #a35c1c;
+  --ember-glow: #ffcf8a;
+  --mote: #ffd98a;
+  --surface-light: rgba(255, 196, 110, 0.15);
   --display: "Cinzel", "Trajan Pro", Georgia, serif;
   --body: "Inter", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   --mono: "JetBrains Mono", Consolas, monospace;
   --radius: 14px;
-  --accent-ink: #032320;
+  --accent-ink: #2a1a05;
   --accent-soft: var(--accent-soft);
-  --accent-glow: rgba(63, 224, 197, .38);
-  --tint: rgba(120, 220, 230, .06);
+  --accent-glow: rgba(242, 193, 78, .38);
+  --tint: rgba(255, 214, 140, .06);
   --tint-strong: var(--tint-strong);
   --well: var(--well);
-  --row: rgba(3, 18, 28, .52);
+  --row: rgba(20, 13, 7, .55);
   --input: var(--input);
-  --topbar: linear-gradient(180deg, rgba(2, 12, 20, .8), rgba(2, 12, 20, .35));
-  --hero: linear-gradient(160deg, rgba(8, 40, 56, .78), rgba(3, 16, 26, .78));
-  --cta: linear-gradient(180deg, #f7d17b, var(--gold) 55%, var(--gold-deep));
-  --cta-ink: #231400;
+  --topbar: linear-gradient(180deg, rgba(10, 6, 3, .82), rgba(12, 8, 4, .38));
+  --hero: linear-gradient(160deg, rgba(34, 22, 10, .8), rgba(10, 7, 4, .8));
+  --cta: linear-gradient(180deg, #ffe39a, #e8b04e 55%, #b5852b);
+  --cta-ink: #3a2408;
   --cta-edge: rgba(255, 236, 190, .45);
-  --cta-glow: rgba(232, 176, 74, .3);
-  --log-bg: rgba(1, 8, 13, .85);
-  --log-text: #bfe6e2;
-  --backdrop: rgba(1, 6, 10, .7);
+  --cta-glow: rgba(232, 176, 74, .32);
+  --log-bg: rgba(5, 3, 1, .85);
+  --log-text: #e8d9b8;
+  --backdrop: rgba(4, 2, 1, .72);
   --badge: #ff4b4b;
 }
 * { box-sizing: border-box; }
@@ -72,7 +74,9 @@ p { margin: 0; }
 .topbar button, .topbar select { -webkit-app-region: no-drag; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand strong { font: 700 15px var(--display); letter-spacing: .06em; }
-.crest { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(145deg, #f6cf72, var(--gold-deep)); box-shadow: 0 0 0 1px rgba(255, 230, 170, .35) inset, 0 4px 14px rgba(232, 176, 74, .25); font-size: 20px; }
+/* By lrrry 2026-11-15: 交叉剑记号在金底上用深色，字号略放大。 */
+/* End By lrrry */
+.crest { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(145deg, #f6cf72, var(--gold-deep)); box-shadow: 0 0 0 1px rgba(255, 230, 170, .35) inset, 0 4px 14px rgba(232, 176, 74, .25); font-size: 21px; color: #3a2408; }
 .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--well); border: 1px solid var(--line); }
 .tab { display: flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 9px; color: var(--muted); font-weight: 600; }
 .tab .icon { width: 16px; height: 16px; }
@@ -197,6 +201,18 @@ input:focus, select:focus { border-color: var(--accent); }
 .line-action span { flex: 1; min-width: 0; word-break: break-word; }
 .line-action .icon { color: var(--accent); width: 16px; height: 16px; }
 .line-action code { display: inline-block; margin-left: 6px; padding: 3px 8px; border-radius: 6px; background: var(--panel); color: var(--text); font-size: 12.5px; user-select: all; } .dialog-content h3 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); } .dialog-content h3:first-child { margin-top: 0; }
+/* By lrrry 2026-11-16: 端口占用检测（服务页底部） */
+.port-check { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); background: var(--panel-2); display: grid; gap: 8px; }
+.port-check-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.port-check-title { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.port-check-title .icon { width: 15px; height: 15px; color: var(--accent); }
+.port-check > small.muted { font-size: 12px; }
+.port-list { display: grid; gap: 4px; }
+.port-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; background: var(--row); font-size: 12.5px; }
+.port-row strong { min-width: 46px; color: var(--text); font-variant-numeric: tabular-nums; }
+.port-row .port-name { color: var(--muted); min-width: 64px; }
+.port-row small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.port-row .button { flex: none; }
 .folder-line { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .folder-line span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-line .icon { width: 16px; height: 16px; }
@@ -494,3 +510,48 @@ summary.damage-row::-webkit-details-marker { display: none; }
 .result-line p { margin: 0 0 6px; overflow-wrap: anywhere; }
 .reset-name-shown strong { font-size: 18px; color: var(--text); }
 @media (max-width: 1100px) { .realm-panel-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* By lrrry 2026-11-15: 国度面板的背景画（图片贴右侧，左半被主题色暗渐变压住，保证文字可读；
+   每个国度一幅：CoA=沃金、Squid World=兽人弓手、Wildcard=恐惧魔王、Reborn=狮鹫骑士、Free Pick=巫妖王）。
+   未创建（absent）的国度不铺图，保持原来的虚线空面板。 */
+/* End By lrrry */
+.realm-panel.realm-coa:not(.absent), .realm-panel.realm-living:not(.absent), .realm-panel.realm-wildcard:not(.absent), .realm-panel.realm-reborn:not(.absent), .realm-panel.realm-dawnrise:not(.absent) {
+  backdrop-filter: none;
+}
+.realm-panel.realm-coa:not(.absent) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--realm, var(--accent)) 12%, rgba(8, 5, 3, .98)) 0%, rgba(8, 5, 3, .93) 55%, rgba(8, 5, 3, .55) 80%, rgba(8, 5, 3, .22) 100%), url('../assets/realm-bg/coa.jpg') center right / cover no-repeat;
+}
+.realm-panel.realm-living:not(.absent) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--realm, var(--accent)) 12%, rgba(4, 8, 4, .98)) 0%, rgba(4, 8, 4, .93) 55%, rgba(4, 8, 4, .55) 80%, rgba(4, 8, 4, .22) 100%), url('../assets/realm-bg/living.png') center right / cover no-repeat;
+}
+.realm-panel.realm-wildcard:not(.absent) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--realm, var(--accent)) 12%, rgba(8, 4, 10, .98)) 0%, rgba(8, 4, 10, .93) 55%, rgba(8, 4, 10, .55) 80%, rgba(8, 4, 10, .22) 100%), url('../assets/realm-bg/wildcard.png') center right / cover no-repeat;
+}
+.realm-panel.realm-reborn:not(.absent) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--realm, var(--accent)) 12%, rgba(10, 5, 2, .98)) 0%, rgba(10, 5, 2, .93) 55%, rgba(10, 5, 2, .55) 80%, rgba(10, 5, 2, .22) 100%), url('../assets/realm-bg/reborn.png') center right / cover no-repeat;
+}
+.realm-panel.realm-dawnrise:not(.absent) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--realm, var(--accent)) 12%, rgba(3, 6, 10, .98)) 0%, rgba(3, 6, 10, .93) 55%, rgba(3, 6, 10, .55) 80%, rgba(3, 6, 10, .22) 100%), url('../assets/realm-bg/dawnrise.png') center right / cover no-repeat;
+}
+/* End By lrrry */
+
+/* By lrrry 2026-11-15: 黑暗之门原画：贴在右下角，用径向遮罩从门洞位置向四周渐隐融进背景
+   （门洞中心在图里约 46% / 66% 处）；canvas 的漩涡特效对准这个位置叠加。 */
+/* End By lrrry */
+.dark-portal {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  width: min(52vw, 720px);
+  aspect-ratio: 1080 / 770;
+  background: url('../assets/dark-portal.jpg') center / cover no-repeat;
+  /* By lrrry 2026-11-15: 双向线性遮罩取交集：上、左两个方向渐隐融进背景，右、下贴屏幕边保持完整，
+     图片不再有矩形边界感 */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%, #000 100%), linear-gradient(180deg, transparent 0%, #000 36%, #000 100%);
+          mask-image: linear-gradient(90deg, transparent 0%, #000 34%, #000 100%), linear-gradient(180deg, transparent 0%, #000 36%, #000 100%);
+  -webkit-mask-composite: source-in;
+          mask-composite: intersect;
+  pointer-events: none;
+}
+/* End By lrrry */

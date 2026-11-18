@@ -67,9 +67,19 @@ function cleanManifest(data) {
 // What is installed in a repack folder.
 function installed(folder) {
   const read = file => { try { return JSON.parse(fsSync.readFileSync(path.join(folder, file), 'utf8').replace(/^\uFEFF/, '')); } catch { return null; } };
+  // By lrrry 2026-11-15
+  // core：本机核心实际编自哪个上游提交，从 BUILD_INFO.txt 读。
+  // releaseId 只能说明「哪次打的包」，判断「本机是否落后云端」必须看这个提交。
+  // 本地自己编译的包会把它写成上游基线，所以能和云端的 core 提交直接比先后。
+  let core = null;
+  try {
+    const info = fsSync.readFileSync(path.join(folder, 'BUILD_INFO.txt'), 'utf8').replace(/^\uFEFF/, '');
+    core = /core_commit\s*=\s*([0-9a-f]{7,40})/i.exec(info)?.[1] || null;
+  } catch { /* 没有 BUILD_INFO 就交给调用方退回字符串比较 */ }
   return {
     release: read('RELEASE.json')?.releaseId || null,
     bots: read('CoA-Bots/release.json')?.version || null,
+    core,
     // coa_update.py leaves this file while an update runs: present at start = an update was cut.
     cut: fsSync.existsSync(path.join(folder, 'Backups', 'update-in-progress.json')),
   };

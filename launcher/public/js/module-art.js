@@ -1,32 +1,29 @@
 'use strict';
 // Banner pictures of the Modules page: drawn inline (no image file), one per module.
 const MODULE_ART = {
-  // The octopus of the launcher logo under the sea, each arm holding a bot.
+  // By lrrry 2026-11-15: 魔兽世界主题插画 —— 夜幕下中央的鎏金盾徽王冠，两侧的青铜傀儡机器人，
+  // 取代原来的"海中章鱼抱机器人"。
+  /* End By lrrry */
   squidbots: (() => {
-    const bot = (x, y) => `<g transform="translate(${x} ${y})"><rect x="-13" y="-11" width="26" height="21" rx="7" fill="#0d3640" stroke="#5fd3c8" stroke-width="2"/><circle cx="-5" cy="-1" r="2.8" fill="#9ff5ea"/><circle cx="5" cy="-1" r="2.8" fill="#9ff5ea"/><line x1="0" y1="-11" x2="0" y2="-16" stroke="#5fd3c8" stroke-width="2"/><circle cx="0" cy="-18" r="2" fill="#f2c46b"/></g>`;
-    const arm = d => `<path d="${d}" fill="none" stroke="#3a1d06" stroke-width="11" stroke-linecap="round"/><path d="${d}" fill="none" stroke="url(#ma-sqarm)" stroke-width="7" stroke-linecap="round"/>`;
-    const arms = ['M166 62 C150 78 128 84 104 82', 'M162 54 C140 60 112 48 82 58 C66 64 60 74 62 80', 'M172 66 C168 82 158 94 144 96'];
-    const suckers = [[140, 80], [124, 82], [108, 80], [130, 53], [110, 51], [92, 54], [156, 90]];
-    const side = `${arms.map(arm).join('')}${suckers.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#fff0c8" opacity=".75"/>`).join('')}`;
+    // 青铜傀儡：暗铜身体、鎏金描边、羊皮纸色的眼睛。
+    const bot = (x, y) => `<g transform="translate(${x} ${y})"><rect x="-13" y="-11" width="26" height="21" rx="7" fill="#2c2014" stroke="#f2c46b" stroke-width="2"/><circle cx="-5" cy="-1" r="2.8" fill="#ffe9b0"/><circle cx="5" cy="-1" r="2.8" fill="#ffe9b0"/><line x1="0" y1="-11" x2="0" y2="-16" stroke="#f2c46b" stroke-width="2"/><circle cx="0" cy="-18" r="2" fill="#f2c46b"/></g>`;
+    // 盾徽后方的金色光芒。
     const rays = Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (1.1 + 0.8 * i / 10); const l = i % 2 ? 40 : 52; const p = (r, d) => `${(180 + Math.cos(a + d) * r).toFixed(1)} ${(40 + Math.sin(a + d) * r).toFixed(1)}`; return `M${p(26, -.12)} L${p(l, 0)} L${p(26, .12)} Z`; }).join(' ');
-    return `<defs><linearGradient id="ma-sq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6a7a"/><stop offset="1" stop-color="#04121a"/></linearGradient>
-      <linearGradient id="ma-sqarm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe09a"/><stop offset=".6" stop-color="#d69a3e"/><stop offset="1" stop-color="#9a5a18"/></linearGradient>
+    return `<defs><linearGradient id="ma-sq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101b33"/><stop offset="1" stop-color="#05070d"/></linearGradient>
       <linearGradient id="ma-sqgold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".35" stop-color="#f2c264"/><stop offset=".7" stop-color="#b87a26"/><stop offset="1" stop-color="#7a4a12"/></linearGradient>
-      <radialGradient id="ma-sqhead" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#fff0c4"/><stop offset=".4" stop-color="#e9ae4e"/><stop offset=".8" stop-color="#a86522"/><stop offset="1" stop-color="#6e3d10"/></radialGradient>
-      <radialGradient id="ma-sqiris" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3a8"/><stop offset=".6" stop-color="#ffb02e"/><stop offset="1" stop-color="#c2410c"/></radialGradient></defs>
+      <linearGradient id="ma-sqshield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#28395e"/><stop offset=".6" stop-color="#131f38"/><stop offset="1" stop-color="#0a1120"/></linearGradient></defs>
       <rect width="360" height="110" fill="url(#ma-sq)"/>
-      ${[40, 110, 210, 280].map((x, i) => `<path d="M${x} 0 L${x + 28} 0 L${x + 64} 110 L${x + 30} 110 Z" fill="#bff6ff" opacity="${.04 + (i % 2) * .03}"/>`).join('')}
-      ${[[34, 88, 3], [332, 18, 2], [312, 96, 2.5], [60, 20, 2], [250, 12, 1.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#bff6ff" opacity=".5"/>`).join('')}
-      <path d="${rays}" fill="url(#ma-sqgold)" opacity=".55"/>
-      ${side}<g transform="translate(360 0) scale(-1 1)">${side}</g>
-      ${bot(98, 82)}${bot(56, 82)}${bot(262, 82)}${bot(304, 82)}
-      <g transform="translate(180 4) scale(.8) translate(-180 0)">
-        <path d="M180 0 C149 1 133 27 136 53 C138 68 151 78 166 80 L194 80 C209 78 222 68 224 53 C227 27 211 1 180 0 Z" fill="url(#ma-sqhead)" stroke="#5a3208" stroke-width="2.2"/>
-        <path d="M158 16 C166 9 179 7 188 10" fill="none" stroke="#fff6da" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-        <g fill="#9a5a1c" opacity=".55"><ellipse cx="170" cy="24" rx="3.2" ry="2.4"/><ellipse cx="193" cy="20" rx="2.6" ry="2"/><ellipse cx="203" cy="33" rx="2.2" ry="1.8"/><ellipse cx="157" cy="36" rx="2.4" ry="1.9"/><ellipse cx="184" cy="31" rx="1.8" ry="1.4"/></g>
-        <path d="M153 43 Q164 37 174 45 M207 43 Q196 37 186 45" fill="none" stroke="#4a2606" stroke-width="3" stroke-linecap="round"/>
-        ${[165, 195].map(x => `<ellipse cx="${x}" cy="54" rx="9" ry="8.5" fill="#1b0c04" stroke="#5a3208" stroke-width="1.2"/><circle cx="${x}" cy="54" r="6.5" fill="url(#ma-sqiris)"/><ellipse cx="${x}" cy="54" rx="5.2" ry="1.7" fill="#170802"/><circle cx="${x - 2.5}" cy="51.5" r="1.4" fill="#fffbe8"/>`).join('')}
-      </g>`;
+      ${[40, 110, 210, 280].map((x, i) => `<path d="M${x} 0 L${x + 28} 0 L${x + 64} 110 L${x + 30} 110 Z" fill="#ffd98a" opacity="${.03 + (i % 2) * .02}"/>`).join('')}
+      ${[[34, 88, 3], [332, 18, 2], [312, 96, 2.5], [60, 20, 2], [250, 12, 1.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffd98a" opacity=".45"/>`).join('')}
+      <g transform="translate(180 2) scale(.62) translate(-180 0)">
+        <path d="${rays}" fill="url(#ma-sqgold)" opacity=".6"/>
+        <path d="M126 -8 L234 -8 L234 40 C234 72 210 90 180 98 C150 90 126 72 126 40 Z" fill="url(#ma-sqshield)" stroke="url(#ma-sqgold)" stroke-width="5"/>
+        <path d="M136 0 L224 0 L224 40 C224 64 205 80 180 88 C155 80 136 64 136 40 Z" fill="none" stroke="#d9a24c" stroke-width="1.2" opacity=".55"/>
+        <g fill="url(#ma-sqgold)" stroke="#3a2008" stroke-width="1.8"><path d="M156 44 L158 20 L170 34 L180 12 L190 34 L202 20 L204 44 Z"/><path d="M154 46 L206 46 L202 58 L158 58 Z"/></g>
+        <circle cx="158" cy="17" r="2.6" fill="#ffe9b0" stroke="#7a4a12" stroke-width="1.2"/><circle cx="180" cy="9" r="3" fill="#ffe9b0" stroke="#7a4a12" stroke-width="1.2"/><circle cx="202" cy="17" r="2.6" fill="#ffe9b0" stroke="#7a4a12" stroke-width="1.2"/>
+        <circle cx="168" cy="52" r="2.4" fill="#c8321e" stroke="#5a1206"/><circle cx="180" cy="52" r="2.4" fill="#c8321e" stroke="#5a1206"/><circle cx="192" cy="52" r="2.4" fill="#c8321e" stroke="#5a1206"/>
+      </g>
+      ${bot(98, 82)}${bot(56, 82)}${bot(262, 82)}${bot(304, 82)}`;
   })(),
   ahbot: `<defs><linearGradient id="ma-ah" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a2410"/><stop offset="1" stop-color="#120a04"/></linearGradient><radialGradient id="ma-ahg" cx="50%" cy="55%" r="45%"><stop offset="0" stop-color="#f2c46b" stop-opacity=".35"/><stop offset="1" stop-color="#f2c46b" stop-opacity="0"/></radialGradient></defs>
     <rect width="360" height="110" fill="url(#ma-ah)"/><rect width="360" height="110" fill="url(#ma-ahg)"/>
@@ -39,15 +36,17 @@ const MODULE_ART = {
     ${[46, 36, 26, 16].map((r, i) => `<path d="M${180 - r * 1.6} 55 A${r * 1.6} ${r} 0 1 1 ${180 + r * 1.2} ${55 + r * .7}" fill="none" stroke="${['#b98cff', '#d9b8ff', '#8fd0ff', '#fff'][i]}" stroke-width="${2 + i * .6}" stroke-linecap="round" opacity="${.5 + i * .15}" transform="rotate(${i * 40} 180 55)"/>`).join('')}
     <circle cx="180" cy="55" r="7" fill="#fff" opacity=".9"/>
     ${[[70, 30], [300, 28], [92, 86], [282, 84], [40, 60], [326, 58]].map(([x, y]) => `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="none" stroke="#c9a5ff" stroke-width="1.5" transform="rotate(45 ${x} ${y})" opacity=".7"/>`).join('')}`,
-  rotation: `<defs><linearGradient id="ma-rt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b2a2c"/><stop offset="1" stop-color="#06161b"/></linearGradient></defs>
+  // By lrrry 2026-11-15: 循环模块插画从青色改为青铜炉火配色，与魔兽主题统一。
+  rotation: `<defs><linearGradient id="ma-rt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c1c0c"/><stop offset="1" stop-color="#140b04"/></linearGradient></defs>
     <rect width="360" height="110" fill="url(#ma-rt)"/>
-    <path d="M110 55 A70 34 0 1 1 250 55" fill="none" stroke="#5fd3c8" stroke-width="2.5" stroke-dasharray="6 6" opacity=".6"/><path d="M250 55 l-8 -6 m8 6 l2 -10" stroke="#5fd3c8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-    ${[[120, '#c0563b', .55], [180, '#f2c46b', 1], [240, '#4f8fd6', .55]].map(([x, c, o]) => `<g opacity="${o}"><rect x="${x - 20}" y="35" width="40" height="40" rx="7" fill="#102c33" stroke="${c}" stroke-width="${o === 1 ? 3 : 2}"/><path d="M${x - 9} 63 L${x} 45 L${x + 9} 63 Z" fill="${c}"/></g>`).join('')}
+    <path d="M110 55 A70 34 0 1 1 250 55" fill="none" stroke="#f2c46b" stroke-width="2.5" stroke-dasharray="6 6" opacity=".6"/><path d="M250 55 l-8 -6 m8 6 l2 -10" stroke="#f2c46b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    ${[[120, '#c0563b', .55], [180, '#f2c46b', 1], [240, '#4f8fd6', .55]].map(([x, c, o]) => `<g opacity="${o}"><rect x="${x - 20}" y="35" width="40" height="40" rx="7" fill="#241708" stroke="${c}" stroke-width="${o === 1 ? 3 : 2}"/><path d="M${x - 9} 63 L${x} 45 L${x + 9} 63 Z" fill="${c}"/></g>`).join('')}
     <circle cx="180" cy="55" r="30" fill="none" stroke="#f2c46b" stroke-width="1.5" opacity=".35"/>`,
   // A dwarf among the chat lines of the realm, the way players talk.
   // A dungeon gate between two torches: three bots of your group walk in, loot shines inside.
   dungeonclear: (() => {
-    const bot = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-11" y="-10" width="22" height="18" rx="6" fill="#0d3640" stroke="#5fd3c8" stroke-width="2"/><circle cx="-4" cy="-2" r="2.4" fill="#9ff5ea"/><circle cx="4" cy="-2" r="2.4" fill="#9ff5ea"/><line x1="0" y1="-10" x2="0" y2="-15" stroke="#5fd3c8" stroke-width="2"/><circle cx="0" cy="-16.5" r="1.8" fill="#f2c46b"/><rect x="-8" y="8" width="5" height="7" rx="2" fill="#0d3640" stroke="#5fd3c8" stroke-width="1.5"/><rect x="3" y="8" width="5" height="7" rx="2" fill="#0d3640" stroke="#5fd3c8" stroke-width="1.5"/></g>`;
+    // By lrrry 2026-11-15: 副本门口的小机器人改为青铜傀儡配色，与魔兽主题统一。
+    const bot = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-11" y="-10" width="22" height="18" rx="6" fill="#2c2014" stroke="#f2c46b" stroke-width="2"/><circle cx="-4" cy="-2" r="2.4" fill="#ffe9b0"/><circle cx="4" cy="-2" r="2.4" fill="#ffe9b0"/><line x1="0" y1="-10" x2="0" y2="-15" stroke="#f2c46b" stroke-width="2"/><circle cx="0" cy="-16.5" r="1.8" fill="#f2c46b"/><rect x="-8" y="8" width="5" height="7" rx="2" fill="#2c2014" stroke="#f2c46b" stroke-width="1.5"/><rect x="3" y="8" width="5" height="7" rx="2" fill="#2c2014" stroke="#f2c46b" stroke-width="1.5"/></g>`;
     const torch = x => `<rect x="${x - 3}" y="52" width="6" height="22" rx="2" fill="#5a3416" stroke="#22110a" stroke-width="1.5"/><ellipse cx="${x}" cy="52" rx="6" ry="3" fill="#3a2410"/><path d="M${x} 30 C${x + 9} 40 ${x + 7} 50 ${x} 52 C${x - 7} 50 ${x - 9} 40 ${x} 30 Z" fill="#ff9a3c"/><path d="M${x} 38 C${x + 4} 44 ${x + 3} 50 ${x} 51 C${x - 3} 50 ${x - 4} 44 ${x} 38 Z" fill="#ffe08a"/><circle cx="${x}" cy="44" r="26" fill="url(#ma-dcglow)"/>`;
     const stones = Array.from({ length: 7 }, (_, i) => { const a = Math.PI * (1 + i / 6); const r1 = 44; const r2 = 58; const p = (r, d) => `${(180 + Math.cos(a + d) * r).toFixed(1)} ${(96 + Math.sin(a + d) * r).toFixed(1)}`; return `<path d="M${p(r1, -.24)} L${p(r2, -.24)} L${p(r2, .24)} L${p(r1, .24)} Z" fill="#4a4f57" stroke="#1b1d22" stroke-width="2"/>`; }).join('');
     return `<defs><linearGradient id="ma-dc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2230"/><stop offset="1" stop-color="#0a0c12"/></linearGradient><radialGradient id="ma-dcglow"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><radialGradient id="ma-dcin" cx="50%" cy="80%" r="60%"><stop offset="0" stop-color="#f2c46b" stop-opacity=".55"/><stop offset="1" stop-color="#05060a" stop-opacity="1"/></radialGradient></defs>
