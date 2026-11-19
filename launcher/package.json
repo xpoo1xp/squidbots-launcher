@@ -1,13 +1,8 @@
 {
   "name": "lrrry-launcher",
   "productName": "lrrry登录器",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "description": "Open-source game launcher: signed client updates, addons, and a local server (repack + bots) with backups and upgrades.",
-  "lrrry": {
-    "upstream": "Zyth45/squidbots-launcher",
-    "upstreamVersion": "0.4.3",
-    "note": "功能与上游 0.4.3 同步（origin/main 是 HEAD 的祖先）；版本号 +1 只为让 electron-updater 推送这一版定制。上游发新版本时本地跟随其编号。"
-  },
   "license": "MIT",
   "author": "CoA Launcher Lite contributors",
   "main": "src/main.cjs",
@@ -17,9 +12,9 @@
     "dist": "node scripts/copy-fonts.cjs && electron-builder --win nsis --publish never"
   },
   "build": {
-    "appId": "org.lrrry.server",
-    "productName": "lrrry登录器",
-    "artifactName": "lrrry-Setup-${version}.${ext}",
+    "appId": "org.coa.launcher-lite",
+    "productName": "CoA Launcher Lite",
+    "artifactName": "CoA-Launcher-Lite-Setup-${version}.${ext}",
     "directories": {
       "output": "dist"
     },
@@ -57,5 +52,10 @@
     "@fontsource/jetbrains-mono": "^5.3.0",
     "electron": "^44.4.5",
     "electron-builder": "^26.15.3"
+  },
+  "lrrry": {
+    "upstream": "Zyth45/squidbots-launcher",
+    "upstreamVersion": "0.4.4",
+    "note": "功能与上游 0.4.4 同步；本地 0.4.4/0.4.5 已发布过（上游当时还是 0.4.3），这次合并上游 0.4.4 后编 0.4.6，已装 0.4.5 的机器能收到更新。"
   }
 }
