@@ -166,11 +166,19 @@ async function repackChecks({ root, add, mysqlQuery, services }) {
   const dataEntries = await fsp.readdir(path.join(root, 'mysql/data'), { withFileTypes: true }).catch(() => []);
   const strangers = dataEntries.filter(entry => entry.isDirectory() && !entry.name.startsWith('#') && !EXPECTED_DATA.has(entry.name.toLowerCase()) && !REALM_DATA.test(entry.name)).map(entry => entry.name);
   add('database', 'mysql.folders', strangers.length ? 'bad' : 'ok', { folders: strangers.slice(0, 5).join(', ') });
+  // By lrrry 2026-11-18: 只看「最近一次启动」。日志会有修复前的历史错误，
+  // 拿整个文件判断的话，问题解决了也一直红着（用户会以为还没修）。
+  // 以最后一条 "MySQL Server - start" 为界：之后有 tablespace 冲突才算数；
+  // 后面出现 "ready for connections" 就是正常起来了。
   let tablespace = false;
   for (const name of await fsp.readdir(path.join(root, 'mysql/logs')).catch(() => [])) {
     if (!/\.(err|log)$/i.test(name)) continue;
     const text = await read(path.join(root, 'mysql/logs', name));
-    if (text?.includes('Multiple files found for the same tablespace ID')) tablespace = true;
+    if (!text) continue;
+    const marker = 'MySQL Server - start';
+    const last = text.lastIndexOf(marker);
+    const segment = last >= 0 ? text.slice(last) : text;
+    if (segment.includes('Multiple files found for the same tablespace ID')) tablespace = true;
   }
   if (tablespace) add('database', 'mysql.tablespace', 'bad');
 

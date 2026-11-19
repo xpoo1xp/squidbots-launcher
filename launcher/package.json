@@ -1,7 +1,7 @@
 {
   "name": "lrrry-launcher",
   "productName": "lrrry登录器",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Open-source game launcher: signed client updates, addons, and a local server (repack + bots) with backups and upgrades.",
   "lrrry": {
     "upstream": "Zyth45/squidbots-launcher",

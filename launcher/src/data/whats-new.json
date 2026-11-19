@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.4.5",
+    "items": {
+      "en": [
+        "The database check reads the last MySQL start only: errors already fixed no longer keep the warning on."
+      ],
+      "fr": [
+        "Le contrôle de la base lit le dernier démarrage de MySQL : une erreur déjà corrigée ne laisse plus l'avertissement affiché."
+      ],
+      "ru": [
+        "Проверка базы читает только последний запуск MySQL: уже исправленная ошибка больше не держит предупреждение."
+      ],
+      "zh": [
+        "数据库检查只读 MySQL 最近一次启动：已修好的错误不会让警告一直亮着。"
+      ]
+    }
+  },
+  {
     "version": "0.4.4",
     "items": {
       "en": [
