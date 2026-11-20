@@ -12,7 +12,10 @@ document.addEventListener('click', event => {
   if (data.action && App.actions[data.action]) App.actions[data.action](target, event);
 });
 $('#dialog').addEventListener('click', event => { if (event.target.id === 'dialog') dialog.close(); });
-$('#dialog').addEventListener('close', () => { if (!$('#dialog').open) $('#dialog-body').innerHTML = ''; });
+// A locked dialog ignores Escape; if Chromium closes it anyway (a second Escape), it opens again with its content.
+$('#dialog').addEventListener('cancel', event => { if (dialog.locked) event.preventDefault(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && dialog.locked) event.preventDefault(); }, true);
+$('#dialog').addEventListener('close', () => { if (dialog.locked) { $('#dialog').showModal(); return; } if (!$('#dialog').open) $('#dialog-body').innerHTML = ''; });
 
 function subscribe() {
   const api = App.api;
@@ -114,13 +117,16 @@ function subscribe() {
   api.onAddonProgress(({ done, total }) => { if (total) toast(t('addon.downloading', 'Downloading addons… {pct}%', { pct: Math.floor((100 * done) / total) })); });
   api.onRepackNotice(notice => toast(t(notice.key, notice.text), 'success'));
   api.onComponents(state => { App.state.components = state; if (App.state.tab === 'home' && !$('#dialog').open) App.render(); });
+  // By lrrry 2026-11-20: 合并上游 0.4.5 的 followUpdate（服务器更新窗口跟随）与本地的新版本提示。
   api.onUpdateState(state => {
-    // By lrrry 2026-11-12: 新版本就绪时直接提示（云编译/一条龙发布完，登录器 2 分钟内自己发现）
     const before = App.state.update?.state?.state;
     App.state.update.state = state;
+    // 本地：新版本就绪时直接提示（云编译/一条龙发布完，登录器 2 分钟内自己发现）
     if (state?.state === 'available' && before !== 'available') {
       toast(t('update.readyToast', '新版本 {version} 已就绪，点「更新」即可安装。', { version: state.manifest?.version || '' }), 'success');
     }
+    // 上游：更新窗口跑起来时按钮跟着状态走
+    followUpdate(state);
     if (App.state.tab === 'home' && !$('#dialog').open) App.render();
   });
   // 上游检测结果推过来（启动后一次、之后每 30 分钟、手动刷新也算）
@@ -238,6 +244,8 @@ App.actions['whats-new-discord'] = () => { App.api.openDiscord().catch(() => {})
   if (data.whatsNew?.length) showWhatsNew(data.whatsNew);
   if (isClassic() && data.config.edition !== 'server') loadNews();
   // Compare the game with its latest release at start (nothing is downloaded without asking).
+  // An update still running in the main process (the page was reloaded): its window comes back, locked.
+  if (data.config.edition === 'server') App.api.updateState().then(state => { if (state?.busy) { App.state.update.state = state; followUpdate(state); } }).catch(() => {});
   if (data.config.edition === 'server') { refreshAddon(true); App.api.updateRefresh().then(state => { if (state) { App.state.update.state = state; if (App.state.tab === 'home') App.render(); } }).catch(() => {}); App.api.componentsRefresh().then(state => { App.state.components = state; if (App.state.tab === 'home') App.render(); }).catch(() => {}); App.api.notes().then(notes => { App.state.notes = notes; if (App.state.tab === 'home') App.render(); }).catch(() => {}); App.api.updateState().then(state => { if (!App.state.update.state) App.state.update.state = state; if (App.state.tab === 'home') App.render(); }).catch(() => {}); loadNews(); App.api.feed().then(feed => { App.state.feed = feed; if (App.state.tab === 'home') App.render(); }).catch(() => {}); }
   else if (data.client.installed && data.config.game.hasClient) checkClient(false, true).catch(error => { App.state.client.progress = { phase: 'error', message: error.message }; App.refresh('play'); });
   // By lrrry 2026-11-12: 云端编译版（GitHub Release）—— 启动查一次、之后每 10 分钟；

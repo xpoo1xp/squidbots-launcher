@@ -52,7 +52,7 @@ function state(folder) {
     extracted: !!steps.dbc?.fingerprint,
     skipped: saved.db?.skipped || [],
     // Progress in tiles while the current map is built (its finished tiles are counted in the work folder).
-    mmaps: { done, total, tiles: (mm.tilesDone || 0) + workTiles(folder), tilesTotal: mm.tilesTotal || 0, running: !!mm.running && pidAlive(mm.pid), paused: !!mm.paused && !(mm.running && pidAlive(mm.pid)), current: mm.current ?? null, published: mm.published || '', complete: (total > 0 && done >= total) || (existing && fs.existsSync(path.join(folder, 'Data', 'mmaps'))) },
+    mmaps: { done, total, tiles: (mm.tilesDone || 0) + workTiles(folder), tilesTotal: mm.tilesTotal || 0, running: !!mm.running && pidAlive(mm.pid), paused: !!mm.paused && !(mm.running && pidAlive(mm.pid)), current: mm.current ?? null, published: mm.published || '', error: mm.error || '', errorAt: mm.errorAt || 0, failed: Object.keys(mm.failed || {}).length, complete: (total > 0 && done >= total) || (existing && fs.existsSync(path.join(folder, 'Data', 'mmaps'))) },
   };
 }
 
@@ -107,6 +107,32 @@ function run(folder, args, onEvent = () => {}, { detached = false } = {}) {
 // The whole first assembly, or only some steps (after a client patch: dbc,maps,vmaps).
 const assemble = (folder, client, onEvent, steps) => run(folder, ['run', '--client', client, ...(steps ? ['--steps', steps.join(',')] : [])], onEvent);
 
+// The generator works in Data/.work-mmaps through two junctions to Data/maps and Data/vmaps. The script of a package
+// (2.8.4 and later, never replaced by the launcher's copy) keeps a junction that exists, wherever it leads: one left by
+// a moved or copied repack leads elsewhere and every map fails (SupportDesk, 19/11). Checked here before each build: a
+// link that leads elsewhere is removed (the link only, never its target) and the script makes it again; a real folder
+// in its place is set aside, never deleted.
+function checkWorkLinks(folder) {
+  const work = path.join(folder, 'Data', '.work-mmaps');
+  const fixed = [];
+  for (const name of ['maps', 'vmaps']) {
+    const link = path.join(work, name);
+    let info;
+    try { info = fs.lstatSync(link); } catch { continue; }
+    let leads = '';
+    try { leads = fs.realpathSync.native(link); } catch {}
+    let want = '';
+    try { want = fs.realpathSync.native(path.join(folder, 'Data', name)); } catch {}
+    if (leads && want && leads.toLowerCase() === want.toLowerCase()) continue;
+    try {
+      if (info.isSymbolicLink()) fs.rmdirSync(link);
+      else fs.renameSync(link, `${link}-set-aside-${Date.now()}`);
+      fixed.push(name);
+    } catch {}
+  }
+  return fixed;
+}
+
 // The navigation maps keep being generated when the launcher closes; the next start reads their progress.
 const mmapsStarted = new Map();
 function startMmaps(folder, threads) {
@@ -115,6 +141,7 @@ function startMmaps(folder, threads) {
   const last = mmapsStarted.get(path.resolve(folder)) || 0;
   if (current.mmaps.running || Date.now() - last < 60000) return Promise.resolve({ pid: null, already: true });
   mmapsStarted.set(path.resolve(folder), Date.now());
+  checkWorkLinks(folder);
   return run(folder, ['mmaps', ...(threads ? ['--threads', String(threads)] : [])], undefined, { detached: true });
 }
 
@@ -198,7 +225,8 @@ function missingMmaps(folder) {
   const mm = readJson(path.join(folder, '.state', 'assemble.json'))?.mmaps || {};
   let have = new Set();
   try { have = new Set(fs.readdirSync(path.join(folder, 'Data', 'mmaps')).map(name => /^(\d{3,})\.mmap$/i.exec(name)).filter(Boolean).map(m => Number(m[1]))); } catch {}
-  return [...mapIds(folder)].filter(id => !have.has(id) && !(String(id) in (mm.maps || {})) && !(String(id) in (mm.failed || {}))).sort((a, b) => a - b);
+  // A map that could not be built is missing too: « Add missing » tries it again (SupportDesk, 19/11).
+  return [...mapIds(folder)].filter(id => !have.has(id) && !(String(id) in (mm.maps || {}))).sort((a, b) => a - b);
 }
 
 // Only the maps without navigation are built: every other map here is taken as built from the data as they are now,
@@ -211,7 +239,10 @@ function buildMissingMmaps(folder) {
   const mm = saved.mmaps = saved.mmaps || {};
   mm.maps = mm.maps || {};
   for (const id of mapIds(folder)) if (!missing.has(id) && !(String(id) in (mm.failed || {}))) mm.maps[String(id)] = mapHash(folder, id);
+  for (const id of missing) if (mm.failed) delete mm.failed[String(id)];
   delete mm.paused;
+  delete mm.error;
+  delete mm.errorAt;
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(saved, null, 1));
   mmapsStarted.delete(path.resolve(folder));
@@ -273,4 +304,4 @@ function clientKept(folder, client) {
 }
 function forgetKept(folder) { try { fs.rmSync(path.join(folder, KEPT), { force: true }); } catch {} }
 
-module.exports = { state, assemble, refreshScript, startMmaps, stopMmaps, pauseForUpdate, rebuildMmaps, clientChanged, keepClient, clientKept, forgetKept, clientPrint, worldImport, fetchMmaps, missingMmaps, buildMissingMmaps, mapHash, STEPS, busy };
+module.exports = { state, assemble, refreshScript, startMmaps, stopMmaps, pauseForUpdate, rebuildMmaps, clientChanged, keepClient, clientKept, forgetKept, clientPrint, worldImport, fetchMmaps, missingMmaps, buildMissingMmaps, mapHash, checkWorkLinks, STEPS, busy };

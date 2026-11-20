@@ -775,9 +775,13 @@ function clientBanner(asm) {
 function mmapsBanner(mm) {
   if (!mm || mm.complete) return '';
   const pct = mm.tilesTotal ? Math.min(99, Math.floor((100 * mm.tiles) / mm.tilesTotal)) : mm.total ? Math.floor((100 * mm.done) / mm.total) : 0;
-  if (!mm.running && Date.now() - (App.state.mmapsAsked || 0) < 60000) mm = { ...mm, running: true };
+  // Shown as running for a minute after the click, unless the build has already stopped with a reason since.
+  const asked = App.state.mmapsAsked || 0;
+  if (!mm.running && !(mm.error && mm.errorAt >= asked) && Date.now() - asked < 60000) mm = { ...mm, running: true };
+  // Stopped with a reason: said as it is, not as a pause (SupportDesk, 19/11).
+  if (mm.error && !mm.running) return `<div class="update-banner bad"><i class="dot"></i><span>${esc(t('assemble.mmapsStopped', 'Navigation maps of the bots: stopped at {done} of {total} maps. {error}', { done: mm.done, total: mm.total || '…', error: mm.error }))}</span><button class="button ghost small" data-action="assemble-mmaps">${esc(t('assemble.mmapsRetry', 'Try again'))}</button></div>`;
   if (mm.paused && !mm.running) return `<div class="update-banner"><i class="dot"></i><span>${esc(t('assemble.mmapsPausedText', 'Navigation maps of the bots: paused at {done} of {total} maps. Resume when you like; the maps already built are kept.', { done: mm.done, total: mm.total || '…' }))}</span><button class="button ghost small" data-action="assemble-mmaps">${esc(t('assemble.mmapsContinue', 'Resume'))}</button></div>`;
-  return `<div class="update-banner"><i class="dot"></i><span>${esc(mm.running ? t('assemble.mmapsRunning2', 'Navigation maps of the bots: {pct}% of the work done ({done} of {total} maps, the large continents come last), built in the background.', { done: mm.done, total: mm.total || '…', pct }) : t('assemble.mmapsPaused', 'Navigation maps of the bots: {done} of {total} maps. Until they are all built, bots may walk in straight lines.', { done: mm.done, total: mm.total || '…' }))}</span>${mm.running ? `<button class="button ghost small" data-action="assemble-mmaps-pause">${esc(t('assemble.mmapsPause', 'Pause'))}</button>` : `<button class="button ghost small" data-action="assemble-mmaps">${esc(mm.paused ? t('assemble.mmapsContinue', 'Resume') : t('assemble.mmapsResume', 'Build them now'))}</button>`}</div>`;
+  return `<div class="update-banner"><i class="dot"></i><span>${esc(mm.running ? t('assemble.mmapsRunning2', 'Navigation maps of the bots: {pct}% of the work done ({done} of {total} maps, the large continents come last), built in the background.', { done: mm.done, total: mm.total || '…', pct }) : t('assemble.mmapsPaused', 'Navigation maps of the bots: {done} of {total} maps. Until they are all built, bots may walk in straight lines.', { done: mm.done, total: mm.total || '…' }) + (mm.failed ? ` ${t('assemble.mmapsFailedCount', '{count} could not be built: Build them now tries them again.', { count: mm.failed })}` : ''))}</span>${mm.running ? `<button class="button ghost small" data-action="assemble-mmaps-pause">${esc(t('assemble.mmapsPause', 'Pause'))}</button>` : `<button class="button ghost small" data-action="assemble-mmaps">${esc(mm.paused ? t('assemble.mmapsContinue', 'Resume') : t('assemble.mmapsResume', 'Build them now'))}</button>`}</div>`;
 }
 
 function launcherBanner() {
@@ -989,6 +993,8 @@ Object.assign(App.actions, {
     App.state.launcherUpdate = status;
     const kind = status?.phase === 'error' ? 'error' : status?.phase === 'unavailable' ? 'info' : 'success';
     toast(status?.phase === 'unavailable' ? t('settings.launcherUnavailable', 'The launcher update is not available right now. You can keep playing: it will be tried again later.') : status?.phase === 'downloading' || status?.phase === 'downloaded' ? t('settings.launcherFound', 'A new launcher is being downloaded: the home page tells when it is ready.') : status?.phase === 'ready' ? t('settings.launcherUpToDateServer', 'Launcher {version}: up to date. The server has its own updates, on the home page.', { version: App.state.version }) : status?.message || t('settings.launcherUpToDate', 'Your launcher is up to date.'), kind);
+    // The server update window, if open, follows the launcher (a « Restart and update » once it is downloaded).
+    if ($('#dialog[open] .dialog-content.update')) showUpdate();
     // The server update card waits for this check: it is drawn again, and so is the About line.
     const line = $('#launcher-line');
     if (line) line.textContent = `${App.state.config.appName} · ${launcherLine(App.state.version, status)}`;

@@ -1,7 +1,7 @@
 {
   "name": "lrrry-launcher",
   "productName": "lrrry登录器",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "Open-source game launcher: signed client updates, addons, and a local server (repack + bots) with backups and upgrades.",
   "license": "MIT",
   "author": "CoA Launcher Lite contributors",
@@ -55,7 +55,7 @@
   },
   "lrrry": {
     "upstream": "Zyth45/squidbots-launcher",
-    "upstreamVersion": "0.4.4",
-    "note": "功能与上游 0.4.4 同步；本地 0.4.4/0.4.5 已发布过（上游当时还是 0.4.3），这次合并上游 0.4.4 后编 0.4.6，已装 0.4.5 的机器能收到更新。"
+    "upstreamVersion": "0.4.5",
+    "note": "功能与上游 0.4.5 同步；本地 0.4.4-0.4.6 已发布过（上游当时还是 0.4.3/0.4.4），合并上游 0.4.5 后编 0.4.7。"
   }
 }
