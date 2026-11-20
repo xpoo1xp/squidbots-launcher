@@ -615,7 +615,9 @@ Object.assign(App.actions, {
     if (!state?.behind) { toast(t('settings.upstreamNothing', '上游没有新提交，不用重新编译。')); return; }
     await App.api.upstreamSync();
     App.state.upstream = await App.api.upstreamState();
-    toast(t('settings.upstreamStarted', '已开始后台编译（约 1 小时）。编译期间别关登录器。'), 'success');
+    // By lrrry 2026-11-20: 默认值必须是英文且与各语言占位符一致（locales.test 会校验）；
+    // 这里没有 {log} 参数，所以默认值与 zh 词条都不带占位符。
+    toast(t('settings.upstreamStarted', 'Compiling in the background (about 1 hour). Do not close the launcher.'), 'success');
     showBuildProgress();     // 直接打开进度窗口
   }, button),
   // By lrrry 2026-11-12: 云端编译版（GitHub Release，走 gh-proxy 下载）
