@@ -34,6 +34,7 @@ const cloud = require('./cloud.cjs');
 // By lrrry 2026-11-15：更新完问一句要不要清理这次的临时产物
 const cleanup = require('./cleanup.cjs');
 const updateBackups = require('./update-backups.cjs');
+const settingsSince = require('./settings-since.cjs');
 const addonSync = require('./addon-sync.cjs');
 const manastormClient = require('./manastorm-client.cjs');
 const components = require('./components.cjs');
@@ -414,7 +415,7 @@ realms.setPinner((pid, name) => numa.pin(pid, name, settings.numaNode));
 
 function registerIpc() {
   handle('numa:nodes', () => numa.nodes());
-  handle('bootstrap', async () => ({ config: publicConfig(), settings, client: await clientInfo(), version: app.getVersion(), launcherUpdate: launcherUpdates.status, smoke: !!smokeDir, whatsNew: whatsNew() }));
+  handle('bootstrap', async () => ({ config: publicConfig(), settings, client: await clientInfo(), version: app.getVersion(), launcherUpdate: launcherUpdates.status, smoke: !!smokeDir, whatsNew: whatsNew(), settingsSince: settingsSinceList() }));
   handle('whatsnew:seen', async () => { await persist({ ...settings, lastSeenVersion: app.getVersion() }); return true; });
   handle('window', action => {
     if (action === 'minimize') window.minimize();
@@ -1434,6 +1435,15 @@ function registerIpc() {
     if (update.busy) throw new Error('An update is already running.');
     const removed = await updateBackups.removeOlder(folder);
     return { removed: removed.length, bytes: removed.reduce((sum, item) => sum + item.bytes, 0), state: repackUpdateState() };
+  });
+  // The play set aside by an undone update (after-* folders): listed on the Backups page, deleted only by the player.
+  handle('update:playSaved', () => { const folder = serverPath(); return folder ? updateBackups.playSaved(folder) : []; });
+  handle('update:removePlay', async (backup, name) => {
+    const folder = serverPath();
+    if (!folder) throw new Error('Choose the server folder first.');
+    if (update.busy) throw new Error('An update is already running.');
+    const removed = await updateBackups.removePlay(folder, text(backup, 120), text(name, 120));
+    return { bytes: removed.bytes };
   });
   handle('update:openLog', async () => { if (update.last?.logFile) shell.showItemInFolder(update.last.logFile); });
   handle('feed:open', async kind => {
@@ -2755,6 +2765,11 @@ async function closeWithNotice() {
   window?.close();
 }
 
+// The settings added or whose default changed since the player's previous launcher (the What's new tab, 3.2).
+function settingsSinceList() {
+  try { return settingsSince.since(require('./data/settings-since.json'), settings.previousVersion); } catch { return []; }
+}
+
 // The notes of the launcher versions newer than the one the player last saw, newest first. A player updating from
 // a launcher that did not record it sees the current version's notes; a fresh install sees none.
 let firstRunOfLauncher = false;
@@ -2778,6 +2793,9 @@ async function main() {
   // A fresh install has nothing « new » to show: this version counts as seen.
   firstRunOfLauncher = firstRun;
   if (firstRun) settings.lastSeenVersion = app.getVersion();
+  // After an update of the launcher: the version seen before it, kept until the next update (What's new of the settings).
+  const previous = settingsSince.previousOnStart(settings, app.getVersion(), firstRun);
+  if (previous) { settings = previous; await writeSettings(settingsFile, settings).catch(() => {}); }
   if (firstRun) {
     const locale = app.getLocale().toLowerCase();
     settings.language = locale.startsWith('fr') ? 'fr' : locale.startsWith('ru') ? 'ru' : locale.startsWith('zh') ? 'zh' : 'en';
