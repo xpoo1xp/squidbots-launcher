@@ -1288,10 +1288,38 @@
     "zh": "机器人轮流上下线"
    },
    "help": {
-    "en": "The realm keeps more bots than are online (twice as many by default) and swaps who is online from time to time, like real players. More bot accounts are created at the next start.",
-    "fr": "Le royaume garde plus de bots qu'il n'y en a en ligne (deux fois plus par défaut) et change de temps en temps ceux qui sont connectés, comme de vrais joueurs. Des comptes de bots en plus sont créés au prochain démarrage.",
-    "ru": "В мире больше ботов, чем онлайн (по умолчанию вдвое), и время от времени меняется, кто в игре, как у настоящих игроков. Новые аккаунты ботов создаются при следующем запуске.",
-    "zh": "国度保留的机器人多于在线数量（默认两倍），并不时更换在线的机器人，就像真实玩家一样。下次启动时会创建更多机器人账号。"
+    "en": "The realm keeps more bots than are online (1.5 times as many by default since 3.3, twice before) and swaps who is online from time to time, like real players. More bot accounts are created at the next start.",
+    "fr": "Le royaume garde plus de bots qu'il n'y en a en ligne (1,5 fois plus par défaut depuis la 3.3, deux fois avant) et change de temps en temps ceux qui sont connectés, comme de vrais joueurs. Des comptes de bots en plus sont créés au prochain démarrage.",
+    "ru": "В мире больше ботов, чем онлайн (по умолчанию в 1,5 раза с 3.3, раньше вдвое), и время от времени меняется, кто в игре, как у настоящих игроков. Новые аккаунты ботов создаются при следующем запуске.",
+    "zh": "国度保留的机器人多于在线数量（自 3.3 起默认 1.5 倍，之前为两倍），并不时更换在线的机器人，就像真实玩家一样。下次启动时会创建更多机器人账号。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.PeriodicOnlineOfflineRatio",
+   "file": "playerbots.conf",
+   "group": "levels",
+   "kind": "float",
+   "when": "restart",
+   "min": 1,
+   "max": 5,
+   "default": "1.5",
+   "offWhen": {
+    "key": "AiPlayerbot.EnablePeriodicOnlineOffline",
+    "values": [
+     "0"
+    ]
+   },
+   "label": {
+    "en": "Bots kept per bot online",
+    "fr": "Bots gardés par bot en ligne",
+    "ru": "Ботов на одного в сети",
+    "zh": "每个在线机器人保留的机器人数"
+   },
+   "help": {
+    "en": "With bots logging in and out in turns: 1,000 bots online keep 1.5 × 1,000 = 1,500 bots. 1.5 by default (2.0 before 3.3). Existing bots and accounts are never deleted.",
+    "fr": "Avec les bots qui se connectent à tour de rôle : 1 000 bots en ligne en gardent 1,5 × 1 000 = 1 500. 1,5 par défaut (2,0 avant la 3.3). Les bots et comptes existants ne sont jamais supprimés.",
+    "ru": "Когда боты заходят по очереди: 1000 ботов онлайн — всего 1,5 × 1000 = 1500 ботов. По умолчанию 1,5 (до 3.3 — 2,0). Существующие боты и аккаунты никогда не удаляются.",
+    "zh": "机器人轮流上下线时：1000 个在线机器人共保留 1.5 × 1000 = 1500 个。默认 1.5（3.3 之前为 2.0）。已有的机器人和账号不会被删除。"
    }
   },
   {
@@ -1559,10 +1587,10 @@
     "zh": "自给自足机器人"
    },
    "help": {
-    "en": "Below level 60, no gear is ever generated for bots: they only wear what they loot, earn from quests or get from you, and new bots level up by playing. At 60, bots are geared as usual for endgame. Off by default.",
-    "fr": "Sous le niveau 60, aucun équipement n'est fabriqué pour les bots : ils portent ce qu'ils ramassent, gagnent en quête ou reçoivent de vous, et les nouveaux bots montent en jouant. Au niveau 60, ils sont équipés comme d'habitude pour la fin de jeu. Désactivé par défaut.",
-    "ru": "До 60-го уровня ботам никогда не создаётся экипировка: они носят только то, что добыли, получили за задания или от вас, а новые боты растут, играя. На 60-м уровне боты экипируются как обычно для эндгейма. По умолчанию выключено.",
-    "zh": "60 级以下永远不为机器人生成装备：它们只穿戴拾取的、任务获得的或你给的装备，新机器人通过游玩升级。到 60 级时，机器人照常配备终局装备。默认关闭。"
+    "en": "No gear is ever generated for bots: they only wear what they loot, earn from quests or get from you, and new bots level up by playing. At 60 too, unless \"Auto-gear at level 60\" is on for the realm. Off by default.",
+    "fr": "Aucun équipement n'est fabriqué pour les bots : ils portent ce qu'ils ramassent, gagnent en quête ou reçoivent de vous, et les nouveaux bots montent en jouant. Au niveau 60 aussi, sauf si « Équipement automatique au niveau 60 » est activé pour le royaume. Désactivé par défaut.",
+    "ru": "Ботам никогда не создаётся экипировка: они носят только то, что добыли, получили за задания или от вас, а новые боты растут, играя. На 60-м уровне тоже, если для мира не включена «Автоэкипировка на 60-м уровне». По умолчанию выключено.",
+    "zh": "永远不为机器人生成装备：它们只穿戴拾取的、任务获得的或你给的装备，新机器人通过游玩升级。60 级时也是如此，除非该世界开启了“60 级自动配装”。默认关闭。"
    }
   },
   {
@@ -1578,11 +1606,12 @@
     "zh": "自给自足生效至等级"
    },
    "help": {
-    "en": "Highest level self-found applies to: above it, bots are geared as usual for the endgame. 59 by default (geared at 60). 80: self-loot at every level (the \"Auto-gear at level 60\" switch of Bot gear).",
-    "fr": "Plus haut niveau concerné par le self-found : au-dessus, les bots sont équipés comme d'habitude pour la fin de jeu. 59 par défaut (équipés à 60). 80 : self-loot à tous les niveaux (l'interrupteur « Équipement automatique au niveau 60 » d'Équipement des bots).",
-    "ru": "Самый высокий уровень self-found: выше боты экипируются как обычно для эндгейма. По умолчанию 59 (экипировка на 60). 80: self-loot на всех уровнях (переключатель «Автоэкипировка на 60-м уровне» в «Снаряжении ботов»).",
-    "zh": "自给自足适用的最高等级：高于此等级，机器人照常配备终局装备。默认 59（60 级配装）。 80：所有等级都自给自足（“机器人装备”中的“60 级自动配装”开关）。"
-   }
+    "en": "Highest level self-found applies to: above it, bots are geared as usual for the endgame. 80 by default: self-loot at every level, even at 60. 59: geared as usual at 60 (the \"Self-gear 1-59\" choice of the realm card).",
+    "fr": "Plus haut niveau concerné par le self-found : au-dessus, les bots sont équipés comme d'habitude pour la fin de jeu. 80 par défaut : self-loot à tous les niveaux, même au 60. 59 : équipés comme d'habitude au 60 (le choix « Self-gear 1-59 » de la carte du royaume).",
+    "ru": "Самый высокий уровень self-found: выше боты экипируются как обычно для эндгейма. По умолчанию 80: self-loot на всех уровнях, даже на 60-м. 59: обычная экипировка на 60-м (переключатель «Автоэкипировка на 60-м уровне»).",
+    "zh": "自给自足适用的最高等级：高于此等级，机器人照常配备终局装备。默认 80：所有等级都自给自足，60 级也是。59：60 级时照常配装（“60 级自动配装”开关）。"
+   },
+   "default": "80"
   },
   {
    "key": "AiPlayerbot.CoaSelfFound.StarterWeapon",
@@ -1608,25 +1637,6 @@
     "fr": "Sur un royaume self-found, un bot aléatoire qui n'a plus aucune arme reçoit l'arme de départ de sa classe, une seule fois dans sa vie ; rien d'autre n'est donné.",
     "ru": "На мире self-found случайный бот, у которого совсем не осталось оружия, один раз за жизнь получает стартовое оружие своего класса; больше ничего не выдаётся.",
     "zh": "在 self-found 服务器上，完全没有武器的随机机器人一生中会获得一次其职业的初始武器；不会给予其他任何东西。"
-   }
-  },
-  {
-   "key": "AiPlayerbot.CoaSelfFoundBotsPercent",
-   "file": "playerbots.conf",
-   "group": "selffound",
-   "kind": "int",
-   "when": "restart",
-   "label": {
-    "en": "Bots that clear dungeons (%)",
-    "fr": "Bots qui font les donjons (%)",
-    "ru": "Боты, проходящие подземелья (%)",
-    "zh": "刷副本的机器人（%）"
-   },
-   "help": {
-    "en": "Share of the random bots (0 to 100 %, always the same ones) that go through the dungeons of their level in parties of five, with Dungeon Clear, and wear what they loot. 0 = no party; -1 = automatic (20 on a self-found realm, 0 otherwise).",
-    "fr": "Part des bots aléatoires (0 à 100 %, toujours les mêmes) qui font les donjons de leur niveau en groupes de cinq, avec Dungeon Clear, et portent ce qu'ils y ramassent. 0 = aucun groupe ; -1 = automatique (20 en self-found, 0 sinon).",
-    "ru": "Доля случайных ботов (0–100 %, всегда одни и те же), которые проходят подземелья своего уровня группами по пять с Dungeon Clear и носят добытое. 0 = без групп; -1 = автоматически (20 в self-found, иначе 0).",
-    "zh": "随机机器人中（0 到 100 %，始终是同一批）以五人小队通过 Dungeon Clear 刷对应等级副本、并穿戴拾取装备的比例。0 = 不组队；-1 = 自动（自给自足国度为 20，否则为 0）。"
    }
   },
   {
@@ -1842,6 +1852,25 @@
     "fr": "Votre groupe de bots nettoie un donjon tout seul : le tank mène, attire les monstres et ramasse (dc on dans le canal du groupe).",
     "ru": "Ваша группа ботов сама зачищает подземелье: танк ведёт, пуллит и собирает добычу (dc on в чате группы).",
     "zh": "你的机器人小队自行清理副本：坦克带路、拉怪并拾取（在小队聊天中输入 dc on）。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaSelfFoundBotsPercent",
+   "file": "playerbots.conf",
+   "group": "dungeonclear",
+   "kind": "int",
+   "when": "restart",
+   "label": {
+    "en": "Bots sent to real dungeons (%)",
+    "fr": "Bots envoyés en vrai donjon (%)",
+    "ru": "Ботов в настоящих подземельях (%)",
+    "zh": "派往真实副本的机器人（%）"
+   },
+   "help": {
+    "en": "Share of the random bots (always the same ones) that clear the dungeons of their level in parties of five with Dungeon Clear, and wear only what they loot, at every level. -1 = automatic: 20 on a self-gear realm, 0 otherwise. 0 = no party. It does not choose the gear of the other bots: that is \"Bot gear\" on the realm card.",
+    "fr": "Part des bots aléatoires (toujours les mêmes) qui font les donjons de leur niveau en groupes de cinq avec Dungeon Clear, et ne portent que ce qu'ils ramassent, à tout niveau. -1 = automatique : 20 sur un royaume en self-gear, 0 sinon. 0 = aucun groupe. Ce réglage ne choisit pas l'équipement des autres bots : c'est « Équipement des bots » sur la carte du royaume.",
+    "ru": "Доля случайных ботов (всегда одних и тех же), которые проходят подземелья своего уровня группами по пять с Dungeon Clear и на любом уровне носят только добытое. -1 = автоматически: 20 в мире self-gear, иначе 0. 0 = без групп. Это не выбор снаряжения остальных ботов: для этого «Снаряжение ботов» в карточке мира.",
+    "zh": "随机机器人中（始终是同一批）以五人小队通过 Dungeon Clear 刷对应等级副本、并在任何等级都只穿戴拾取装备的比例。-1 = 自动：自给装备国度为 20，否则为 0。0 = 不组队。它不决定其他机器人的装备：那是世界卡片上的“机器人装备”。"
    }
   },
   {
@@ -2154,6 +2183,74 @@
    }
   },
   {
+   "key": "DungeonClear.DungeonQueueFill.Enable",
+   "file": "mod_dungeon_clear.conf",
+   "group": "dungeonclear",
+   "kind": "choice",
+   "when": "restart",
+   "default": "0",
+   "choices": [
+    {
+     "value": "0",
+     "label": {
+      "en": "Automatic (only while fewer than N players are online)",
+      "fr": "Automatique (seulement tant que moins de N joueurs sont en ligne)",
+      "ru": "Автоматически (только пока в сети меньше N игроков)",
+      "zh": "自动（仅在在线玩家少于 N 人时）"
+     }
+    },
+    {
+     "value": "1",
+     "label": {
+      "en": "Always on",
+      "fr": "Toujours actif",
+      "ru": "Всегда включено",
+      "zh": "始终开启"
+     }
+    }
+   ],
+   "label": {
+    "en": "Dungeon Finder bot fill",
+    "fr": "Bots pour compléter les groupes de la recherche de donjon",
+    "ru": "Боты в группах поиска подземелий",
+    "zh": "地下城查找器机器人补位"
+   },
+   "help": {
+    "en": "New in 3.3. Bots fill the parties of the Dungeon Finder. Automatic: only while fewer real players than the number below are online (bots not counted). Automatic with 0 below turns the fill off.",
+    "fr": "Nouveau en 3.3. Des bots complètent les groupes de la recherche de donjon. Automatique : seulement tant que moins de vrais joueurs que le nombre ci-dessous sont en ligne (bots non comptés). Automatique avec 0 ci-dessous coupe le remplissage.",
+    "ru": "Новое в 3.3. Боты дополняют группы поиска подземелий. Автоматически: только пока в сети меньше настоящих игроков, чем число ниже (боты не считаются). Автоматически с 0 ниже — заполнение выключено.",
+    "zh": "3.3 新增。机器人为地下城查找器的队伍补位。自动：仅在在线真实玩家少于下方数值时（不计机器人）。自动且下方为 0 时关闭补位。"
+   }
+  },
+  {
+   "key": "DungeonClear.DungeonQueueFill.MaxHumansOnline",
+   "file": "mod_dungeon_clear.conf",
+   "group": "dungeonclear",
+   "kind": "int",
+   "when": "restart",
+   "default": "5",
+   "min": 0,
+   "max": 1000,
+   "offWhen": {
+    "key": "DungeonClear.DungeonQueueFill.Enable",
+    "values": [
+     "1"
+    ]
+   },
+   "label": {
+    "en": "Fill parties with bots while fewer than this many players are online",
+    "fr": "Compléter les groupes avec des bots tant que moins de joueurs que ce nombre sont en ligne",
+    "ru": "Дополнять группы ботами, пока в сети меньше игроков, чем это число",
+    "zh": "在线玩家少于此数时用机器人补位"
+   },
+   "help": {
+    "en": "New in 3.3. Real players only, bots not counted. 0 = never automatic. 5 by default.",
+    "fr": "Nouveau en 3.3. Vrais joueurs seulement, bots non comptés. 0 = jamais en automatique. 5 par défaut.",
+    "ru": "Новое в 3.3. Только настоящие игроки, боты не считаются. 0 = никогда автоматически. По умолчанию 5.",
+    "zh": "3.3 新增。只计真实玩家，不计机器人。0 = 从不自动。默认 5。"
+   }
+  },
+  {
    "file": "playerbots.conf",
    "key": "AiPlayerbot.RandomBotJoinLfg",
    "group": "behaviour",
@@ -2339,10 +2436,33 @@
     "zh": "机器人使用坐骑的最低等级"
    },
    "help": {
-    "en": "From this level a bot uses its ground mount: in your group, it mounts up with you and gets off when you do. Lower it (for example to 1) so your low-level alts ride along with you. Default 20.",
-    "fr": "À partir de ce niveau, un bot utilise sa monture terrestre : dans votre groupe, il monte avec vous et descend quand vous descendez. Baissez-le (par exemple à 1) pour que vos alts de bas niveau vous suivent à cheval. Par défaut 20.",
-    "ru": "С этого уровня бот пользуется наземным ездовым животным: в вашей группе он садится верхом вместе с вами и спешивается, когда спешиваетесь вы. Понизьте (например, до 1), чтобы ваши альты низкого уровня ездили с вами. По умолчанию 20.",
-    "zh": "从此等级起，机器人会使用地面坐骑：在你的队伍中，它会和你一起上坐骑，你下坐骑时它也下。调低（例如 1）可让你的低等级小号随你一起骑乘。默认 20。"
+    "en": "From this level a bot uses its ground mount: in your group, it mounts up with you and gets off when you do. Lower it (for example to 1) so your low-level alts ride along with you. Default 5 (20 before 3.3).",
+    "fr": "À partir de ce niveau, un bot utilise sa monture terrestre : dans votre groupe, il monte avec vous et descend quand vous descendez. Baissez-le (par exemple à 1) pour que vos alts de bas niveau vous suivent à cheval. Par défaut 5 (20 avant la 3.3).",
+    "ru": "С этого уровня бот пользуется наземным ездовым животным: в вашей группе он садится верхом вместе с вами и спешивается, когда спешиваетесь вы. Понизьте (например, до 1), чтобы ваши альты низкого уровня ездили с вами. По умолчанию 5 (до 3.3 — 20).",
+    "zh": "从此等级起，机器人会使用地面坐骑：在你的队伍中，它会和你一起上坐骑，你下坐骑时它也下。调低（例如 1）可让你的低等级小号随你一起骑乘。默认 5（3.3 之前为 20）。"
+   },
+   "default": "5"
+  },
+  {
+   "key": "AiPlayerbot.MinEnchantingBotLevel",
+   "file": "playerbots.conf",
+   "group": "alts",
+   "kind": "int",
+   "when": "restart",
+   "min": 1,
+   "max": 80,
+   "default": "20",
+   "label": {
+    "en": "Bots enchant their gear from level",
+    "fr": "Les bots enchantent leur équipement dès le niveau",
+    "ru": "Боты зачаровывают снаряжение с уровня",
+    "zh": "机器人附魔装备的最低等级"
+   },
+   "help": {
+    "en": "From this level a bot gets the enchantments and gems of its level when its gear is looked after. Default 20 (60 before 3.3). Above the bots' highest level: no enchantment, no gem.",
+    "fr": "À partir de ce niveau, un bot reçoit les enchantements et les gemmes de son niveau quand son équipement est entretenu. Par défaut 20 (60 avant la 3.3). Au-dessus du niveau maximum des bots : ni enchantement ni gemme.",
+    "ru": "С этого уровня бот получает чары и камни своего уровня при обслуживании снаряжения. По умолчанию 20 (до 3.3 — 60). Выше максимального уровня ботов: ни чар, ни камней.",
+    "zh": "从此等级起，机器人在维护装备时会获得其等级的附魔和宝石。默认 20（3.3 之前为 60）。高于机器人最高等级：不附魔也不镶宝石。"
    }
   },
   {
@@ -2947,16 +3067,92 @@
    "kind": "bool",
    "when": "restart",
    "label": {
-    "en": "Keep the battleground results",
-    "fr": "Garder les résultats des champs de bataille",
-    "ru": "Сохранять результаты полей боя",
-    "zh": "保存战场结果"
+    "en": "Keep the battleground results (30 days)",
+    "fr": "Garder les résultats des champs de bataille (30 jours)",
+    "ru": "Сохранять результаты полей боя (30 дней)",
+    "zh": "保存战场结果（30 天）"
    },
    "help": {
-    "en": "Each battleground is recorded (scores, winners): the PvP page of the dashboard shows them. Off, the PvP page stays empty.",
-    "fr": "Chaque champ de bataille est enregistré (scores, vainqueurs) : la page JcJ du dashboard les affiche. Désactivé, la page JcJ reste vide.",
-    "ru": "Каждое поле боя записывается (счёт, победители): их показывает страница PvP дашборда. Выключено — страница PvP пустая.",
-    "zh": "记录每场战场（比分、胜方）：仪表盘的 PvP 页面会显示。关闭后 PvP 页面为空。"
+    "en": "Each battleground is recorded (scores, winners) for the PvP page of the dashboard; the bots module deletes the games older than 30 days (AiPlayerbot.CoaLive.PvpStatsKeepDays). Turned on once by the 3.3 update; your choice is kept afterwards. Off, the PvP page stays empty.",
+    "fr": "Chaque champ de bataille est enregistré (scores, vainqueurs) pour la page JcJ du dashboard ; le module des bots supprime les parties de plus de 30 jours (AiPlayerbot.CoaLive.PvpStatsKeepDays). Activé une fois par la mise à jour 3.3 ; votre choix est ensuite respecté. Désactivé, la page JcJ reste vide.",
+    "ru": "Каждое поле боя записывается (счёт, победители) для страницы PvP дашборда; модуль ботов удаляет игры старше 30 дней (AiPlayerbot.CoaLive.PvpStatsKeepDays). Включено один раз обновлением 3.3; дальше ваш выбор сохраняется. Выключено — страница PvP пустая.",
+    "zh": "记录每场战场（比分、胜方），供仪表盘的 PvP 页面显示；机器人模块会删除超过 30 天的对局（AiPlayerbot.CoaLive.PvpStatsKeepDays）。3.3 更新会将其开启一次；之后保留你的选择。关闭后 PvP 页面为空。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaWorld.ItemOrigin.Enable",
+   "file": "playerbots.conf",
+   "group": "dashboard",
+   "kind": "bool",
+   "when": "restart",
+   "default": "1",
+   "label": {
+    "en": "Record where each worn piece came from",
+    "fr": "Noter d'où vient chaque pièce portée",
+    "ru": "Записывать происхождение каждой надетой вещи",
+    "zh": "记录每件穿戴装备的来源"
+   },
+   "help": {
+    "en": "New in 3.3. For the armory of the dashboard: loot, quest, vendor, auction, auto-gear or simulated dungeon, for each piece a bot wears. On by default.",
+    "fr": "Nouveau en 3.3. Pour l'armurerie du dashboard : butin, quête, marchand, hôtel des ventes, équipement automatique ou donjon simulé, pour chaque pièce portée par un bot. Activé par défaut.",
+    "ru": "Новое в 3.3. Для оружейной панели: добыча, задание, торговец, аукцион, автоэкипировка или симулированное подземелье — для каждой вещи, которую носит бот. По умолчанию включено.",
+    "zh": "3.3 新增。用于面板的军械库：记录机器人每件装备来自掉落、任务、商人、拍卖行、自动配装还是模拟副本。默认开启。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaWorld.ItemOrigin.MinQuality",
+   "file": "playerbots.conf",
+   "group": "dashboard",
+   "kind": "int",
+   "when": "restart",
+   "min": 0,
+   "max": 5,
+   "default": "2",
+   "offWhen": {
+    "key": "AiPlayerbot.CoaWorld.ItemOrigin.Enable",
+    "values": [
+     "0"
+    ]
+   },
+   "label": {
+    "en": "Lowest quality recorded",
+    "fr": "Qualité minimale notée",
+    "ru": "Минимальное записываемое качество",
+    "zh": "记录的最低品质"
+   },
+   "help": {
+    "en": "New in 3.3. 2 = green and better (the default); 3 = blue and better.",
+    "fr": "Nouveau en 3.3. 2 = vert et mieux (le défaut) ; 3 = bleu et mieux.",
+    "ru": "Новое в 3.3. 2 = зелёные и лучше (по умолчанию); 3 = синие и лучше.",
+    "zh": "3.3 新增。2 = 绿色及以上（默认）；3 = 蓝色及以上。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaWorld.ItemOrigin.PurgeDays",
+   "file": "playerbots.conf",
+   "group": "dashboard",
+   "kind": "int",
+   "when": "restart",
+   "min": 0,
+   "max": 3650,
+   "default": "90",
+   "offWhen": {
+    "key": "AiPlayerbot.CoaWorld.ItemOrigin.Enable",
+    "values": [
+     "0"
+    ]
+   },
+   "label": {
+    "en": "Days an item origin is kept",
+    "fr": "Jours de conservation de l'origine des objets",
+    "ru": "Сколько дней хранить происхождение вещей",
+    "zh": "物品来源保留天数"
+   },
+   "help": {
+    "en": "New in 3.3. 90 by default; 0 = kept for ever.",
+    "fr": "Nouveau en 3.3. 90 par défaut ; 0 = gardé pour toujours.",
+    "ru": "Новое в 3.3. По умолчанию 90; 0 = хранить всегда.",
+    "zh": "3.3 新增。默认 90；0 = 永久保留。"
    }
   },
   {
@@ -4292,20 +4488,20 @@
   {
    "id": "self-found-world",
    "title": {
-    "en": "Solo self-found (1-59)",
-    "fr": "Solo self-found (1-59)",
-    "ru": "Solo self-found (1-59)",
-    "zh": "单人自给自足（1-59）"
+    "en": "Solo self-found (1-60)",
+    "fr": "Solo self-found (1-60)",
+    "ru": "Solo self-found (1-60)",
+    "zh": "单人自给自足（1-60）"
    },
    "summary": {
-    "en": "Bots level up by playing from level 1 to 59: their gear is never generated, they wear what they loot in the world and in dungeons, earn from quests or get from you. 20 % of them clear the dungeons of their level in parties of five (up to 4 parties at once). At 60 they are geared as usual for endgame. Random bots are recreated at level 1 (one-time, after a backup). Bot experience speed ×2. Every value is in the Solo self-found tab.",
-    "fr": "Les bots montent en jouant du niveau 1 au niveau 59 : leur équipement n'est jamais fabriqué, ils portent ce qu'ils ramassent dans le monde et en donjon, gagnent en quête ou reçoivent de vous. 20 % d'entre eux font les donjons de leur niveau en groupes de cinq (jusqu'à 4 groupes à la fois). Au niveau 60, ils sont équipés comme d'habitude pour la fin de jeu. Les bots aléatoires sont recréés au niveau 1 (une seule fois, après une sauvegarde). Vitesse d'expérience des bots ×2. Chaque valeur est dans l'onglet Solo self-found.",
-    "ru": "Боты растут, играя, с 1 по 59 уровень: экипировка им никогда не создаётся, они носят то, что добыли в мире и в подземельях, получили за задания или от вас. 20 % из них проходят подземелья своего уровня группами по пять (до 4 групп сразу). На 60-м уровне они экипируются как обычно для эндгейма. Случайные боты создаются заново с 1 уровня (один раз, после резервной копии). Скорость опыта ботов ×2. Все значения — во вкладке Solo self-found.",
-    "zh": "机器人从 1 级到 59 级通过游玩升级：永远不生成装备，只穿戴在野外和副本中拾取的、任务获得的或你给的装备。其中 20 % 以五人小队刷对应等级的副本（最多同时 4 支小队）。到 60 级时照常配备终局装备。随机机器人会在 1 级重新创建（仅一次，先备份）。机器人经验速度 ×2。所有数值都在“单人自给自足”标签页中。"
+    "en": "Bots level up by playing from level 1: their gear is never generated, they wear what they loot in the world and in dungeons, earn from quests or get from you. 20 % of them clear the dungeons of their level in parties of five (up to 4 parties at once). Even at 60 they keep what they found; \"Auto-gear at level 60\" on the realm card gears them as usual for endgame. Random bots are recreated at level 1 (one-time, after a backup). Bot experience speed ×2. Every value is in the Solo self-found tab.",
+    "fr": "Les bots montent en jouant dès le niveau 1 : leur équipement n'est jamais fabriqué, ils portent ce qu'ils ramassent dans le monde et en donjon, gagnent en quête ou reçoivent de vous. 20 % d'entre eux font les donjons de leur niveau en groupes de cinq (jusqu'à 4 groupes à la fois). Même au niveau 60, ils gardent ce qu'ils ont trouvé ; « Équipement automatique au niveau 60 », sur la carte du royaume, les équipe comme d'habitude pour la fin de jeu. Les bots aléatoires sont recréés au niveau 1 (une seule fois, après une sauvegarde). Vitesse d'expérience des bots ×2. Chaque valeur est dans l'onglet Solo self-found.",
+    "ru": "Боты растут, играя, с 1 уровня: экипировка им никогда не создаётся, они носят то, что добыли в мире и в подземельях, получили за задания или от вас. 20 % из них проходят подземелья своего уровня группами по пять (до 4 групп сразу). Даже на 60-м уровне они сохраняют найденное; «Автоэкипировка на 60-м уровне» в карточке мира экипирует их как обычно для эндгейма. Случайные боты создаются заново с 1 уровня (один раз, после резервной копии). Скорость опыта ботов ×2. Все значения — во вкладке Solo self-found.",
+    "zh": "机器人从 1 级起通过游玩升级：永远不生成装备，只穿戴在野外和副本中拾取的、任务获得的或你给的装备。其中 20 % 以五人小队刷对应等级的副本（最多同时 4 支小队）。即使到 60 级也保留自己找到的装备；世界卡片上的“60 级自动配装”可照常为其配备终局装备。随机机器人会在 1 级重新创建（仅一次，先备份）。机器人经验速度 ×2。所有数值都在“单人自给自足”标签页中。"
    },
    "changes": {
     "AiPlayerbot.CoaSelfFound": "1",
-    "AiPlayerbot.CoaSelfFoundMaxLevel": "59",
+    "AiPlayerbot.CoaSelfFoundMaxLevel": "80",
     "AiPlayerbot.CoaSelfFoundBotsPercent": "20",
     "AiPlayerbot.RandomBotXPRate": "2",
     "DungeonClear.SelfFound.MaxGroups": "4",

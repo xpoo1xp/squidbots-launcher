@@ -79,7 +79,9 @@ const REALM_STATE_TABLES = ['playerbots_random_bots', 'playerbots_coa_brain_usag
   'playerbots_guild_tasks', 'playerbots_preferred_mounts', 'coa_world_server_first', 'coa_world_guild_log', 'coa_economy_clock', 'coa_economy_market', 'coa_economy_orders'];
 const SEED_TABLES = ['updates', 'updates_include', 'worldstates', 'active_arena_season', 'playerbots_names', 'playerbots_guild_names',
   'playerbots_arena_team_names', 'coa_build_creator', 'coa_build_creator_enchant', 'coa_build_creator_item_type', 'coa_build_creator_spell',
-  'instance_reset', 'pool_quest_save'];
+  'instance_reset', 'pool_quest_save', 'addons', 'warden_action', 'world_state', 'mail_server_template', 'mail_server_template_conditions', 'mail_server_template_items'];
+// Of those, the rows without which the world does not start (ArenaSeasonMgr asserts on an empty active_arena_season).
+const STARTUP_ROWS = ['active_arena_season'];
 // Wildcard and Reborn start with 500 bots (user, 11/11): only a realm being created; one made before keeps its count.
 const DEFAULT_BOTS = 500;
 // The Squid World realm (user's decision, 11/11): 1000 bots, editable like any realm's count.
@@ -142,7 +144,8 @@ function copyDump(root, args, target) {
 // at its creation and left as they were are its starting values, not changes (0.4.1-beta.9 showed « 101 » on a realm
 // nobody had touched).
 function changedCount(key, own) {
-  const start = key === 'living' ? livingOwn() : {};
+  // Auto-gear at 60 off is written at the creation of every realm (3.2.2): not a change of the player either.
+  const start = key === 'living' ? livingOwn() : { 'playerbots.conf': { [AT60_OFF[0]]: AT60_OFF[1] } };
   return Object.entries(own).reduce((sum, [file, keys]) => sum + Object.entries(keys).filter(([name, value]) => String(value) !== start[file]?.[name]).length, 0);
 }
 async function realmFile(root, key) { return readJson(path.join(dirOf(root, key), 'realm.json')); }
@@ -168,12 +171,22 @@ async function readOwn(root, key) {
 // The creation values of a realm that later became the new defaults (users' rule, 13/11: an improvement reaches every
 // realm). A value still at an old creation default moves to the new one, once; any other value is the player's and stays.
 // The realm's settings.json is written into its configs at each start: the Builder's merge_conf cannot change it.
+// « Auto-gear at level 60 » off (3.2.2, user 24/11: « prochaine update on force ce champs à OFF pas d'autogear du tout
+// quand que le joueur le sélectionne pas »): CoaSelfFoundMaxLevel 80, self-loot at every level.
+const AT60_OFF = ['AiPlayerbot.CoaSelfFoundMaxLevel', '80'];
 const OLD_CREATION_DEFAULTS = [
   // Squid World made before 0.4.3 (livingOwn of 0.4.0 wrote 100, the first betas 150): no launch premium (Economie, 13/11).
   { id: 'launch-premium-0', key: 'living', file: 'playerbots.conf', setting: 'AiPlayerbot.CoaEconomy.LaunchCurve.LaunchPremiumPercent', old: ['100', '150'], now: '0' },
   // 3.2: simulated battlegrounds on Squid World (Pilote 21/11, by the users' rule of 13/11). Before 0.4.7 its creation
   // wrote nothing, so the realm followed CoA (off by default): no value of its own means never edited for it.
   { id: 'bgsim-3.2', key: 'living', file: 'playerbots.conf', setting: 'AiPlayerbot.CoaWorld.BgSim.Enable', old: [], absent: true, now: '1' },
+  // 3.2.2: Auto-gear at level 60 off on EVERY realm, once, whatever its value (the user's explicit decision, over the
+  // rule that an edited value stays). Marked in realm.json: a player who turns it on again afterwards is never undone.
+  // A realm made later gets it at its first read, so off is its creation default too.
+  { id: 'at60-off-3.2.2', key: '*', file: 'playerbots.conf', setting: AT60_OFF[0], force: true, now: AT60_OFF[1] },
+  // 3.2.2: server firsts off on Squid World (a 3.2.1 core can crash on them; Pilote 24/11). Its creation wrote 1: a value
+  // still at 1 goes to 0, once; a 0 stays. Turned on again later by the player, it is never undone.
+  { id: 'serverfirst-off-3.2.2', key: 'living', file: 'playerbots.conf', setting: 'AiPlayerbot.CoaWorld.ServerFirst.Enable', old: ['1'], now: '0' },
 ];
 // The Classic pack of 0.4.2 wrote these at their 0.4.2 defaults, which 3.1 turns on (Pilote, 14/11). A realm's value
 // moves to the 3.1 default only when the pack's own trace proves the pack wrote it (.coa-launcher\living-pack-undo.json:
@@ -192,13 +205,14 @@ const CLASSIC_316 = [
 const CLASSIC_MOVES = [{ id: 'classic-pack-3.1', items: CLASSIC_042, note: 'Classic pack of 0.4.2' }, { id: 'classic-pack-3.1.6', items: CLASSIC_316, note: 'Classic pack, 3.1.6 defaults' }];
 async function moveOldDefaults(root, key, own, saved) {
   const done = new Set(Array.isArray(saved.moved) ? saved.moved : []);
-  const due = OLD_CREATION_DEFAULTS.filter(item => item.key === key && !done.has(item.id));
+  const due = OLD_CREATION_DEFAULTS.filter(item => (item.key === key || item.key === '*') && !done.has(item.id));
   const classicDue = CLASSIC_MOVES.filter(move => !done.has(move.id));
   if (!due.length && !classicDue.length) return false;
   const lines = [];
   for (const item of due) {
     const value = own[item.file]?.[item.setting];
-    if (value === undefined ? item.absent : item.old.includes(String(value).trim())) { own[item.file] = { ...own[item.file], [item.setting]: item.now }; lines.push(`${item.setting} ${value ?? '(as CoA)'} -> ${item.now}`); }
+    const moves = item.force ? String(value ?? '').trim() !== item.now : value === undefined ? item.absent : item.old.includes(String(value).trim());
+    if (moves) { own[item.file] = { ...own[item.file], [item.setting]: item.now }; lines.push(`${item.setting} ${value ?? '(as CoA)'} -> ${item.now}`); }
     done.add(item.id);
   }
   if (classicDue.length) {
@@ -534,7 +548,9 @@ async function skipCoaAtStart(root) {
 // MySQL must run. Never touches a database that already exists (a realm removed by hand and created again keeps
 // its characters).
 // db: the MySQL calls (tests give their own, to check what is written where).
-async function create(root, key, { bots = key === 'living' ? LIVING_BOTS : DEFAULT_BOTS, notify = () => {}, name, db = { sql, copyDump } } = {}) {
+// keep: what a reset of the world carries from the old realm.json (the start with the server, switched off, and the
+// migrations already done, so a forced one is never applied again over the player's choice: e2e bench 24/11).
+async function create(root, key, { bots = key === 'living' ? LIVING_BOTS : DEFAULT_BOTS, notify = () => {}, name, db = { sql, copyDump }, keep = null } = {}) {
   const m = mode(key);
   const run = { sql: (_root, query) => db.sql(root, query), copyDump: (_root, args, target) => db.copyDump(root, args, target) };
   const exists = async database => (await run.sql(root, `SHOW DATABASES LIKE '${database}'`)) === database;
@@ -576,6 +592,8 @@ async function create(root, key, { bots = key === 'living' ? LIVING_BOTS : DEFAU
       const present = new Set((await run.sql(root, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'acore_characters'")).split(/\r?\n/));
       const seed = SEED_TABLES.filter(table => present.has(table));
       if (seed.length) await run.copyDump(root, ['--no-create-info', 'acore_characters', ...seed], chars);
+      const empty = await startupRowsMissing(root, chars, { sql: run.sql });
+      if (empty.length) throw new Error(`The characters database of Conquest of Azeroth has no rows in ${empty.join(', ')}: a realm made from it would not start.`);
     });
   }
   if (!(await exists(botsDb))) {
@@ -605,6 +623,11 @@ async function create(root, key, { bots = key === 'living' ? LIVING_BOTS : DEFAU
   await listRealm(root, { id, name: realmName, worldPort: p.worldPort }, run.sql);
 
   const saved = { key, id, name: realmName, worldPort: p.worldPort, raPort: p.raPort, autostart: true, created: new Date().toISOString() };
+  if (keep) {
+    saved.autostart = keep.autostart !== false;
+    if (keep.disabled) saved.disabled = keep.disabled;
+    if (Array.isArray(keep.moved)) saved.moved = [...keep.moved];
+  }
   await fsp.writeFile(path.join(dir, 'realm.json'), JSON.stringify(saved, null, 2));
   // A new realm starts with fewer bots than most CoA realms: one more world costs memory.
   const own = await ownSettings(root, key);
@@ -626,7 +649,7 @@ async function create(root, key, { bots = key === 'living' ? LIVING_BOTS : DEFAU
 }
 
 // The own values of the new living server (docs/LIVING-WORLDS-3.0.md), written once at its creation; the player changes
-// them later like any realm setting. Solo self-found as it is, the Living pack, the server firsts, and the economy of
+// them later like any realm setting. Solo self-found as it is, the Living pack, and the economy of
 // CoA Economie: an auction house that fills up gradually from the start, never empty, with no epics at first.
 function livingOwn({ ahMerged = true } = {}) {
   const own = {};
@@ -635,12 +658,13 @@ function livingOwn({ ahMerged = true } = {}) {
   for (const [key, value] of Object.entries(CATALOG.recipes.find(recipe => recipe.id === 'self-found-world')?.changes || {})) put(fileOf(key), key, value);
   for (const [key, value] of Object.entries(CATALOG.packs.find(pack => pack.id === 'living')?.changes || {})) if (ahMerged || key !== 'AiPlayerbot.CoaEconomy.AHBot.Enable') put(fileOf(key), key, value);
   const E = 'AiPlayerbot.CoaEconomy.';
-  // A realm that opens like a new official server (Pilote, 11/11): fresh start, launch curve, server firsts, self-loot,
+  // A realm that opens like a new official server (Pilote, 11/11): fresh start, launch curve, self-loot,
   // bot chat on. Written on this new realm only; an existing realm keeps the core's defaults.
-  put('playerbots.conf', 'AiPlayerbot.CoaWorld.ServerFirst.Enable', 1);
   put('playerbots.conf', 'AiPlayerbot.CoaFreshStart.Enable', 1);
   put('playerbots.conf', `${E}LaunchCurve.Enable`, 1);
   put('playerbots.conf', 'AiPlayerbot.CoaSelfFound', 1);
+  // Self-loot at every level: Auto-gear at level 60 is off until the player turns it on (3.2.2).
+  put('playerbots.conf', AT60_OFF[0], AT60_OFF[1]);
   put('playerbots.conf', 'AiPlayerbot.CoaLive.Chat.Enable', 1);
   // Guild officers answer players looking for a guild: on Squid World only, at its creation (Pilote, 13/11); 0 elsewhere.
   put('playerbots.conf', 'AiPlayerbot.CoaWorld.Guilds.AnswerAsk', 1);
@@ -1059,7 +1083,8 @@ async function clearOffline(root, { coa = false } = {}) {
 // settings (settings.json: LaunchCurve.*, AuctionHouseBot.*, the player's choices) are kept. The state files the
 // modules and the dashboard write for this realm go too; they are made again at its start. Nothing is lost for good:
 // the saved copy (Backups\<key>-reset-<date>) can be put back by restoreRealm.
-const RESETTABLE = new Set(['living']);
+// 0.5.0: every extra realm (its two databases are its own); never the CoA realm, whose characters are the repack's.
+const RESETTABLE = new Set(['living', 'wildcard', 'reborn', 'dawnrise']);
 // The name typed to confirm a reset against the realm's own name (realm.json: the name in the game's realm list, which
 // the player may have changed, « Malfurion »). Case and outer spaces do not count, accents do. public/js/realms.js
 // compares the same way (13/11: the page asked for « Squid World » and this check wanted « Malfurion »).
@@ -1091,9 +1116,10 @@ const realIo = () => ({ sql, dumpTo, loadFrom, create });
 // What a reset would erase, to show before it is confirmed: the players' characters of this realm (name, level), and
 // how many bots, guilds, auctions, mails and achievements.
 async function worldPreview(root, key, { io = realIo() } = {}) {
-  if (!RESETTABLE.has(key)) throw new Error('Only Squid World can be reset.');
-  const prefix = mode(key).prefix.toUpperCase();
-  const c = `acore_characters_${key}`;
+  if (!RESETTABLE.has(key)) throw new Error('Only an extra realm can be reset, not Conquest of Azeroth.');
+  return previewOf(root, `acore_characters_${key}`, mode(key).prefix.toUpperCase(), io);
+}
+async function previewOf(root, c, prefix, io) {
   const rows = (await io.sql(root, `SELECT c.name, c.level FROM ${c}.characters c JOIN acore_auth.account a ON a.id = c.account WHERE a.username NOT LIKE '${prefix}%' AND a.username NOT IN ('AHBOT', 'DCDRIVER') ORDER BY c.level DESC, c.name`))
     .split(/\r?\n/).filter(Boolean).map(line => { const [name, level] = line.split('\t'); return { name, level: Number(level) }; });
   const counts = (await io.sql(root, `SELECT (SELECT COUNT(*) FROM ${c}.characters c JOIN acore_auth.account a ON a.id = c.account WHERE a.username LIKE '${prefix}%'), (SELECT COUNT(*) FROM ${c}.guild), (SELECT COUNT(*) FROM ${c}.auctionhouse), (SELECT COUNT(*) FROM ${c}.mail), (SELECT COUNT(*) FROM ${c}.character_achievement)`))
@@ -1130,26 +1156,55 @@ async function backupRealm(root, key, { label = 'reset', io = realIo(), now = ne
 }
 
 // The reset itself: the player retyped the realm's name; saved first, then made new.
+// The rows without which the world stops at start, in a characters database: the tables of STARTUP_ROWS left empty.
+async function startupRowsMissing(root, database, io) {
+  const missing = [];
+  for (const table of STARTUP_ROWS) {
+    const count = Number(String(await io.sql(root, `SELECT COUNT(*) FROM ${database}.${table}`).catch(() => '0')).trim());
+    if (!(count > 0)) missing.push(table);
+  }
+  return missing;
+}
 async function resetWorld(root, key, { confirmName, io = realIo(), now = new Date() } = {}) {
-  if (!RESETTABLE.has(key)) throw new Error('Only Squid World can be reset.');
+  if (!RESETTABLE.has(key)) throw new Error('Only an extra realm can be reset, not Conquest of Azeroth.');
   const saved = await stoppedRealm(root, key);
   // The realm list shows « Name - Subtitle » as the name and a line under it: either is accepted.
   const shown = String(saved.name || '').split(' - ')[0];
   if (!sameRealmName(confirmName, saved.name) && !sameRealmName(confirmName, shown)) throw new Error(`The name typed is not ${shown}, the name of this realm in the game's realm list: nothing was reset.`);
+  // The new world is made from the rows of CoA's characters database (create): they must be there, or nothing is reset.
+  const source = await startupRowsMissing(root, 'acore_characters', io);
+  if (source.length) throw new Error(`The characters database of Conquest of Azeroth has no rows in ${source.join(', ')}: a new world made from it would not start. Nothing was reset.`);
   const preview = await worldPreview(root, key, { io });
   const backup = await backupRealm(root, key, { label: 'reset', io, now, preview });
   for (const database of realmDbs(key)) await io.sql(root, `DROP DATABASE IF EXISTS ${database}`);
   await io.sql(root, `DELETE FROM acore_auth.realmcharacters WHERE realmid = ${Number(saved.id)}`);
   for (const rel of RESET_STATE) await fsp.rm(path.join(dirOf(root, key), rel), { recursive: true, force: true });
   // Made again as a new realm, with its name, ports and settings (create keeps the values the player set).
-  await io.create(root, key, { name: saved.name });
+  await io.create(root, key, { name: saved.name, keep: { autostart: saved.autostart, disabled: saved.disabled, moved: saved.moved } });
+  // The auction house seller is made again by the module at the next start (AutoCharacter); a fixed guid of the old
+  // world in AuctionHouseBot.GUIDs would point at nobody: it goes back to 0 (Pilote, 24/11).
+  const sellerReset = await freeSellerGuid(root, key).catch(() => false);
+  const empty = await startupRowsMissing(root, `acore_characters_${key}`, io);
+  if (empty.length) throw new Error(`The new world has no rows in ${empty.join(', ')} and would not start. Put it back with Restore (${path.basename(backup.dir)}).`);
   const fresh = await realmFile(root, key);
   if (fresh) {
     fresh.autostart = saved.autostart !== false;
     if (saved.disabled) fresh.disabled = saved.disabled;
     await fsp.writeFile(path.join(dirOf(root, key), 'realm.json'), JSON.stringify(fresh, null, 2));
   }
-  return { backup: backup.dir, preview };
+  return { backup: backup.dir, preview, sellerReset };
+}
+
+// AuctionHouseBot.GUIDs of a realm (its own value, else the CoA bot server's) set back to 0 in the realm's own values.
+const SELLER_KEY = 'AuctionHouseBot.GUIDs';
+const sellerOf = text => (new RegExp(`^[ \t]*${SELLER_KEY.replace(/./g, '\.')}[ \t]*=[ \t]*(.*)$`, 'm').exec(text || '') || [])[1]?.trim().replace(/^"|"$/g, '');
+async function freeSellerGuid(root, key) {
+  const own = await ownSettings(root, key);
+  const base = await fsp.readFile(path.join(BOTS_CONFIGS(root), 'modules', 'mod_ahbot.conf'), 'utf8').catch(() => '');
+  const value = String(own['mod_ahbot.conf']?.[SELLER_KEY] ?? sellerOf(base) ?? '0').trim();
+  if (value === '' || value === '0') return false;
+  await saveSettings(root, key, [{ file: 'mod_ahbot.conf', key: SELLER_KEY, value: '0' }]);
+  return true;
 }
 
 // The saved copies of a realm (newest first), for the Restore button.
@@ -1166,7 +1221,7 @@ async function realmBackups(root, key) {
 // A saved copy put back: the realm as it is now is saved first (label before-restore), then its databases and its
 // folder are replaced by the copy's.
 async function restoreRealm(root, key, id, { io = realIo(), now = new Date() } = {}) {
-  if (!RESETTABLE.has(key)) throw new Error('Only Squid World can be reset.');
+  if (!RESETTABLE.has(key)) throw new Error('Only an extra realm can be reset, not Conquest of Azeroth.');
   if (!/^[A-Za-z0-9_.-]+$/.test(String(id || ''))) throw new Error('Unknown backup.');
   const dir = path.join(root, 'Backups', id);
   const info = await readJson(path.join(dir, 'backup.json'));
@@ -1184,4 +1239,54 @@ async function restoreRealm(root, key, id, { io = realIo(), now = new Date() } =
   return { restored: id, before: before.dir };
 }
 
-module.exports = { RESETTABLE, sameRealmName, worldPreview, backupRealm, resetWorld, realmBackups, restoreRealm, auctionPurgeSql, changedCount, imposedNow, lastWorldExit, endKind, logTail, realmEnd, stoppedOnPurpose, setPinner, livingOwn, clearOffline, setRealmName, ahbotSettingsOf, setAhbotSettingsOf, onlineRunning, shippedTables, syncShippedTables, MODES, queueMarked, memoryFor, neededMb, botsOnline, setDisabled, versionReady, modulesOf, setModule, coaAutostart, setCoaAutostart, skipCoaAtStart, anotherStarting, refreshBotConfigs, status, create, start, stop, stopAll, startMarked, setOptions, settingsOf, saveSettings, purgeBots, writeConfigs, setKey };
+// ---- Reset the world of the CoA realm (0.5.0, user 24/11). Its characters database is the repack's own: no realm folder
+// to make again. The way SquidBot gave (24/11, to be proven by the Builder's bench before the flag is lifted):
+// the whole server saved first; the structure of acore_characters (and its rows of updates) dumped, the database
+// dropped and made again from that structure (the repack runs with Updates.EnableDatabases = 0: the core would not
+// make it again); in acore_playerbots only the state tables tied to character guids emptied (the guids start again
+// from 1); auth kept whole (the bot accounts too), its counts of characters set to 0 and nobody online.
+const COA_CHARACTERS = 'acore_characters';
+const COA_BOT_STATE = ['playerbots_random_bots', 'playerbots_db_store', 'playerbots_guild_tasks', 'playerbots_custom_strategy', 'playerbots_equip_cache', 'playerbots_coa_soul', 'playerbots_coa_trust', 'playerbots_coa_mute', 'playerbots_coa_starter_weapon'];
+async function coaPreview(root, { io = realIo(), prefix = 'RNDBOT' } = {}) { return previewOf(root, COA_CHARACTERS, prefix, io); }
+function dumpArgs(root, args, file) {
+  return new Promise((resolve, reject) => execFile(path.join(root, 'mysql', 'bin', 'mysqldump.exe'), [...mysqlArgs(root), ...args, `--result-file=${file}`],
+    { windowsHide: true, timeout: 3600 * 1000, maxBuffer: 16 << 20 }, (error, stdout, stderr) => error ? reject(new Error(`Saving the structure failed: ${String(stderr || error.message).trim().split(/\r?\n/).pop()}`)) : resolve()));
+}
+// confirmName: the name of the CoA realm in the game's realm list, typed again. backup: () => the full saved copy (the
+// server's own Backups, made by the caller). The world must be stopped (checked by the caller with the repack's tools).
+async function resetCoa(root, { confirmName, realmName, backup, io = { ...realIo(), dumpArgs }, now = new Date(), prefix = 'RNDBOT' } = {}) {
+  const shown = String(realmName || '').split(' - ')[0];
+  if (!sameRealmName(confirmName, realmName) && !sameRealmName(confirmName, shown)) throw new Error(`The name typed is not ${shown}, the name of this realm in the game's realm list: nothing was reset.`);
+  const preview = await previewOf(root, COA_CHARACTERS, prefix, io);
+  const saved = await backup();
+  const dir = path.join(root, 'Backups', `coa-reset-${stampOf(now)}`);
+  await fsp.mkdir(dir, { recursive: true });
+  const structure = path.join(dir, 'acore_characters-structure.sql');
+  const seedFile = path.join(dir, 'acore_characters-seed.sql');
+  await io.dumpArgs(root, ['--no-data', '--routines', '--triggers', '--databases', COA_CHARACTERS], structure);
+  // The rows the server needs to start, as a new realm gets them (SEED_TABLES): without active_arena_season the world
+  // stops at start (ArenaSeasonMgr, user's bench 24/11), and the tables an applied update filled are not filled again.
+  const tables = new Set(String(await io.sql(root, `SELECT table_name FROM information_schema.tables WHERE table_schema = '${COA_CHARACTERS}'`)).split(/\r?\n/).map(name => name.trim()).filter(Boolean));
+  const seed = SEED_TABLES.filter(table => tables.has(table));
+  await io.dumpArgs(root, ['--no-create-info', COA_CHARACTERS, ...seed], seedFile);
+  // Without --databases the dump has no USE: it is put first, so the rows go back into the new database.
+  const seedText = await fsp.readFile(seedFile, 'utf8').catch(() => '');
+  await fsp.writeFile(seedFile, `USE \`${COA_CHARACTERS}\`;\n${seedText}`);
+  // Nothing is dropped unless the structure saved can make the database again, with the rows the world needs to start.
+  if (!/CREATE TABLE `characters`/.test(await fsp.readFile(structure, 'utf8').catch(() => ''))) throw new Error('The structure of acore_characters could not be saved: nothing was reset.');
+  const missing = ['updates', ...STARTUP_ROWS].filter(table => tables.has(table) && !new RegExp(`INSERT INTO \`?${table}\`? `).test(seedText));
+  if (missing.length) throw new Error(`The rows the server needs to start could not be saved (${missing.join(', ')}): nothing was reset.`);
+  await fsp.writeFile(path.join(dir, 'backup.json'), JSON.stringify({ kind: 'coa-reset', at: now.toISOString(), saved, preview, seed, files: ['acore_characters-structure.sql', 'acore_characters-seed.sql'] }, null, 2));
+  await io.sql(root, `DROP DATABASE IF EXISTS ${COA_CHARACTERS}`);
+  await io.loadFrom(root, structure);
+  await io.loadFrom(root, seedFile);
+  const present = new Set(String(await io.sql(root, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'acore_playerbots'")).split(/\r?\n/).map(name => name.trim()).filter(Boolean));
+  const emptied = COA_BOT_STATE.filter(table => present.has(table));
+  const empty = await startupRowsMissing(root, COA_CHARACTERS, io);
+  if (empty.length) throw new Error(`The new characters database has no rows in ${empty.join(', ')} and would not start. Put it back from the backup ${saved} (Server, Database backups, Restore).`);
+  for (const table of emptied) await io.sql(root, `TRUNCATE TABLE acore_playerbots.${table}`);
+  await io.sql(root, 'UPDATE acore_auth.realmcharacters SET numchars = 0 WHERE realmid = 1; UPDATE acore_auth.account SET online = 0');
+  return { backup: saved, structure: dir, preview, emptied };
+}
+
+module.exports = { RESETTABLE, coaPreview, resetCoa, COA_BOT_STATE, sellerOf, sameRealmName, worldPreview, backupRealm, resetWorld, realmBackups, restoreRealm, auctionPurgeSql, changedCount, imposedNow, lastWorldExit, endKind, logTail, realmEnd, stoppedOnPurpose, setPinner, livingOwn, clearOffline, setRealmName, ahbotSettingsOf, setAhbotSettingsOf, onlineRunning, shippedTables, syncShippedTables, MODES, queueMarked, memoryFor, neededMb, botsOnline, setDisabled, versionReady, modulesOf, setModule, coaAutostart, setCoaAutostart, skipCoaAtStart, anotherStarting, refreshBotConfigs, status, create, start, stop, stopAll, startMarked, setOptions, settingsOf, saveSettings, purgeBots, writeConfigs, setKey };

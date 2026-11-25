@@ -91,6 +91,13 @@ const APP_URL = `${SCHEME}://launcher/index.html`;
 const publicRoot = path.resolve(__dirname, '../public');
 const smokeArg = process.argv.find(arg => arg.startsWith('--smoke='));
 const smokeDir = smokeArg ? path.resolve(smokeArg.slice('--smoke='.length)) : '';
+// A preview shown to a player (COA_PREVIEW=1, 0.5.0): every window and confirmation opens, but the tasks that erase or
+// rebuild answer « demo » and touch nothing; their previews show made-up counts.
+const previewMode = process.env.COA_PREVIEW === '1';
+const DEMO_INERT = new Set(['realms:purge', 'repack:purgeBots', 'realms:reset', 'realms:restore', 'repack:resetWorld']);
+const DEMO_PREVIEW = new Set(['realms:resetPreview', 'repack:resetPreview']);
+// Reset the world of the CoA realm: written, not proven by a bench yet (24/11). Runs only with COA_RESET_COA=1.
+const coaResetReady = process.env.COA_RESET_COA === '1';
 
 if (process.env.COA_LAUNCHER_PROFILE) app.setPath('userData', path.resolve(process.env.COA_LAUNCHER_PROFILE));
 app.setName('lrrry登录器');
@@ -412,6 +419,8 @@ function publicConfig() {
   return {
     appName: config.appName,
     edition: config.edition,
+    preview: previewMode,
+    coaResetReady,
     hasFeed: !!config.feedUrl,
     hasMmaps: !!config.server?.mmapsUrl,
     // The repack updater: core, bots and addon come from one signed update; the old bots channel is not offered.
@@ -442,6 +451,8 @@ function handle(channel, action) {
     // Only the launcher page itself may call in.
     if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame || event.senderFrame.url !== APP_URL) return { ok: false, error: 'Request refused.' };
     const run = LENDS_MYSQL.has(channel) && serverControl() ? () => lendMysql(() => action(...args)) : LEAVES_MYSQL.has(channel) && serverControl() ? () => afterMysql(() => action(...args)) : () => action(...args);
+    if (previewMode && DEMO_INERT.has(channel)) return { ok: true, value: { demo: true } };
+    if (previewMode && DEMO_PREVIEW.has(channel)) return { ok: true, value: { demo: true, players: [{ name: 'Example', level: 60 }, { name: 'Sample', level: 23 }], bots: 1000, guilds: 42, auctions: 1250, mails: 380, achievements: 9600 } };
     try { return { ok: true, value: await run() }; }
     catch (error) { return { ok: false, error: error.message || 'Something went wrong.', code: error.code, folders: error.folders }; }
   });
@@ -1456,6 +1467,8 @@ function registerIpc() {
   });
   handle('update:clearClient', async () => { const paths = { ...settings.installPaths }; delete paths.addon; await persist({ ...settings, installPaths: paths }); return ''; });
   handle('update:report', () => { clipboard.writeText(supportReport()); return true; });
+  // A short line put on the clipboard by the main process (navigator.clipboard is refused when the window is not focused).
+  handle('clipboard:write', value => { clipboard.writeText(text(value, 500)); return true; });
   // « Delete the older backups » of the code 17 window: the same rule as before an update (the newest one stays).
   handle('update:freeBackups', async () => {
     const folder = serverPath();
@@ -1504,7 +1517,7 @@ function registerIpc() {
     const coa = (await requireControl().status()).some(service => /world/i.test(service.id) && service.state === 'running');
     await realms.clearOffline(serverPath(), { coa }).catch(() => {});
   };
-  const prepareStart = async () => { await new ServerConfig(serverPath()).removeBoms().catch(() => {}); await eco.wakeStopped(serverPath()).catch(() => {}); await fixManage(serverPath()).catch(() => {}); await applyCards(serverPath()).catch(() => {}); await network.applyNetwork(serverPath()).catch(() => {}); await modules.keepRotationOff(serverPath()); await quietLogs(serverPath()); };
+  const prepareStart = async () => { await new ServerConfig(serverPath()).removeBoms().catch(() => {}); await new ServerConfig(serverPath()).storeStatisticsOnce().catch(() => {}); await eco.wakeStopped(serverPath()).catch(() => {}); await fixManage(serverPath()).catch(() => {}); await applyCards(serverPath()).catch(() => {}); await network.applyNetwork(serverPath()).catch(() => {}); await modules.keepRotationOff(serverPath()); await quietLogs(serverPath()); };
   const startEverything = async () => {
     baseByRealm = false;
     await prepareStart();
@@ -1579,7 +1592,7 @@ function registerIpc() {
     const conf = await fs.readFile(path.join(serverPath(), 'CoA-Bots', 'Core', 'configs', 'modules', 'playerbots.conf'), 'utf8').catch(() => '');
     const bots = Number(/^[ \t]*AiPlayerbot\.MaxRandomBots[ \t]*=[ \t]*(\d+)/m.exec(conf)?.[1]);
     const info = world?.state === 'running' ? await live.raCommand(serverPath(), 'server info', 6000).then(live.parseInfo).catch(() => null) : null;
-    return { id: 1, state: world?.state || 'stopped', worldPort: world?.port, bots: Number.isFinite(bots) ? bots : null, players: info?.players ?? null, autostart: await realms.coaAutostart(serverPath()) };
+    return { id: 1, name: (await network.readNetwork(serverPath()).catch(() => null))?.name || '', state: world?.state || 'stopped', worldPort: world?.port, bots: Number.isFinite(bots) ? bots : null, players: info?.players ?? null, autostart: await realms.coaAutostart(serverPath()) };
   };
   const realmsStatus = async () => {
     // Screenshot tours only (--smoke): made-up realms, like COA_SMOKE_LIVE for the home page.
@@ -1715,11 +1728,33 @@ function registerIpc() {
     try { const done = await work(); await realmsLog(`${what}: done ${JSON.stringify(done ?? {})}`); return done; }
     catch (error) { await realmsLog(`${what}: FAILED ${error?.stack || error?.message || error}`); throw error; }
   };
-  handle('realms:purge', async (key, options) => { let done = null; await loggedTask(`new bots ${text(key, 12)}`, () => onePurge(realms.MODES[text(key, 12)]?.title || key, async () => { done = await realms.purgeBots(serverPath(), text(key, 12), { house: options?.house !== false }); return done; })); return { ...(await realmsStatus()), purged: done }; });
+  handle('realms:purge', async (key, options) => { let done = null; await loggedTask(`new bots ${text(key, 12)}`, () => onePurge(realms.MODES[text(key, 12)]?.title || key, async () => {
+    // 0.5.0: the realm saved first (Backups, restorable), unless the caller saved it already.
+    const saved = options?.backup === true ? await realms.backupRealm(serverPath(), text(key, 12), { label: 'new-bots' }) : null;
+    done = { ...(await realms.purgeBots(serverPath(), text(key, 12), { house: options?.house !== false })), backup: saved?.dir || '' };
+    return done;
+  })); return { ...(await realmsStatus()), purged: done }; });
   // Reset the world (Squid World only): what it erases, the reset itself (saved first), its saved copies and restoring one.
   handle('realms:resetPreview', key => withMysql(() => realms.worldPreview(serverPath(), text(key, 12))));
   handle('realms:reset', async (key, confirmName) => { let done = null; await loggedTask(`reset ${text(key, 12)} (typed « ${text(confirmName, 64)} »)`, () => oneServerJob(`resetting ${realms.MODES[text(key, 12)]?.title || key}`, () => withMysql(async () => { done = await realms.resetWorld(serverPath(), text(key, 12), { confirmName: text(confirmName, 64) }); return done; }))); return { ...(await realmsStatus()), reset: done }; });
   handle('realms:backups', key => realms.realmBackups(serverPath(), text(key, 12)));
+  // Reset the world of the CoA realm (0.5.0): what it erases, then the reset itself (saved first, name typed again).
+  handle('repack:resetPreview', () => withMysql(() => realms.coaPreview(serverPath())));
+  handle('repack:resetWorld', async confirmName => {
+    if (!coaResetReady) throw new Error('Reset the world of Conquest of Azeroth is not available yet: it waits for its test bench. Nothing was erased.');
+    const found = requireControl();
+    if ((await found.status()).some(service => service.id === 'world' && service.state !== 'stopped')) throw new Error('Stop the worldserver first.');
+    const realmName = (await network.readNetwork(serverPath())).name;
+    let done = null;
+    await loggedTask(`reset coa (typed « ${text(confirmName, 64)} »)`, () => oneServerJob('resetting Conquest of Azeroth', () => withMysql(async () => {
+      done = await realms.resetCoa(serverPath(), { confirmName: text(confirmName, 64), realmName, backup: async () => (await serverTools().backup.create({ label: 'coa-reset', reason: 'automatic' })).name });
+      // The auction house seller is made again by the module (AutoCharacter): a fixed guid of the old world goes back to 0.
+      const seller = realms.sellerOf(await modules.moduleConf(serverPath(), 'mod_ahbot.conf'));
+      if (seller && seller !== '0') { await modules.setModuleKeys(serverPath(), 'mod_ahbot.conf', { 'AuctionHouseBot.GUIDs': '0' }, ''); done.sellerReset = true; }
+      return done;
+    })));
+    return { ...(await realmsStatus()), reset: done };
+  });
   handle('realms:restore', async (key, id) => { let done = null; await loggedTask(`restore ${text(key, 12)} from ${text(id, 120)}`, () => oneServerJob(`restoring ${realms.MODES[text(key, 12)]?.title || key}`, () => withMysql(async () => { done = await realms.restoreRealm(serverPath(), text(key, 12), text(id, 120)); return done; }))); return { ...(await realmsStatus()), restored: done }; });
   handle('realms:disable', async (key, off) => { await withMysql(() => realms.setDisabled(serverPath(), text(key, 12), off === true)); return realmsStatus(); });
   handle('realms:openLogs', async key => { const error = await shell.openPath(path.join(serverPath(), 'Royaumes', text(key, 12).replace(/[^a-z]/g, ''), 'Logs')); if (error) throw new Error(error); });
@@ -1780,16 +1815,29 @@ function registerIpc() {
     const error = await shell.openPath(path.join(serverPath(), 'Core', 'Logs'));
     if (error) throw new Error(error);
   });
+  handle('repack:lastCrash', () => (serverPath() ? require('./verify.cjs').lastCrash(serverPath()) : null));
+  // Opens the newest crash report found by the launcher itself (no path comes from the page).
+  handle('repack:openCrash', async () => {
+    const crash = serverPath() ? await require('./verify.cjs').lastCrash(serverPath(), 24 * 60) : null;
+    if (!crash) throw new Error('No crash report.');
+    const error = await shell.openPath(crash.file);
+    if (error) throw new Error(error);
+  });
   handle('repack:openFolder', async () => {
     if (!serverPath()) throw new Error('Choose the server folder first.');
     const error = await shell.openPath(serverPath());
     if (error) throw new Error(error);
   });
-  handle('repack:purgeBots', async () => {
+  handle('repack:purgeBots', async options => {
     const found = requireControl();
     if (!config.server.commands.purgeBots || !inspectRepack(serverPath()).bots) throw new Error('The bots are not installed in this server.');
     if ((await found.status()).some(service => service.id === 'world' && service.state !== 'stopped')) throw new Error('Stop the worldserver first.');
-    return onePurge('Conquest of Azeroth', () => found.run(config.server.commands.purgeBots, 'purge-bots'));
+    // 0.5.0: the server saved first (Backups, restorable) when asked (the realm card); the wizard saves on its own.
+    return onePurge('Conquest of Azeroth', async () => {
+      const saved = options?.backup === true ? await serverTools().backup.create({ label: 'new-bots', reason: 'automatic' }) : null;
+      const result = await found.run(config.server.commands.purgeBots, 'purge-bots');
+      return saved ? { ...(result && typeof result === 'object' ? result : {}), backup: saved.name || saved.file || '' } : result;
+    });
   });
 
   // ---- the bot package ----
@@ -1868,7 +1916,9 @@ function registerIpc() {
     return { ...(await sqlConsole.run(serverPath(), String(query).slice(0, 20000), { allowChanges: allowChanges === true })), backup };
   });
   const verify = require('./verify.cjs');
-  const watch = { world: null, crashes: null, restarts: [], backupDay: '', ecoAt: 0, realms: {}, realmRestarts: {} };
+  const watch = { world: null, crashes: null, restarts: [], backupDay: '', ecoAt: 0, realms: {}, realmRestarts: {}, runningSince: 0, realmSince: {} };
+  // A world that stops within this time of reaching « running » failed at start: it is not started again by itself.
+  const EARLY_STOP_MS = 3 * 60 * 1000;
   // A realm started again after a crash: its world alone (MySQL and the authserver if they are not up), never CoA.
   const restartRealm = async key => { await realmBase(false); await realms.start(serverPath(), key); await requireControl().start('auth'); await realmsOnline(); };
   serverStartOnOpen = async () => {
@@ -1892,6 +1942,10 @@ function registerIpc() {
     const count = (await verify.crashes(root, 2).catch(() => [])).length;
     const crashed = watch.crashes !== null && count > watch.crashes;
     const before = watch.world;
+    // How long the world ran: one that stops in its first minutes failed at start, and starting it again would fail the
+    // same way (user's bench 24/11: a reset left a table empty, the world was started again and again).
+    if (world === 'running' && before !== 'running') watch.runningSince = Date.now();
+    const ranLong = Date.now() - (watch.runningSince || 0) >= EARLY_STOP_MS;
     Object.assign(watch, { world, crashes: count });
     if (before === 'starting' && world === 'running' && !window?.isFocused()) notifyUser('ready');
     // The CoA world ended without the launcher (it was running, no task of the launcher): a crash file, or no clean
@@ -1904,7 +1958,7 @@ function registerIpc() {
     if (coaEnd === 'crash') {
       // At most 3 restarts an hour: a world that crashes at every start is left stopped.
       watch.restarts = watch.restarts.filter(at => Date.now() - at < 3600000);
-      if (quiet && settings.restartWorldOnCrash && world === 'stopped' && watch.restarts.length < 3) { watch.restarts.push(Date.now()); notifyUser('restarted'); startEverything().catch(() => {}); }
+      if (quiet && settings.restartWorldOnCrash && world === 'stopped' && ranLong && watch.restarts.length < 3) { watch.restarts.push(Date.now()); notifyUser('restarted'); startEverything().catch(() => {}); }
       else notifyUser('crash');
     }
     // The realm worlds: one that was running and ended without the launcher stopping it is a crash, handled like the
@@ -1913,13 +1967,14 @@ function registerIpc() {
     for (const realm of realmList || []) {
       const was = watch.realms[realm.key];
       watch.realms[realm.key] = realm.state;
+      if (realm.state === 'running' && was !== 'running') watch.realmSince[realm.key] = Date.now();
       if (was !== 'running' || realm.state !== 'stopped' || realms.stoppedOnPurpose(realm.key)) continue;
       // A GM's .server shutdown stays stopped; a .server restart is started again once, not counted.
       const end = await realms.realmEnd(root, realm.key).catch(() => 'crash');
       if (end === 'shutdown') continue;
       if (end === 'restart') { if (quiet) restartRealm(realm.key).catch(() => {}); continue; }
       const restarts = watch.realmRestarts[realm.key] = (watch.realmRestarts[realm.key] || []).filter(at => Date.now() - at < 3600000);
-      if (quiet && settings.restartWorldOnCrash && restarts.length < 3) { restarts.push(Date.now()); notifyUser('restarted'); restartRealm(realm.key).catch(() => {}); }
+      if (quiet && settings.restartWorldOnCrash && Date.now() - (watch.realmSince[realm.key] || 0) >= EARLY_STOP_MS && restarts.length < 3) { restarts.push(Date.now()); notifyUser('restarted'); restartRealm(realm.key).catch(() => {}); }
       else notifyUser('crash');
     }
     // One automatic backup a day while MySQL runs (characters, accounts, bots), the last 7 kept.
@@ -1959,7 +2014,9 @@ function registerIpc() {
   handle('backup:create', async options => { await ensureMysql(); return serverTools().backup.create({ label: text(options?.label, 40), includeWorld: options?.includeWorld === true }); });
   handle('backup:restore', name => oneServerJob('the restore of a backup', async () => {
     await ensureMysql();
-    const world = config.server.services.find(service => service.id === 'world');
+    // The port of this repack's world (its Settings\repack.json, read by the control), not the default of the launcher's
+    // config: another server on 8085 made the restore refuse (e2e bench 24/11, world on 8095).
+    const world = serverControl()?.services.find(service => /world/i.test(service.id)) || config.server.services.find(service => service.id === 'world');
     await realms.stopAll(serverPath());
     return serverTools().backup.restore(text(name, 80), { worldPort: world?.port });
   }));

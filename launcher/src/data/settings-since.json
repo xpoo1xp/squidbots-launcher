@@ -1,7 +1,7 @@
 {
  "from": "0.3.59",
- "next": "0.4.7",
- "catalog": "64830ea14709b910",
+ "next": "0.5.0",
+ "catalog": "273cf78ae488aab0",
  "keys": {
   "worldserver.conf|CharactersPerRealm": {
    "added": "0.4.0"
@@ -226,7 +226,14 @@
    "added": "0.4.0"
   },
   "playerbots.conf|AiPlayerbot.CoaWorld.DungeonSim.GroupsPerFaction": {
-   "added": "0.4.0"
+   "added": "0.4.0",
+   "defaults": [
+    [
+     "0.5.0",
+     "2",
+     "0"
+    ]
+   ]
   },
   "playerbots.conf|AiPlayerbot.CoaWorld.Recovery.Enable": {
    "added": "0.4.0"
@@ -899,6 +906,96 @@
   },
   "playerbots.conf|AiPlayerbot.CoaEconomy.BotAuctions.BuyLog": {
    "added": "0.4.7"
+  },
+  "playerbots.conf|AiPlayerbot.PeriodicOnlineOfflineRatio": {
+   "added": "0.5.0"
+  },
+  "mod_dungeon_clear.conf|DungeonClear.DungeonQueueFill.Enable": {
+   "added": "0.5.0"
+  },
+  "mod_dungeon_clear.conf|DungeonClear.DungeonQueueFill.MaxHumansOnline": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.MinEnchantingBotLevel": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaWorld.ItemOrigin.Enable": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaWorld.ItemOrigin.MinQuality": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaWorld.ItemOrigin.PurgeDays": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.LevelupTeleportGuard": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.PvpStatsKeepDays": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantForSelf.PiecesPerStudy": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantForSelf.Reagents": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.SelfStudy.RestAreas": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.CityUnstick.Enable": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.CityUnstick.StillMinutes": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.City.Squares": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.City.SquareMaxBots": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaArrivalCheck": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.NpcStopAside": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaPathCheck": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaPathCheck.DelaySeconds": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLfgRolePriority": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.Coa.HideReplayedAchievements": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.Coa.AchievementAnnounceLog": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantForSelf.HourlyCount": {
+   "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.UseGroundMountAtMinLevel": {
+   "defaults": [
+    [
+     "0.5.0",
+     "20",
+     "5"
+    ]
+   ]
+  },
+  "playerbots.conf|AiPlayerbot.CoaSelfFoundMaxLevel": {
+   "defaults": [
+    [
+     "0.5.0",
+     "59",
+     "80"
+    ]
+   ]
   }
  }
 }

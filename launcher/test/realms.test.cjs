@@ -299,6 +299,7 @@ function fakeMysql() {
     db: {
       sql: async (_root, query) => {
         statements.push(query);
+        if (/^SELECT COUNT\(\*\) FROM acore_\w+\.active_arena_season/.test(query)) return '1';
         if (/^SELECT id, name FROM acore_auth\.realmlist/.test(query)) return '1\tConquest of Azeroth';
         if (/information_schema\.tables WHERE table_schema = 'acore_characters'/.test(query)) return 'characters\nupdates\nworldstates\nauctionhouse';
         if (/^SELECT COUNT\(\*\) FROM information_schema\.tables WHERE table_schema = 'acore_playerbots' AND table_name IN \('coa_bots_installed'/.test(query)) return '2';
@@ -340,7 +341,8 @@ test('the new living server: its own databases only, the launch mode imposed, it
   // Its own values: Solo self-found, the Living pack, the server firsts and the launch curve of the economy.
   const own = JSON.parse(fs.readFileSync(path.join(root, 'Royaumes', 'living', 'settings.json'), 'utf8'));
   assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaSelfFound'], '1');
-  assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaWorld.ServerFirst.Enable'], '1');
+  // Server firsts are no longer written (3.2.2, a 3.2.1 core can crash on them): the realm follows CoA (0).
+  assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaWorld.ServerFirst.Enable'], undefined);
   assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaLive.Enable'], '1');
   assert.strictEqual(own['playerbots.conf']['AiPlayerbot.CoaEconomy.LaunchCurve.StartStockPercent'], '15');
   assert.strictEqual(own['mod_dungeon_clear.conf']['DungeonClear.SelfFound.MaxGroups'], '4');
@@ -394,10 +396,11 @@ test('the new living server is only offered when the update tool of CoA Bots kno
 
 test('the Living World realm opens like a new server: its own values at creation (Pilote, 11/11)', () => {
   const own = realms.livingOwn()['playerbots.conf'];
-  for (const [key, value] of Object.entries({ 'AiPlayerbot.CoaFreshStart.Enable': '1', 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable': '1', 'AiPlayerbot.CoaWorld.ServerFirst.Enable': '1', 'AiPlayerbot.CoaSelfFound': '1', 'AiPlayerbot.CoaLive.Chat.Enable': '1', 'AiPlayerbot.LootNeedRollLevel': '2', 'AiPlayerbot.CoaWorld.BgSim.Enable': '1' })) assert.strictEqual(own[key], value, key);
+  for (const [key, value] of Object.entries({ 'AiPlayerbot.CoaFreshStart.Enable': '1', 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable': '1', 'AiPlayerbot.CoaSelfFound': '1', 'AiPlayerbot.CoaSelfFoundMaxLevel': '80', 'AiPlayerbot.CoaLive.Chat.Enable': '1', 'AiPlayerbot.LootNeedRollLevel': '2', 'AiPlayerbot.CoaWorld.BgSim.Enable': '1' })) assert.strictEqual(own[key], value, key);
   // The economy of a new Squid World (user's go, 13/11, values of Economie): gold is rare.
   for (const [key, value] of Object.entries({ BotStartGoldPercent: '0', PriceScalePercent: '60', 'LaunchCurve.LaunchPremiumPercent': '0', 'Artisans.LearnRareRecipes.Enable': '1', 'Artisans.MaterialsOnDelivery': '1' })) assert.strictEqual(own[`AiPlayerbot.CoaEconomy.${key}`], value, key);
   assert.strictEqual(own['AiPlayerbot.CoaEconomy.BotLevelGold'].split(',').length, 15);
+  assert.strictEqual(own['AiPlayerbot.CoaWorld.ServerFirst.Enable'], undefined);
   // Guild officers answer players looking for a guild: Squid World at creation only, never through the pack (Pilote, 13/11).
   assert.strictEqual(own['AiPlayerbot.CoaWorld.Guilds.AnswerAsk'], '1');
   assert.ok(!Object.hasOwn(require('../src/catalog.cjs').packs.find(pack => pack.id === 'living').changes, 'AiPlayerbot.CoaWorld.Guilds.AnswerAsk'));
@@ -494,7 +497,7 @@ test('New bots: the auctions of the realm\'s bots go with them, players\' auctio
   assert.throws(() => realms.auctionPurgeSql('coa'));
 });
 
-test('reset the world: Squid World only, its name typed again, saved whole first, then made new; a copy can be put back', async () => {
+test('reset the world: an extra realm only (never CoA), its name typed again, saved whole first, then made new; a copy can be put back', async () => {
   const root = repack();
   const dir = realmFolder(root, 'living', { id: 5, name: 'Malfurion', worldPort: 65511, raPort: 65512, autostart: false });
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ 'playerbots.conf': { 'AiPlayerbot.CoaEconomy.LaunchCurve.Enable': '1' } }));
@@ -506,6 +509,7 @@ test('reset the world: Squid World only, its name typed again, saved whole first
   const loaded = [];
   const dbs = new Set(['acore_characters_living', 'acore_playerbots_living']);
   let createFails = false;
+  let arenaRows = '1';
   const io = {
     sql: async (_root, query) => {
       queries.push(query);
@@ -515,6 +519,7 @@ test('reset the world: Squid World only, its name typed again, saved whole first
       if (dropped) dbs.delete(dropped[1]);
       if (/SELECT c\.name, c\.level/.test(query)) return 'Squid World\t12\nSquid Alt\t3';
       if (/SELECT \(SELECT COUNT/.test(query)) return '3234\t21\t2293\t2\t140';
+      if (/^SELECT COUNT\(\*\) FROM acore_\w+\.active_arena_season/.test(query)) return arenaRows;
       return '';
     },
     dumpTo: async (_root, database, file) => fs.writeFileSync(file, `-- ${database}\n`),
@@ -526,12 +531,19 @@ test('reset the world: Squid World only, its name typed again, saved whole first
     },
   };
   // Never the CoA realm nor another realm.
-  await assert.rejects(realms.resetWorld(root, 'wildcard', { confirmName: 'wildcard', io }), /Only Squid World/);
+  await assert.rejects(realms.resetWorld(root, 'coa', { confirmName: 'Conquest of Azeroth', io }), /Only an extra realm/);
+  assert.deepEqual([...realms.RESETTABLE].sort(), ['dawnrise', 'living', 'reborn', 'wildcard']);
   const preview = await realms.worldPreview(root, 'living', { io });
   assert.deepStrictEqual(preview, { players: [{ name: 'Squid World', level: 12 }, { name: 'Squid Alt', level: 3 }], bots: 3234, guilds: 21, auctions: 2293, mails: 2, achievements: 140 });
   // The name must be typed again.
   await assert.rejects(realms.resetWorld(root, 'living', { confirmName: 'Malfu', io }), /The name typed is not Malfurion/);
   assert.ok(!queries.some(query => /DROP/.test(query)), 'nothing dropped without the name');
+  // CoA's characters database without the rows the world needs to start (after a broken reset, user's bench 24/11):
+  // a new world made from it would not start, so nothing is reset.
+  arenaRows = '0';
+  await assert.rejects(realms.resetWorld(root, 'living', { confirmName: 'Malfurion', io }), /active_arena_season/);
+  assert.ok(!queries.some(query => /DROP/.test(query)), 'nothing dropped from an empty source');
+  arenaRows = '1';
   const done = await realms.resetWorld(root, 'living', { confirmName: ' malfurion ', io, now: new Date(2026, 10, 13, 1, 2, 3) });
   // Saved whole first: both databases and the folder, with what was erased.
   assert.strictEqual(path.basename(done.backup), 'living-reset-20261113-010203');
@@ -542,7 +554,7 @@ test('reset the world: Squid World only, its name typed again, saved whole first
   const drops = queries.filter(query => /DROP DATABASE/.test(query));
   assert.deepStrictEqual(drops, ['DROP DATABASE IF EXISTS acore_characters_living', 'DROP DATABASE IF EXISTS acore_playerbots_living']);
   assert.ok(queries.includes('DELETE FROM acore_auth.realmcharacters WHERE realmid = 5'));
-  assert.ok(!queries.some(query => /acore_characters\b(?!_)|acore_playerbots\b(?!_)/.test(query.replace(/acore_characters_living|acore_playerbots_living/g, ''))), 'the CoA databases are never touched');
+  assert.ok(!queries.filter(query => !/^SELECT COUNT\(\*\) FROM acore_characters\.active_arena_season$/.test(query)).some(query => /acore_characters\b(?!_)|acore_playerbots\b(?!_)/.test(query.replace(/acore_characters_living|acore_playerbots_living/g, ''))), 'the CoA databases are never touched (only read: its startup rows)');
   for (const rel of ['.state.json', path.join('Logs', 'bot-status.json'), path.join('Logs', 'squidbot')]) assert.ok(!fs.existsSync(path.join(dir, rel)), rel);
   // Its settings and its choice to start with the server stay.
   assert.ok(fs.existsSync(path.join(dir, 'settings.json')));
@@ -584,4 +596,64 @@ test('a realm creation that fails half-way drops the databases it made, never on
   again.db.copyDump = mysql.db.copyDump;
   await assert.rejects(realms.create(root, 'living', { db: again.db }), /Unknown database/);
   assert.deepEqual(again.statements.filter(query => /^DROP DATABASE/.test(query)), ['DROP DATABASE IF EXISTS acore_playerbots_living']);
+});
+
+test('reset the world of CoA: name typed again, saved, structure kept, database made again, bot state emptied (to be benched)', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'coa-reset-'));
+  const fsp = fs.promises;
+  const calls = [];
+  let seedRows = 'INSERT INTO `updates` VALUES (1);\nINSERT INTO `active_arena_season` VALUES (8,1);\n';
+  const io = (structure = 'CREATE TABLE `characters` (guid int);') => ({
+    sql: async (_root, query) => { calls.push(`sql ${query}`); if (/^SELECT COUNT\(\*\) FROM/.test(query)) return '1'; if (/table_schema = 'acore_characters'/.test(query)) return 'characters\nupdates\nupdates_include\nactive_arena_season\nworldstates\nmail_server_template'; if (/information_schema/.test(query)) return 'playerbots_random_bots\nplayerbots_coa_trust\nai_playerbot_texts'; if (/SELECT c\.name/.test(query)) return 'Thrall\t60'; if (/SELECT \(SELECT/.test(query)) return '1000\t3\t40\t12\t900'; return ''; },
+    dumpArgs: async (_root, args, file) => { calls.push(`dump ${args.join(' ')}`); await fsp.writeFile(file, args.includes('--no-data') ? structure : seedRows); },
+    loadFrom: async (_root, file) => { calls.push(`load ${path.basename(file)}`); },
+  });
+  const backup = async () => { calls.push('backup'); return 'saved.sql.gz'; };
+  await assert.rejects(realms.resetCoa(root, { confirmName: 'Other', realmName: 'My Realm - CoA', backup, io: io() }), /name typed is not My Realm/);
+  assert.equal(calls.length, 0);
+  // No structure saved: nothing is dropped.
+  await assert.rejects(realms.resetCoa(root, { confirmName: 'my realm', realmName: 'My Realm - CoA', backup, io: io('') }), /could not be saved/);
+  assert.ok(!calls.some(call => /DROP/.test(call)));
+  // The rows the world needs to start not saved (active_arena_season, user's bench 24/11): nothing is dropped either.
+  calls.length = 0;
+  const good = seedRows;
+  seedRows = 'INSERT INTO `updates` VALUES (1);\n';
+  await assert.rejects(realms.resetCoa(root, { confirmName: 'my realm', realmName: 'My Realm - CoA', backup, io: io() }), /active_arena_season/);
+  assert.ok(!calls.some(call => /DROP/.test(call)));
+  seedRows = good;
+  calls.length = 0;
+  const done = await realms.resetCoa(root, { confirmName: ' my realm ', realmName: 'My Realm - CoA', backup, io: io() });
+  const order = calls.map(call => call.split(' ').slice(0, 2).join(' '));
+  assert.ok(order.indexOf('backup') < order.findIndex(call => call === 'sql DROP'));
+  assert.ok(order.findIndex(call => call === 'sql DROP') < order.indexOf('load acore_characters-structure.sql'));
+  assert.ok(order.indexOf('load acore_characters-structure.sql') < order.indexOf('load acore_characters-seed.sql'));
+  assert.deepEqual(done.emptied, ['playerbots_random_bots', 'playerbots_coa_trust']);
+  assert.ok(calls.includes('sql TRUNCATE TABLE acore_playerbots.playerbots_random_bots'));
+  assert.ok(!calls.some(call => /ai_playerbot_texts/.test(call) && /TRUNCATE/.test(call)));
+  assert.ok(calls.some(call => /realmcharacters SET numchars = 0 WHERE realmid = 1/.test(call)));
+  assert.match(await fsp.readFile(path.join(done.structure, 'acore_characters-seed.sql'), 'utf8'), /^USE `acore_characters`;/);
+  assert.deepEqual(done.preview.players, [{ name: 'Thrall', level: 60 }]);
+  assert.deepEqual([realms.sellerOf('AuctionHouseBot.GUIDs = 1234'), realms.sellerOf('AuctionHouseBot.GUIDs = "0"'), realms.sellerOf('')], ['1234', '0', undefined]);
+});
+
+// e2e bench 24/11: a reset of the world makes the realm again (create). Without the migrations already done, the forced
+// one (Auto-gear at level 60 off) ran again over the player's Self-gear 1-59; the start with the server is kept too.
+test('a realm made again by a reset keeps its start with the server and its migrations: the choices of the player stay', async () => {
+  for (const keep of [null, { autostart: false, moved: ['launch-premium-0', 'bgsim-3.2', 'at60-off-3.2.2', 'serverfirst-off-3.2.2', 'classic-pack-3.1', 'classic-pack-3.1.6'] }]) {
+    const root = repack();
+    fs.writeFileSync(path.join(root, 'CoA-Bots', 'coa_common.py'), 'MYSQL_DATA_KNOWN = {"acore_characters_living", "acore_playerbots_living"}\n');
+    const dir = path.join(root, 'Royaumes', 'living');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ 'playerbots.conf': { 'AiPlayerbot.CoaSelfFound': '1', 'AiPlayerbot.CoaSelfFoundMaxLevel': '59', 'AiPlayerbot.MinRandomBots': '200', 'AiPlayerbot.MaxRandomBots': '200' } }));
+    await realms.create(root, 'living', { name: 'Malfurion', db: fakeMysql().db, keep });
+    await realms.status(root, { live: false }).catch(() => null);
+    const own = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8'))['playerbots.conf'];
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'realm.json'), 'utf8'));
+    if (keep) {
+      assert.equal(own['AiPlayerbot.CoaSelfFoundMaxLevel'], '59', 'Self-gear 1-59 stays');
+      assert.equal(saved.autostart, false);
+      assert.ok(saved.moved.includes('at60-off-3.2.2'));
+    } else assert.equal(own['AiPlayerbot.CoaSelfFoundMaxLevel'], '80', 'a realm made new gets the migration');
+    assert.equal(own['AiPlayerbot.MaxRandomBots'], '200', 'the population stays');
+  }
 });
