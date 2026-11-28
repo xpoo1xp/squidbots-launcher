@@ -75,6 +75,10 @@
   "AiPlayerbot.CoaSelfFound.Rolls",
   "AiPlayerbot.CoaEconomy.CraftForSelf.Enable",
   "AiPlayerbot.CoaEconomy.EnchantForSelf.Enable",
+  "AiPlayerbot.CoaEconomy.EnchantOrders.Enable",
+  "AiPlayerbot.CoaEconomy.Formulas.LearnHeld",
+  "AiPlayerbot.CoaEconomy.Formulas.RareDraw.Enable",
+  "AiPlayerbot.CoaEconomy.Formulas.Buy.Enable",
   "AiPlayerbot.CoaEconomy.SelfStudy.Enable",
   "AiPlayerbot.CoaWhy.Enable",
   "AiPlayerbot.CoaEconomy.BotAuctions.Shop.Enable",
@@ -86,7 +90,8 @@
   "AiPlayerbot.CoaLfgRolePriority",
   "AiPlayerbot.Coa.HideReplayedAchievements",
   "AiPlayerbot.CoaLive.NpcStopAside",
-  "AiPlayerbot.CoaLive.LevelupTeleportGuard"
+  "AiPlayerbot.CoaLive.LevelupTeleportGuard",
+  "AiPlayerbot.CoaLive.LootNeedRecipe"
  ],
  "groups": [
   {
@@ -1657,6 +1662,26 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaLive.FarMaps.Allow",
+   "file": "playerbots.conf",
+   "group": "lw-travellers",
+   "type": "bool",
+   "default": 0,
+   "when": "reload",
+   "label": {
+    "en": "Let random bots into Outland and Northrend",
+    "fr": "Laisser les bots aléatoires aller en Outreterre et au Norfendre",
+    "ru": "Пускать случайных ботов в Запределье и Нордскол",
+    "zh": "允许随机机器人进入外域和诺森德"
+   },
+   "help": {
+    "en": "New in 3.3.1. Off by default: random bots stay off Outland, the Blood Elf and Draenei isles and Northrend. On: they may go there by portal, boat, flight, hearthstone or quest, and stay. With a level cap of 60 no bot is sent to level in Outland or Northrend, nor to the Exodar or Silvermoon; the Blood Elf and Draenei starting zones (Eversong Woods, Ghostlands, Azuremyst Isle, Bloodmyst Isle) become levelling spots again. With the bots' max level above 60, bots over 60 level in Outland and Northrend as on a WotLK server.",
+    "fr": "Nouveau en 3.3.1. Désactivé par défaut : les bots aléatoires restent hors de l'Outreterre, des îles des Elfes de sang et des Draeneï, et du Norfendre. Activé : ils peuvent y aller par portail, bateau, vol, pierre de foyer ou quête, et y rester. Avec un niveau maximum de 60, aucun bot n'est envoyé monter de niveau en Outreterre ou au Norfendre, ni à l'Exodar ou à Lune-d'Argent ; les zones de départ des Elfes de sang et des Draeneï (bois des Chants éternels, terres Fantômes, île de Brume-Azur, île de Brume-Sang) redeviennent des lieux de progression. Avec un niveau maximum des bots au-dessus de 60, les bots de plus de 60 montent de niveau en Outreterre et au Norfendre, comme sur un serveur WotLK.",
+    "ru": "Новое в 3.3.1. По умолчанию выключено: случайные боты не появляются в Запределье, на островах эльфов крови и дренеев и в Нордсколе. Включено: они могут попасть туда порталом, кораблём, полётом, камнем возвращения или по заданию и остаться. При максимальном уровне 60 ни один бот не отправляется качаться в Запределье или Нордскол, а также в Экзодар или Луносвет; стартовые зоны эльфов крови и дренеев (Леса Вечной Песни, Призрачные земли, остров Лазурной Дымки, остров Кровавой Дымки) снова становятся местами прокачки. Если максимальный уровень ботов выше 60, боты старше 60-го уровня качаются в Запределье и Нордсколе, как на сервере WotLK.",
+    "zh": "3.3.1 新增。默认关闭：随机机器人不进入外域、血精灵与德莱尼的岛屿以及诺森德。开启：它们可以通过传送门、船、飞行、炉石或任务前往并停留。等级上限为 60 时，不会有机器人被派往外域或诺森德练级，也不会被派往埃索达或银月城；血精灵与德莱尼的新手区域（永歌森林、幽魂之地、秘蓝岛、秘血岛）重新成为练级地点。若机器人的最高等级高于 60，60 级以上的机器人会像在 WotLK 服务器上一样在外域和诺森德练级。"
+   }
+  },
+  {
    "file": "playerbots.conf",
    "when": "reload",
    "group": "lw-pvp",
@@ -2298,6 +2323,422 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaEconomy.EnchantOrders.Enable",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "bool",
+   "default": 1,
+   "when": "restart",
+   "label": {
+    "en": "Bots without Enchanting pay an enchanter bot to enchant their best piece",
+    "fr": "Les bots sans Enchantement paient un bot enchanteur pour enchanter leur meilleure pièce",
+    "ru": "Боты без Наложения чар платят боту-зачарователю за зачарование лучшего предмета",
+    "zh": "没有附魔专业的机器人付钱请附魔师机器人为其最好的装备附魔"
+   },
+   "help": {
+    "en": "New in 3.3.1. A bot resting in a city or an inn now and then has an enchanter bot online of its faction enchant its best piece with no permanent enchantment. It pays in real gold the reagents plus the enchanter's fee, given to that enchanter. A piece already enchanted is never touched.",
+    "fr": "Nouveau en 3.3.1. Un bot qui se repose en ville ou dans une auberge fait de temps en temps enchanter, par un bot enchanteur en ligne de sa faction, sa meilleure pièce sans enchantement permanent. Il paie en vrai or les composants et le prix de l'enchanteur, versés à cet enchanteur. Une pièce déjà enchantée n'est jamais touchée.",
+    "ru": "Новое в 3.3.1. Бот, отдыхающий в городе или таверне, время от времени просит бота-зачарователя своей фракции в сети зачаровать его лучший предмет без постоянного зачарования. Он платит настоящим золотом за реагенты и плату зачарователю, которая достаётся этому зачарователю. Уже зачарованный предмет не трогается.",
+    "zh": "3.3.1 新增。在城市或旅店休息的机器人会不时请同阵营在线的附魔师机器人为其最好的、没有永久附魔的装备附魔。它用真金支付材料费和附魔师的手工费，交给该附魔师。已附魔的装备绝不改动。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.EnchantOrders.MinLevel",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "int",
+   "default": 20,
+   "when": "restart",
+   "min": 1,
+   "max": 80,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.EnchantOrders.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Lowest level for enchantment orders",
+    "fr": "Niveau minimum des commandes d'enchantement",
+    "ru": "Минимальный уровень для заказов зачарований",
+    "zh": "附魔订单的最低等级"
+   },
+   "help": {
+    "en": "New in 3.3.1. 20 by default.",
+    "fr": "Nouveau en 3.3.1. 20 par défaut.",
+    "ru": "Новое в 3.3.1. По умолчанию 20.",
+    "zh": "3.3.1 新增。默认 20。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.EnchantOrders.IntervalHours",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "int",
+   "default": 8,
+   "when": "restart",
+   "min": 1,
+   "max": 168,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.EnchantOrders.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Hours between two orders of a bot (half from HighLevel)",
+    "fr": "Heures entre deux commandes d'un bot (moitié à partir du niveau haut)",
+    "ru": "Часов между двумя заказами бота (вдвое меньше с высокого уровня)",
+    "zh": "机器人两次订单间隔小时数（从高等级起减半）"
+   },
+   "help": {
+    "en": "New in 3.3.1. One piece per order. 8 by default.",
+    "fr": "Nouveau en 3.3.1. Une pièce par commande. 8 par défaut.",
+    "ru": "Новое в 3.3.1. Один предмет за заказ. По умолчанию 8.",
+    "zh": "3.3.1 新增。每次订单一件装备。默认 8。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.EnchantOrders.HighLevel",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "int",
+   "default": 60,
+   "when": "restart",
+   "min": 1,
+   "max": 80,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.EnchantOrders.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Level from which bots order twice as often",
+    "fr": "Niveau à partir duquel les bots commandent deux fois plus souvent",
+    "ru": "Уровень, с которого боты заказывают вдвое чаще",
+    "zh": "机器人订单频率翻倍的起始等级"
+   },
+   "help": {
+    "en": "New in 3.3.1. Below it, a green piece close to the bot's level can be enchanted too. 60 by default.",
+    "fr": "Nouveau en 3.3.1. En dessous, une pièce verte proche du niveau du bot peut aussi être enchantée. 60 par défaut.",
+    "ru": "Новое в 3.3.1. Ниже него может быть зачарован и зелёный предмет, близкий к уровню бота. По умолчанию 60.",
+    "zh": "3.3.1 新增。低于此等级时，接近机器人等级的绿色装备也可附魔。默认 60。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.EnchantOrders.MaxGoldPercent",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "int",
+   "default": 25,
+   "when": "restart",
+   "min": 0,
+   "max": 100,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.EnchantOrders.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Most of its gold one order may cost (%)",
+    "fr": "Part maximale de son or qu'une commande peut coûter (%)",
+    "ru": "Максимальная доля золота бота на один заказ (%)",
+    "zh": "一次订单最多花费其金币的百分比"
+   },
+   "help": {
+    "en": "New in 3.3.1. 25 % by default; 0 = no order can be paid.",
+    "fr": "Nouveau en 3.3.1. 25 % par défaut ; 0 = aucune commande ne peut être payée.",
+    "ru": "Новое в 3.3.1. По умолчанию 25 %; 0 = ни один заказ не может быть оплачен.",
+    "zh": "3.3.1 新增。默认 25%；0 = 无法支付任何订单。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.EnchantOrders.MaxCopperPerLevel",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "int",
+   "default": 10000,
+   "when": "restart",
+   "min": 0,
+   "max": 1000000,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.EnchantOrders.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Most one order may cost, in copper per level",
+    "fr": "Coût maximal d'une commande, en cuivre par niveau",
+    "ru": "Максимальная цена заказа, в меди за уровень",
+    "zh": "一次订单的最高花费（每级铜币）"
+   },
+   "help": {
+    "en": "New in 3.3.1. 10000 by default (1 gold per level); 0 = no order can be paid.",
+    "fr": "Nouveau en 3.3.1. 10000 par défaut (1 pièce d'or par niveau) ; 0 = aucune commande ne peut être payée.",
+    "ru": "Новое в 3.3.1. По умолчанию 10000 (1 золотой за уровень); 0 = ни один заказ не может быть оплачен.",
+    "zh": "3.3.1 新增。默认 10000（每级 1 金）；0 = 无法支付任何订单。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.EnchantOrders.FeePercent",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "int",
+   "default": 20,
+   "when": "restart",
+   "min": 0,
+   "max": 100,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.EnchantOrders.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Enchanter's fee, % of the reagents' price",
+    "fr": "Prix de l'enchanteur, en % du prix des composants",
+    "ru": "Плата зачарователю, % от цены реагентов",
+    "zh": "附魔师手工费（材料价格的百分比）"
+   },
+   "help": {
+    "en": "New in 3.3.1. The reagents are paid at their price (a vendor's, else the market's). 20 % by default.",
+    "fr": "Nouveau en 3.3.1. Les composants sont payés à leur prix (celui d'un marchand, sinon celui du marché). 20 % par défaut.",
+    "ru": "Новое в 3.3.1. Реагенты оплачиваются по их цене (торговца, иначе рынка). По умолчанию 20 %.",
+    "zh": "3.3.1 新增。材料按其价格支付（商人价，否则市场价）。默认 20%。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.EnchantOrders.MinFeePerLevel",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "type": "int",
+   "default": 50,
+   "when": "restart",
+   "min": 0,
+   "max": 100000,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.EnchantOrders.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Lowest fee, in copper per level",
+    "fr": "Prix minimum de l'enchanteur, en cuivre par niveau",
+    "ru": "Минимальная плата, в меди за уровень",
+    "zh": "最低手工费（每级铜币）"
+   },
+   "help": {
+    "en": "New in 3.3.1. 50 by default.",
+    "fr": "Nouveau en 3.3.1. 50 par défaut.",
+    "ru": "Новое в 3.3.1. По умолчанию 50.",
+    "zh": "3.3.1 新增。默认 50。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Formulas.LearnHeld",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "when": "restart",
+   "type": "bool",
+   "default": 1,
+   "label": {
+    "en": "Bots learn the recipes in their bags",
+    "fr": "Les bots apprennent les recettes de leurs sacs",
+    "ru": "Боты изучают рецепты из своих сумок",
+    "zh": "机器人学习背包中的配方"
+   },
+   "help": {
+    "en": "New in 3.3.1. At each study, a bot learns every recipe in its bags it may learn (one it does not know, of a profession it has, at its rank, level and reputation), and the recipe is used up, as for a player.",
+    "fr": "Nouveau en 3.3.1. À chaque étude, un bot apprend chaque recette de ses sacs qu'il peut apprendre (une qu'il ne connaît pas, d'un métier qu'il a, à son rang, son niveau et sa réputation), et la recette est consommée, comme pour un joueur.",
+    "ru": "Новое в 3.3.1. При каждом изучении бот учит каждый рецепт из своих сумок, который может выучить (неизвестный ему, его профессии, по его рангу, уровню и репутации), и рецепт расходуется, как у игрока.",
+    "zh": "3.3.1 新增。每次研究时，机器人会学习背包中所有可学习的配方（未掌握、属于其专业、符合其等级、角色等级和声望），配方会像玩家一样被消耗。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Formulas.RareDraw.Enable",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "when": "restart",
+   "type": "bool",
+   "default": 1,
+   "label": {
+    "en": "Enchanters learn a rare formula now and then (once a day, chance)",
+    "fr": "Les enchanteurs apprennent parfois une formule rare (une fois par jour, au hasard)",
+    "ru": "Зачарователи иногда учат редкую формулу (раз в день, случайно)",
+    "zh": "附魔师偶尔学会稀有配方（每天一次，随机）"
+   },
+   "help": {
+    "en": "New in 3.3.1. Once a day, an enchanter bot may learn one formula the world really gives (dropped by a creature or a chest, or sold by a vendor) that it could learn from the item and does not know yet: the \"super enchanters\".",
+    "fr": "Nouveau en 3.3.1. Une fois par jour, un bot enchanteur peut apprendre une formule que le monde donne vraiment (lâchée par une créature ou un coffre, ou vendue par un marchand), qu'il pourrait apprendre depuis l'objet et qu'il ne connaît pas encore : les « super enchanteurs ».",
+    "ru": "Новое в 3.3.1. Раз в день бот-зачарователь может выучить формулу, которую мир действительно даёт (с существа, из сундука или у торговца), которую он мог бы выучить с предмета и ещё не знает: «суперзачарователи».",
+    "zh": "3.3.1 新增。附魔师机器人每天可能学会一个世界中真实存在的配方（由生物或宝箱掉落，或由商人出售），它能从物品学习且尚未掌握：“超级附魔师”。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Formulas.RareDraw.Percent",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "when": "restart",
+   "type": "int",
+   "default": 25,
+   "min": 0,
+   "max": 100,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Formulas.RareDraw.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Daily chance of a rare formula (%)",
+    "fr": "Chance par jour d'une formule rare (%)",
+    "ru": "Ежедневный шанс редкой формулы (%)",
+    "zh": "每日获得稀有配方的几率（%）"
+   },
+   "help": {
+    "en": "New in 3.3.1. 25 % by default.",
+    "fr": "Nouveau en 3.3.1. 25 % par défaut.",
+    "ru": "Новое в 3.3.1. По умолчанию 25 %.",
+    "zh": "3.3.1 新增。默认 25%。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Formulas.RareDraw.MinSkill",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "when": "restart",
+   "type": "int",
+   "default": 225,
+   "min": 1,
+   "max": 450,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Formulas.RareDraw.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Lowest Enchanting skill for the rare formula",
+    "fr": "Compétence minimale en Enchantement pour la formule rare",
+    "ru": "Минимальный навык Наложения чар для редкой формулы",
+    "zh": "获得稀有配方的最低附魔技能"
+   },
+   "help": {
+    "en": "New in 3.3.1. 225 by default.",
+    "fr": "Nouveau en 3.3.1. 225 par défaut.",
+    "ru": "Новое в 3.3.1. По умолчанию 225.",
+    "zh": "3.3.1 新增。默认 225。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Formulas.Buy.Enable",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "when": "restart",
+   "type": "bool",
+   "default": 1,
+   "label": {
+    "en": "Enchanters buy formulas at vendors and the auction house",
+    "fr": "Les enchanteurs achètent des formules aux marchands et à l'hôtel des ventes",
+    "ru": "Зачарователи покупают формулы у торговцев и на аукционе",
+    "zh": "附魔师在商人和拍卖行购买配方"
+   },
+   "help": {
+    "en": "New in 3.3.1. An enchanter bot buys a formula it may learn and does not know, then learns it at once: at a vendor it stops at (with the reputation the formula asks) or at the auction house (the cheapest). One per stop.",
+    "fr": "Nouveau en 3.3.1. Un bot enchanteur achète une formule qu'il peut apprendre et ne connaît pas, puis l'apprend aussitôt : chez un marchand où il s'arrête (avec la réputation demandée par la formule) ou à l'hôtel des ventes (la moins chère). Une par arrêt.",
+    "ru": "Новое в 3.3.1. Бот-зачарователь покупает формулу, которую может выучить и не знает, и сразу её учит: у торговца, у которого останавливается (с нужной репутацией), или на аукционе (самую дешёвую). Одну за остановку.",
+    "zh": "3.3.1 新增。附魔师机器人会购买可学习且未掌握的配方并立即学习：在它停留的商人处（需达到配方要求的声望）或在拍卖行（最便宜的）。每次停留一个。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Formulas.Buy.MaxGoldPercent",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "when": "restart",
+   "type": "int",
+   "default": 25,
+   "min": 0,
+   "max": 100,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Formulas.Buy.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Most of its gold one formula may cost (%)",
+    "fr": "Part maximale de son or qu'une formule peut coûter (%)",
+    "ru": "Максимальная доля золота бота на одну формулу (%)",
+    "zh": "一个配方最多花费其金币的百分比"
+   },
+   "help": {
+    "en": "New in 3.3.1. 25 % by default; 0 = no purchase.",
+    "fr": "Nouveau en 3.3.1. 25 % par défaut ; 0 = aucun achat.",
+    "ru": "Новое в 3.3.1. По умолчанию 25 %; 0 = без покупок.",
+    "zh": "3.3.1 新增。默认 25%；0 = 不购买。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Formulas.Buy.MaxCopperPerLevel",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "when": "restart",
+   "type": "int",
+   "default": 10000,
+   "min": 0,
+   "max": 1000000,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Formulas.Buy.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Most one formula may cost, in copper per level",
+    "fr": "Coût maximal d'une formule, en cuivre par niveau",
+    "ru": "Максимальная цена формулы, в меди за уровень",
+    "zh": "一个配方的最高花费（每级铜币）"
+   },
+   "help": {
+    "en": "New in 3.3.1. 10000 by default (1 gold per level); 0 = no purchase.",
+    "fr": "Nouveau en 3.3.1. 10000 par défaut (1 pièce d'or par niveau) ; 0 = aucun achat.",
+    "ru": "Новое в 3.3.1. По умолчанию 10000 (1 золотой за уровень); 0 = без покупок.",
+    "zh": "3.3.1 新增。默认 10000（每级 1 金）；0 = 不购买。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Formulas.Buy.PlayerDelayHours",
+   "file": "playerbots.conf",
+   "group": "lw-crafting",
+   "when": "restart",
+   "type": "int",
+   "default": 24,
+   "min": 0,
+   "max": 168,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Formulas.Buy.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Hours a player's formula listing waits before a bot may buy it",
+    "fr": "Heures d'attente d'une formule mise en vente par un joueur avant qu'un bot puisse l'acheter",
+    "ru": "Сколько часов формула, выставленная игроком, ждёт, прежде чем бот сможет её купить",
+    "zh": "玩家挂售的配方需等待多少小时机器人才能购买"
+   },
+   "help": {
+    "en": "New in 3.3.1. So players get it first. 24 by default.",
+    "fr": "Nouveau en 3.3.1. Pour que les joueurs l'aient d'abord. 24 par défaut.",
+    "ru": "Новое в 3.3.1. Чтобы игроки успели первыми. По умолчанию 24.",
+    "zh": "3.3.1 新增。让玩家优先购买。默认 24。"
+   }
+  },
+  {
    "key": "AiPlayerbot.CoaEconomy.SelfStudy.Enable",
    "file": "playerbots.conf",
    "group": "lw-crafting",
@@ -2641,6 +3082,26 @@
     "fr": "Les bots ne jouent Besoin que sur les objets épiques ou mieux ; le reste est joué en Cupidité.",
     "ru": "Боты бросают «Нужно» только на эпические и лучшие предметы; на всё остальное — «Не откажусь».",
     "zh": "机器人仅对史诗及以上物品掷需求；其余物品掷贪婪。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaLive.LootNeedRecipe",
+   "file": "playerbots.conf",
+   "group": "lw-loot",
+   "type": "bool",
+   "default": 1,
+   "when": "reload",
+   "label": {
+    "en": "Bots roll Need on recipes they can learn",
+    "fr": "Les bots prennent Besoin sur les recettes qu'ils peuvent apprendre",
+    "ru": "Боты бросают «Нужно» на рецепты, которые могут выучить",
+    "zh": "机器人对可学习的配方掷需求"
+   },
+   "help": {
+    "en": "New in 3.3.1. In a group roll, a bot rolls Need on a recipe of any profession it can learn and does not know yet, and learns it in town. A real player's Need always wins.",
+    "fr": "Nouveau en 3.3.1. Dans un tirage de groupe, un bot prend Besoin sur une recette de n'importe quel métier qu'il peut apprendre et ne connaît pas encore, et l'apprend en ville. Le Besoin d'un vrai joueur gagne toujours.",
+    "ru": "Новое в 3.3.1. При розыгрыше в группе бот бросает «Нужно» на рецепт любой профессии, который он может выучить и ещё не знает, и учит его в городе. «Нужно» настоящего игрока всегда побеждает.",
+    "zh": "3.3.1 新增。在队伍掷骰中，机器人会对任何专业中它能学习且尚未掌握的配方掷需求，并在城镇中学习。真实玩家的需求总是优先。"
    }
   },
   {
@@ -4303,6 +4764,28 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaLive.StrandedMinutes",
+   "file": "playerbots.conf",
+   "group": "lw-citylife",
+   "type": "int",
+   "default": 10,
+   "when": "reload",
+   "min": 0,
+   "max": 1440,
+   "label": {
+    "en": "Free stranded bots after (minutes)",
+    "fr": "Libérer les bots bloqués après (minutes)",
+    "ru": "Освобождать застрявших ботов через (минут)",
+    "zh": "解救滞留机器人的等待时间（分钟）"
+   },
+   "help": {
+    "en": "New in 3.3.1. A random bot that has not moved for this long with nothing to wait for: in a group of bots its player left, it leaves the group and goes back to its own life; on its own, it just picks its next goal. Bots sitting, resting, fishing, crafting or in a capital are left alone. Never a bot grouped with a real player. 10 by default; 0 = off.",
+    "fr": "Nouveau en 3.3.1. Un bot aléatoire qui n'a pas bougé depuis ce temps sans rien à attendre : dans un groupe de bots que son joueur a quitté, il quitte le groupe et reprend sa propre vie ; seul, il choisit simplement son prochain objectif. Les bots assis, au repos, en train de pêcher, de fabriquer ou dans une capitale sont laissés tranquilles. Jamais un bot groupé avec un vrai joueur. 10 par défaut ; 0 = désactivé.",
+    "ru": "Новое в 3.3.1. Случайный бот, который не двигался столько времени и ничего не ждёт: в группе ботов, которую покинул его игрок, он покидает группу и возвращается к своей жизни; один — просто выбирает следующую цель. Сидящих, отдыхающих, рыбачащих, занятых ремеслом ботов и ботов в столице не трогают. Никогда — бот в группе с настоящим игроком. По умолчанию 10; 0 = выключено.",
+    "zh": "3.3.1 新增。随机机器人在这段时间内未移动且无事可等时：若在其玩家已离开的机器人队伍中，它会离开队伍并回到自己的生活；若独自一人，它只会选择下一个目标。坐着、休息、钓鱼、制作物品或身处主城的机器人不受影响。与真实玩家组队的机器人除外。默认 10；0 = 关闭。"
+   }
+  },
+  {
    "key": "AiPlayerbot.CoaLive.City.Squares",
    "file": "playerbots.conf",
    "group": "lw-citylife",
@@ -5791,6 +6274,26 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaEconomy.EnchantOrders.Log",
+   "file": "playerbots.conf",
+   "group": "lw-diagnostics",
+   "type": "bool",
+   "default": 0,
+   "when": "restart",
+   "label": {
+    "en": "Log each enchantment order (playerbots.coa)",
+    "fr": "Journal de chaque commande d'enchantement (playerbots.coa)",
+    "ru": "Записывать каждый заказ зачарования (playerbots.coa)",
+    "zh": "记录每个附魔订单（playerbots.coa）"
+   },
+   "help": {
+    "en": "New in 3.3.1. Diagnostic: each enchantment order, in the playerbots.coa log. The hourly count of orders comes with Hourly count of enchantments.",
+    "fr": "Nouveau en 3.3.1. Diagnostic : chaque commande d'enchantement, dans le journal playerbots.coa. Le compte horaire des commandes vient avec le compte des enchantements par heure.",
+    "ru": "Новое в 3.3.1. Диагностика: каждый заказ зачарования в журнале playerbots.coa. Ежечасный подсчёт заказов входит в ежечасный подсчёт зачарований.",
+    "zh": "3.3.1 新增。诊断：每个附魔订单写入 playerbots.coa 日志。订单的每小时统计包含在每小时附魔统计中。"
+   }
+  },
+  {
    "key": "AiPlayerbot.CoaEconomy.SelfStudy.Log",
    "file": "playerbots.conf",
    "group": "lw-diagnostics",
@@ -5946,6 +6449,10 @@
     "AiPlayerbot.CoaEconomy.SelfStudy.Enable": 1,
     "AiPlayerbot.CoaEconomy.SelfStudy.BuyReagents": 1,
     "AiPlayerbot.CoaEconomy.EnchantForSelf.Reagents": 1,
+    "AiPlayerbot.CoaEconomy.EnchantOrders.Enable": 1,
+    "AiPlayerbot.CoaEconomy.Formulas.LearnHeld": 1,
+    "AiPlayerbot.CoaEconomy.Formulas.RareDraw.Enable": 1,
+    "AiPlayerbot.CoaEconomy.Formulas.Buy.Enable": 1,
     "AiPlayerbot.CoaEconomy.SelfStudy.RestAreas": 1,
     "AiPlayerbot.CoaEconomy.BotAuctions.Shop.Enable": 1,
     "AiPlayerbot.CoaEconomy.RemoteBuy.Enable": 1,
@@ -5956,7 +6463,8 @@
     "AiPlayerbot.CoaLfgRolePriority": "1",
     "AiPlayerbot.Coa.HideReplayedAchievements": "1",
     "AiPlayerbot.CoaLive.NpcStopAside": "1",
-    "AiPlayerbot.CoaLive.LevelupTeleportGuard": "1"
+    "AiPlayerbot.CoaLive.LevelupTeleportGuard": "1",
+    "AiPlayerbot.CoaLive.LootNeedRecipe": 1
    }
   }
  ]

@@ -3156,6 +3156,130 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaWorld.ItemEvent.Enable",
+   "file": "playerbots.conf",
+   "group": "dashboard",
+   "kind": "bool",
+   "when": "restart",
+   "default": "1",
+   "label": {
+    "en": "Gear history",
+    "fr": "Historique de l'équipement",
+    "ru": "История снаряжения",
+    "zh": "装备历史"
+   },
+   "help": {
+    "en": "New in 3.3.1. Keeps the last gear events of each character (piece worn, enchantment put on) for the dashboard's character sheet. On by default.",
+    "fr": "Nouveau en 3.3.1. Garde les derniers événements d'équipement de chaque personnage (pièce portée, enchantement posé) pour la fiche de personnage du dashboard. Activé par défaut.",
+    "ru": "Новое в 3.3.1. Хранит последние события снаряжения каждого персонажа (надетая вещь, наложенное зачарование) для листа персонажа на панели. По умолчанию включено.",
+    "zh": "3.3.1 新增。保存每个角色最近的装备事件（穿上的装备、附上的附魔），用于面板的角色页。默认开启。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaWorld.ItemEvent.Keep",
+   "file": "playerbots.conf",
+   "group": "dashboard",
+   "kind": "int",
+   "when": "restart",
+   "min": 10,
+   "max": 200,
+   "default": "20",
+   "offWhen": {
+    "key": "AiPlayerbot.CoaWorld.ItemEvent.Enable",
+    "values": [
+     "0"
+    ]
+   },
+   "label": {
+    "en": "Gear history length",
+    "fr": "Longueur de l'historique de l'équipement",
+    "ru": "Длина истории снаряжения",
+    "zh": "装备历史长度"
+   },
+   "help": {
+    "en": "New in 3.3.1. Gear events kept per character (the dashboard shows the last 10); older ones are deleted every hour. 20 by default.",
+    "fr": "Nouveau en 3.3.1. Événements d'équipement gardés par personnage (le dashboard montre les 10 derniers) ; les plus anciens sont supprimés toutes les heures. 20 par défaut.",
+    "ru": "Новое в 3.3.1. Сколько событий снаряжения хранить на персонажа (панель показывает последние 10); более старые удаляются каждый час. По умолчанию 20.",
+    "zh": "3.3.1 新增。每个角色保留的装备事件数（面板显示最近 10 条）；更早的每小时删除一次。默认 20。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Events.Enable",
+   "file": "playerbots.conf",
+   "group": "dashboard",
+   "kind": "bool",
+   "when": "restart",
+   "default": "1",
+   "label": {
+    "en": "Write formulas learned and enchantment orders for the dashboard",
+    "fr": "Écrire les formules apprises et les commandes d'enchantement pour le dashboard",
+    "ru": "Записывать выученные формулы и заказы зачарований для панели",
+    "zh": "为面板记录学会的配方和附魔订单"
+   },
+   "help": {
+    "en": "New in 3.3.1. The server writes in the characters database the formulas a character learned beyond the trainers (from its bags, drawn, bought) and the enchantment orders an enchanter bot served, once a minute, off the world thread. On by default.",
+    "fr": "Nouveau en 3.3.1. Le serveur écrit dans la base des personnages les formules qu'un personnage a apprises hors des maîtres (depuis ses sacs, tirées, achetées) et les commandes d'enchantement servies par un bot enchanteur, une fois par minute, hors du fil du monde. Activé par défaut.",
+    "ru": "Новое в 3.3.1. Сервер записывает в базу персонажей формулы, выученные персонажем не у наставников (из сумок, выпавшие, купленные), и заказы зачарований, выполненные ботом-зачарователем, раз в минуту, вне потока мира. По умолчанию включено.",
+    "zh": "3.3.1 新增。服务器每分钟在角色数据库中记录角色在训练师之外学会的配方（来自背包、抽取、购买）以及附魔师机器人完成的附魔订单，不占用世界线程。默认开启。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Events.PurgeDays",
+   "file": "playerbots.conf",
+   "group": "dashboard",
+   "kind": "int",
+   "when": "reload",
+   "min": 0,
+   "max": 3650,
+   "default": "30",
+   "offWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Events.Enable",
+    "values": [
+     "0"
+    ]
+   },
+   "label": {
+    "en": "Days an enchantment order row is kept",
+    "fr": "Jours de conservation d'une commande d'enchantement",
+    "ru": "Сколько дней хранить запись о заказе зачарования",
+    "zh": "附魔订单记录保留天数"
+   },
+   "help": {
+    "en": "New in 3.3.1. 30 by default; 0 = kept for ever. The enchanters' totals are never purged by age.",
+    "fr": "Nouveau en 3.3.1. 30 par défaut ; 0 = gardé pour toujours. Les totaux des enchanteurs ne sont jamais purgés selon leur âge.",
+    "ru": "Новое в 3.3.1. По умолчанию 30; 0 = хранить всегда. Итоги зачарователей никогда не удаляются по возрасту.",
+    "zh": "3.3.1 新增。默认 30；0 = 永久保留。附魔师的汇总数据从不按时间清除。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.Events.FormulasPerCharacter",
+   "file": "playerbots.conf",
+   "group": "dashboard",
+   "kind": "int",
+   "when": "reload",
+   "min": 1,
+   "max": 10000,
+   "default": "300",
+   "offWhen": {
+    "key": "AiPlayerbot.CoaEconomy.Events.Enable",
+    "values": [
+     "0"
+    ]
+   },
+   "label": {
+    "en": "Formula rows kept per character",
+    "fr": "Formules gardées par personnage",
+    "ru": "Сколько записей о формулах хранить на персонажа",
+    "zh": "每个角色保留的配方记录数"
+   },
+   "help": {
+    "en": "New in 3.3.1. Each character keeps its last ones. 300 by default.",
+    "fr": "Nouveau en 3.3.1. Chaque personnage garde les dernières. 300 par défaut.",
+    "ru": "Новое в 3.3.1. Каждый персонаж хранит последние. По умолчанию 300.",
+    "zh": "3.3.1 新增。每个角色保留最近的记录。默认 300。"
+   }
+  },
+  {
    "key": "Ascension.CallboardCache.ReleaseStage",
    "file": "coa.conf",
    "group": "progression",

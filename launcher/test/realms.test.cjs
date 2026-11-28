@@ -49,6 +49,54 @@ test('without any realm, the server calls change nothing', async () => {
   assert.strictEqual(snapshot(root), before);
 });
 
+test('a realm reads the Lua scripts of CoA (ALE.ScriptPath made absolute), only when CoA has ALE', async () => {
+  const root = repack();
+  const dir = realmFolder(root, 'living');
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'realm.json'), 'utf8'));
+  await realms.writeConfigs(root, 'living', saved);
+  assert.ok(!fs.existsSync(path.join(dir, 'configs', 'modules', 'mod_ale.conf')));
+  const ale = path.join(root, 'CoA-Bots', 'Core', 'configs', 'modules', 'mod_ale.conf');
+  fs.writeFileSync(`${ale}.dist`, 'ALE.Enabled = 0\nALE.ScriptPath = "lua_scripts"\n');
+  await realms.writeConfigs(root, 'living', saved);
+  const copy = path.join(dir, 'configs', 'modules', 'mod_ale.conf');
+  const core = path.join(root, 'CoA-Bots', 'Core').replace(/\\/g, '/');
+  assert.strictEqual(value(copy, 'ALE.ScriptPath'), `"${core}/lua_scripts"`);
+  assert.strictEqual(value(copy, 'ALE.Enabled'), '0');
+  fs.writeFileSync(ale, 'ALE.Enabled = 1\nALE.ScriptPath = "scripts/lua"\n');
+  await realms.writeConfigs(root, 'living', saved);
+  assert.strictEqual(value(copy, 'ALE.ScriptPath'), `"${core}/scripts/lua"`);
+  assert.strictEqual(value(copy, 'ALE.Enabled'), '1');
+  assert.strictEqual(fs.readFileSync(ale, 'utf8'), 'ALE.Enabled = 1\nALE.ScriptPath = "scripts/lua"\n');
+});
+
+test('Dawnrise on: the realm logs ALE at info (« Executed N Lua scripts »), never over a logger the player set', async () => {
+  const root = repack();
+  const dir = realmFolder(root, 'living');
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'realm.json'), 'utf8'));
+  const ws = path.join(dir, 'configs', 'worldserver.conf');
+  const ale = path.join(root, 'CoA-Bots', 'Core', 'configs', 'modules', 'mod_ale.conf');
+  fs.writeFileSync(ale, 'ALE.Enabled = 1\nALE.ScriptPath = "lua_scripts"\n');
+  await realms.writeConfigs(root, 'living', saved);
+  assert.strictEqual(value(ws, 'Logger.ALE'), undefined, 'ALE on without the Lua of Dawnrise: nothing added');
+  const lua = path.join(root, 'CoA-Bots', 'Core', 'lua_scripts', 'dawnrise');
+  fs.mkdirSync(lua, { recursive: true });
+  fs.writeFileSync(path.join(lua, 'island.lua'), '-- island');
+  await realms.writeConfigs(root, 'living', saved);
+  assert.strictEqual(value(ws, 'Logger.ALE'), '4,Console ALELog');
+  assert.strictEqual(value(ws, 'Appender.ALELog'), '2,4,0,ALE.log,w');
+  // The player's own logger in CoA's worldserver.conf stays as it is.
+  const coa = path.join(root, 'CoA-Bots', 'Core', 'configs', 'worldserver.conf');
+  fs.appendFileSync(coa, 'Logger.ALE=5,Console\n');
+  await realms.writeConfigs(root, 'living', saved);
+  assert.strictEqual(value(ws, 'Logger.ALE'), '5,Console');
+  assert.strictEqual(value(ws, 'Appender.ALELog'), undefined);
+  // Dawnrise off (ALE off): nothing added.
+  fs.writeFileSync(coa, fs.readFileSync(coa, 'utf8').replace('Logger.ALE=5,Console\n', ''));
+  fs.writeFileSync(ale, 'ALE.Enabled = 0\nALE.ScriptPath = "lua_scripts"\n');
+  await realms.writeConfigs(root, 'living', saved);
+  assert.strictEqual(value(ws, 'Logger.ALE'), undefined);
+});
+
 test('a realm is offered only when the installed update tool knows its databases', async () => {
   const old = repack({ knowsRealms: false });
   assert.ok((await realms.status(old, { live: false })).realms.every(realm => realm.ready === false));
@@ -656,4 +704,13 @@ test('a realm made again by a reset keeps its start with the server and its migr
     } else assert.equal(own['AiPlayerbot.CoaSelfFoundMaxLevel'], '80', 'a realm made new gets the migration');
     assert.equal(own['AiPlayerbot.MaxRandomBots'], '200', 'the population stays');
   }
+});
+
+test('worldsRunning: a realm whose world process is alive counts (Dawnrise waits for every realm), a stopped one not', async () => {
+  const root = repack();
+  assert.deepStrictEqual(await realms.worldsRunning(root), []);
+  const dir = realmFolder(root, 'reborn', { name: 'Bronzebeard', worldPort: 1 });
+  assert.deepStrictEqual(await realms.worldsRunning(root), []);
+  fs.writeFileSync(path.join(dir, '.state.json'), JSON.stringify({ pid: process.pid }));
+  assert.deepStrictEqual(await realms.worldsRunning(root), ['Bronzebeard']);
 });

@@ -1,7 +1,7 @@
 {
  "from": "0.3.59",
- "next": "0.5.0",
- "catalog": "273cf78ae488aab0",
+ "next": "0.5.1",
+ "catalog": "e063d9e06a03911d",
  "keys": {
   "worldserver.conf|CharactersPerRealm": {
    "added": "0.4.0"
@@ -978,6 +978,81 @@
   },
   "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantForSelf.HourlyCount": {
    "added": "0.5.0"
+  },
+  "playerbots.conf|AiPlayerbot.CoaWorld.ItemEvent.Enable": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaWorld.ItemEvent.Keep": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Events.Enable": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Events.PurgeDays": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Events.FormulasPerCharacter": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.FarMaps.Allow": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantOrders.Enable": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantOrders.MinLevel": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantOrders.IntervalHours": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantOrders.HighLevel": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantOrders.MaxGoldPercent": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantOrders.MaxCopperPerLevel": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantOrders.FeePercent": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantOrders.MinFeePerLevel": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Formulas.LearnHeld": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Formulas.RareDraw.Enable": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Formulas.RareDraw.Percent": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Formulas.RareDraw.MinSkill": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Formulas.Buy.Enable": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Formulas.Buy.MaxGoldPercent": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Formulas.Buy.MaxCopperPerLevel": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.Formulas.Buy.PlayerDelayHours": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.LootNeedRecipe": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaLive.StrandedMinutes": {
+   "added": "0.5.1"
+  },
+  "playerbots.conf|AiPlayerbot.CoaEconomy.EnchantOrders.Log": {
+   "added": "0.5.1"
   },
   "playerbots.conf|AiPlayerbot.UseGroundMountAtMinLevel": {
    "defaults": [
