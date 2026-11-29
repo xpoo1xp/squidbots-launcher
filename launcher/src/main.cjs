@@ -1319,10 +1319,20 @@ function registerIpc() {
     const found = serverControl();
     return found ? (await found.status()).some(service => /world/i.test(service.id) && ['running', 'starting', 'stopping'].includes(service.state)) : false;
   };
-  const modulesStatus = async () => ({ ...(await modules.status(serverPath(), { squidbots: settings.modules?.squidbots !== false, client: settings.installPaths.addon || '' })), dawnrise: await dawnrise.status(serverPath(), { client: settings.installPaths.addon || '', ...(await dawnriseOffer()) }), worldRunning: await worldRunning(),
-    // Screenshot tours only (--smoke): a module of a later CoA Bots shown as installed.
-    ...(smokeDir && process.env.COA_SMOKE_DUNGEON ? { dungeonclear: { available: true, enabled: true, difficulties: ['normal', 'heroic', 'mythic'], difficultyKnown: true } } : {}),
-    ...(smokeDir && process.env.COA_SMOKE_ENCHANTER ? { enchanter: { available: true, enabled: false, tiers: ['60'], costs: { 60: 1, 70: 5, 80: 10 } } } : {}) });
+  // By lrrry 2026-11-29: 组件清单还没拿到时先补拉一次（15 秒节流）。Dawnrise 的可用性完全
+  // 取决于这份签名清单，漏拉就会只剩「请先连接互联网」和灰开关（用户反馈的「选项打不开」）。
+  // End By lrrry
+  const modulesStatus = async () => {
+    await ensureComponentLists();
+    return {
+      ...(await modules.status(serverPath(), { squidbots: settings.modules?.squidbots !== false, client: settings.installPaths.addon || '' })),
+      dawnrise: await dawnrise.status(serverPath(), { client: settings.installPaths.addon || '', ...(await dawnriseOffer()) }),
+      worldRunning: await worldRunning(),
+      // Screenshot tours only (--smoke): a module of a later CoA Bots shown as installed.
+      ...(smokeDir && process.env.COA_SMOKE_DUNGEON ? { dungeonclear: { available: true, enabled: true, difficulties: ['normal', 'heroic', 'mythic'], difficultyKnown: true } } : {}),
+      ...(smokeDir && process.env.COA_SMOKE_ENCHANTER ? { enchanter: { available: true, enabled: false, tiers: ['60'], costs: { 60: 1, 70: 5, 80: 10 } } } : {}),
+    };
+  };
   handle('modules:status', () => { if (!serverPath()) throw new Error('Choose the server folder first.'); return modulesStatus(); });
   // Source code of each module and of the launcher: a fixed list, nothing else is opened.
   const SOURCES = {
@@ -2559,15 +2569,37 @@ let cleanAchievementsOnce = async () => {};
 let serverStartOnOpen = null;
 let componentsBusy = false;
 const componentsState = () => ({ busy: componentsBusy, list: components.status(serverPath(), componentLists) });
+// By lrrry 2026-11-29
+// 组件清单（addon / dashboard / dawnrise）原来只在启动 6 秒后拉一次、之后每 30 分钟一次，而且
+// 失败被 `catch {}` 吞掉。首次拉取撞上网络抖动，或玩家在拉完前就点开「模块」页，Dawnrise 的
+// 开关就会一直是灰的（卡片只显示「请先连接互联网」），要等半小时或重启登录器才恢复——用户反馈
+// 的「更新后选项打不开」就是这个。现在两处补强：失败写进 logs\launcher.log（能查原因），
+// 打开模块页时按需补拉一次（15 秒内最多一次，避免每次点都打网络）。
+// End By lrrry
+let componentsRefreshedAt = 0;
+function logComponentFailure(name, error) {
+  const file = path.join(app.getPath('userData'), 'logs', 'launcher.log');
+  const line = `${new Date().toISOString()} 组件清单 ${name}.json 读取失败：${error?.message || error}\n`;
+  fs.mkdir(path.dirname(file), { recursive: true }).then(() => fs.appendFile(file, line)).catch(() => {});
+}
+async function ensureComponentLists() {
+  if (componentLists.dawnrise || componentsBusy) return;
+  if (Date.now() - componentsRefreshedAt < 15000) return;
+  componentsRefreshedAt = Date.now();
+  await refreshComponents().catch(() => {});
+}
 async function refreshComponents() {
   const base = config.server?.componentsUrl;
   if (!base) return componentsState();
+  componentsRefreshedAt = Date.now();
   const next = {};
   for (const name of [...components.NAMES, ...components.ON_DEMAND]) {
     try {
       const { data } = await fetchSigned(new URL(`${name}.json`, base.endsWith('/') ? base : `${base}/`), { key: config.keys.server, fetchImpl: netFetch, signal: AbortSignal.timeout(20000), maxBytes: 64 * 1024, redirect: 'follow' });
       next[name] = components.clean(name, data);
-    } catch {}
+    } catch (error) {
+      logComponentFailure(name, error);
+    }
   }
   componentLists = next;
   // The last Dawnrise list seen, for its size when offline (never to download from).

@@ -522,9 +522,14 @@ function dawnriseCard(d, running) {
   const update = on && d.download ? `<div class="button-row module-actions"><button class="button small" data-action="dawnrise-update" ${running ? 'disabled' : ''}>${icon('download')}${esc(t('modules.dawnriseUpdate', 'Update the island to {version}', { version: d.download.version }))}</button></div>` : '';
   const state = d?.available ? '' : d?.download ? note(t('modules.dawnriseDownload', 'Downloaded when you switch it on: {mb} MB.', { mb: mb(d.download.size) }))
     : note(d?.size ? t('modules.dawnriseOfflineSize', 'The island is downloaded when you switch it on ({mb} MB): connect to the Internet first.', { mb: mb(d.size) }) : t('modules.dawnriseOffline', 'The island is downloaded when you switch it on: connect to the Internet first.'));
+  // By lrrry 2026-11-29: 清单没拉到时开关是灰的，给一个「重试」按钮（重新读签名清单并刷新本页），
+  // 而不是只能等下一次 30 分钟的自动刷新。
+  // End By lrrry
+  const retry = usable ? '' : `<div class="button-row module-actions"><button class="button ghost small" data-action="dawnrise-retry">${icon('refresh')}${esc(t('modules.dawnriseRetry', 'Retry'))}</button></div>`;
   return `<section class="panel module-card ${usable ? '' : 'soon'}">${moduleArt('manastorm')}<header><h2>${icon('map')}${esc(t('modules.dawnrise', 'Dawnrise Island'))}</h2>${moduleSwitch('modules-dawnrise', on, !usable)}</header>
       <p class="muted">${esc(t('modules.dawnriseText', 'A new island and the Azzar Faire with its mini-games, reached by portal tents in Stormwind and Orgrimmar. Off by default. Every player needs its two game files.'))}</p>
       ${state}
+      ${retry}
       ${usable && running ? note(t('modules.dawnriseStopAsk', 'Switching it stops the server and its realms for a few minutes (asked first), then starts them again: a backup is made first.')) : ''}
       ${update}${client}${others}
       ${note(t('modules.newModule', 'New module, not tried with the bots yet: feedback is welcome.'))}
@@ -1076,6 +1081,16 @@ Object.assign(App.actions, {
   'dawnrise-client': button => guard(async () => {
     App.state.modules = await App.api.modulesDawnriseClient();
     if (App.state.modules?.dawnrise?.client === 'yes') toast(t('modules.dawnriseClientDone', 'Done: the two files of Dawnrise are in your game.'), 'success');
+    App.render();
+  }, button),
+  // By lrrry 2026-11-29: 重新读取签名清单（components:refresh）后再读模块状态，成功后开关即可用。
+  // End By lrrry
+  'dawnrise-retry': button => guard(async () => {
+    App.state.components = await App.api.componentsRefresh();
+    App.state.modules = await App.api.modulesStatus();
+    const usable = !!(App.state.modules?.dawnrise?.available || App.state.modules?.dawnrise?.download);
+    toast(t(usable ? 'modules.dawnriseRetryOk' : 'modules.dawnriseRetryFailed',
+      usable ? 'The island list is read: the switch is now available.' : 'Still not read: check the Internet connection, then try again.'), usable ? 'success' : 'error');
     App.render();
   }, button),
   'modules-rotation': button => guard(async () => {
