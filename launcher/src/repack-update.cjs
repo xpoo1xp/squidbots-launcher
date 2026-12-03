@@ -288,13 +288,17 @@ async function fillSql(folder, packageFolder, onEvent = () => {}, options = {}) 
   return true;
 }
 
-// COA_UPDATE_ONLY_UNDER (set by a MAJ-TEST launcher only): the one folder its updates may change. Unset: no limit.
-function updateAllowed(folder, only = process.env.COA_UPDATE_ONLY_UNDER) {
-  if (!only) return true;
-  const root = path.resolve(only).toLowerCase();
+// COA_UPDATE_ONLY_UNDER (set by a MAJ-TEST launcher only): the one folder its updates may change, strictly under it.
+// COA_SERVER_ONLY (a test launcher started on an existing server folder): that one folder exactly. Both unset: no limit.
+function updateAllowed(folder, only = process.env.COA_UPDATE_ONLY_UNDER, exact = process.env.COA_SERVER_ONLY) {
+  if (!only && !exact) return true;
   const target = path.resolve(String(folder || '')).toLowerCase();
-  return target.startsWith(root + path.sep);
+  if (exact && folder && target === path.resolve(exact).toLowerCase()) return true;
+  return !!only && target.startsWith(path.resolve(only).toLowerCase() + path.sep);
 }
+// What a test launcher may use, for its messages.
+const allowedPlace = () => process.env.COA_SERVER_ONLY || process.env.COA_UPDATE_ONLY_UNDER || '';
 
 // By lrrry 2026-11-15：上游新增 updateAllowed，我们这边还有 localPackage（本地站出包用），合并时都留着
-module.exports = { updateAllowed, cleanManifest, compareVersions, forRelease, packageSize, installed, status, fetchPackage, unpack, runTool, fillSql, fillSqlLocal, localPackage };
+// By lrrry 2026-12-03：上游 0.5.3 又加了 allowedPlace 导出，一并保留
+module.exports = { updateAllowed, allowedPlace, cleanManifest, compareVersions, forRelease, packageSize, installed, status, fetchPackage, unpack, runTool, fillSql, fillSqlLocal, localPackage };

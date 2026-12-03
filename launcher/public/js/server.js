@@ -278,8 +278,11 @@ function selfFoundOn() {
 // A setting without effect while another holds one of its values (offWhen in the catalog): shown greyed.
 function settingOff(setting) {
   const rule = setting.offWhen;
-  const other = rule && App.state.conf?.settings.find(item => item.key === rule.key);
-  return !!other && rule.values.includes(String(confValue(other)).trim());
+  if (!rule) return false;
+  const other = App.state.conf?.settings.find(item => item.key === rule.key);
+  // A master not shown in these settings (overview's masters, for example IA MIND+ set on Modules).
+  const value = other ? confValue(other) : App.state.conf?.masters?.[rule.key];
+  return value !== undefined && rule.values.includes(String(value).trim());
 }
 
 // An override's condition: a value, a list of values, or { "min": n } for a number at least n.
@@ -401,12 +404,13 @@ function modulesView() {
   // Where to get the patched client (link of the signed feed).
   const getClient = App.state.feed?.clientRaces && r.client.state !== 'yes' ? `<button class="button ghost small" data-action="feed-open" data-kind="clientRaces">${icon('download')}${esc(t('modules.getClient', 'Get the patched client'))}</button>` : '';
   return `${modulesRealmHead('coa')}<div class="grid-2 modules">
-    ${/* Order of the user (26/11): SquidBots, Dawnrise, Manastorm; then Dungeon Clear, SquidBots-AH, Enchanter, Rotation. SquidChat is on the realm cards. */""}
+    ${/* Order of the user (26/11, IA MIND+ second since 29/11): SquidBots, IA MIND+, Dawnrise, Manastorm; then Dungeon Clear, SquidBots-AH, Enchanter, Rotation. SquidChat is on the realm cards. */""}
     <section class="panel module-card">${moduleArt('squidbots')}<header><h2>${icon('bot')}SquidBots</h2>${moduleSwitch('modules-squidbots', m.squidbots.enabled, m.worldRunning || !m.squidbots.installed)}</header>
       <p class="muted">${esc(t('modules.squidbotsText', 'The random bots and the group AI. Off, the server starts without them (your own characters are not changed).'))}</p>
       ${m.squidbots.installed ? '' : `<p class="small">${esc(t('modules.squidbotsMissing', 'CoA Bots is not installed in this server.'))}</p>`}${stopFirst}
       ${moduleCredit('squidbots', 'SquidBots (Zyth45)')}
     </section>
+    ${mindCard()}
     ${dawnriseCard(m.dawnrise, m.worldRunning)}
     <section class="panel module-card ${m.manastorm?.available ? '' : 'soon'}">${moduleArt('manastorm')}<header><h2>${icon('play')}Manastorm Endless</h2>${moduleSwitch('modules-manastorm', !!m.manastorm?.enabled, m.worldRunning || !m.manastorm?.available)}</header>
       <p class="muted">${esc(t('modules.manastormText', 'Endless runs of Manastorm rooms, with its native window in game. Every player needs the updated client files of Manastorm.'))}</p>
@@ -439,7 +443,7 @@ function modulesView() {
       <p class="module-note">${icon('info')}${esc(t('modules.newModule', 'New module, not tried with the bots yet: feedback is welcome.'))}</p>
       ${moduleCredit('core', 'Conquest of Azeroth (core)')}
     </section>
-    ${App.state.config.hasMultirace ? `<section class="panel module-card"><header><h2>${icon('user')}Multirace</h2>${moduleSwitch('modules-multirace', r.enabled, m.worldRunning || (!r.enabled && (!r.core || r.dbc < r.dbcNeeded)))}</header>
+    ${App.state.config.hasMultirace ?`<section class="panel module-card"><header><h2>${icon('user')}Multirace</h2>${moduleSwitch('modules-multirace', r.enabled, m.worldRunning || (!r.enabled && (!r.core || r.dbc < r.dbcNeeded)))}</header>
       <p class="muted">${esc(t('modules.multiraceText', 'More playable races. Every player then needs the patched game client: a game without it crashes when it meets a character or a bot of an added race.'))}</p>
       <ul class="module-facts">${facts.map(([ok, text]) => `<li class="${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'warning')}<span>${esc(text)}</span></li>`).join('')}<li class="${r.client.state === 'yes' ? 'ok' : 'warn'}">${icon(r.client.state === 'yes' ? 'check' : 'info')}<span>${esc(client)}</span></li></ul>${clientAction || getClient ? `<div class="button-row module-actions">${clientAction}${getClient}</div>` : ''}
       <p class="small">${esc(r.enabled ? (r.bots ? t('modules.multiraceOnBots', 'On, bots included.') : t('modules.multiraceOn', 'On, players only.')) : t('modules.multiraceOff', 'Off.'))}</p>${stopFirst}
@@ -509,6 +513,86 @@ async function maybeProposeDawnrise() {
     await guard(() => dawnriseSwitch(true));
   } finally { dawnriseAsking = false; }
 }
+
+// IA MIND+ (CoA Bots 3.4, user 28/11): the bots' chat written by an Ollama the player runs himself, on this PC or another
+// one of his network. The launcher connects and configures (Enable, Url, Model of playerbots.conf, as the dashboard
+// does); it never blocks a start: off, or with Ollama silent, the bots answer from their message banks.
+function loadMind() {
+  if (App.state.mindLoading) return;
+  App.state.mindLoading = true;
+  App.api.mindStatus().then(state => {
+    App.state.mind = state;
+    if (!App.state.mindForm) App.state.mindForm = { url: state.url || 'http://127.0.0.1:11434', model: state.model || 'gemma3n:e4b', keepAlive: String(state.keepAlive ?? 10) };
+  }).catch(error => { App.state.mind = { known: false, error: error.message }; })
+    .finally(() => { App.state.mindLoading = false; App.refresh('modules'); App.refresh('realms'); });
+}
+
+// IA MIND+ on the CoA realm card, beside the chat settings (user 29/11): its state and a link to its card on Modules,
+// never a second switch (one place changes it, the race of 29/11 stays closed). Shown only with CoA Bots 3.4.
+function mindLink() {
+  const s = App.state.mind;
+  if (!s) { loadMind(); return ''; }
+  if (!s.known) return '';
+  const on = mindEnable();
+  // Does Ollama answer? What the running server saw, else a test of the address (one, in the background).
+  const test = App.state.mindTest;
+  if (on && !s.live && !test && !App.state.mindAutoTest) {
+    App.state.mindAutoTest = true;
+    App.api.mindTest(s.url).then(result => { App.state.mindTest = result; }, error => { App.state.mindTest = { ok: false, error: error.message }; }).finally(() => App.refresh('realms'));
+  }
+  const reach = s.enable && s.live ? s.live.reachable : test && !test.busy ? test.ok : null;
+  const [cls, text] = !on ? ['', t('mind.linkOff', 'IA MIND+: off · turn it on')]
+    : reach === true ? ['ok', t('mind.linkOk', 'IA MIND+: on · Ollama answers')]
+    : reach === false ? ['warn', t('mind.linkBad', 'IA MIND+: on · Ollama does not answer')]
+    : ['ok', t('mind.linkOn', 'IA MIND+: on')];
+  return `<button class="link-button mind-link" data-action="mind-open" title="${esc(t('mind.linkPage', 'Open the IA MIND+ page'))}"><span class="pill ${cls}">${icon('chat')}${esc(text)}</span></button>`;
+}
+// Its short card on Modules, the page of its own beside (mind.js, user 01/12).
+function mindCard() { return typeof mindModuleCard === 'function' ? mindModuleCard() : ''; }
+// One save at a time (Pilote 29/11): the switch saves at once, and « Save » clicked while that save (and the reload by the
+// running server) is still going used to send the old Enable and write it last. The value asked for (mindWanted) wins
+// until every queued save has answered; the switch shows it at once.
+let mindQueue = Promise.resolve();
+let mindQueued = 0;
+function mindEnable() { return App.state.mindWanted ?? (App.state.mind?.enable === true); }
+function mindSave(enable) {
+  if (typeof enable === 'boolean') App.state.mindWanted = enable;
+  mindQueued++;
+  const job = mindQueue.then(async () => {
+    const form = App.state.mindForm || {};
+    const state = await App.api.mindSave({ enable: mindEnable(), url: form.url, model: form.model, keepAlive: form.keepAlive });
+    App.state.mind = state;
+    if (mindQueued === 1) {
+      App.state.mindWanted = undefined;
+      App.state.mindForm = { url: state.url, model: state.model, keepAlive: String(state.keepAlive) };
+      toast(state.reloaded ? t('mind.savedNow', 'Saved: the running server took it at once.')
+        : state.running ? t('mind.savedRestart', 'Saved: the running server could not read it again; it applies at its next start.')
+          : t('modules.restartNeeded', 'Saved: it applies at the next start of the server.'), 'success');
+    }
+  }).catch(error => { App.state.mindWanted = undefined; throw error; })
+    .finally(() => { mindQueued--; App.render(); });
+  mindQueue = job.catch(() => {});
+  return job;
+}
+Object.assign(App.actions, {
+  // From the realm card: the Modules page, its IA MIND+ card in view.
+  'mind-open': () => { App.go('mind'); if (typeof mindPoll === 'function') mindPoll(true); },
+  'mind-test': button => guard(async () => {
+    const url = App.state.mindForm?.url || '';
+    App.state.mindTest = { busy: true }; App.render();
+    try { App.state.mindTest = await App.api.mindTest(url); } catch (error) { App.state.mindTest = { ok: false, error: error.message }; }
+    App.render();
+  }, button),
+  'mind-save': button => guard(() => mindSave(), button),
+  'mind-switch': button => guard(() => { const next = !mindEnable(); App.state.mindWanted = next; App.render(); return mindSave(next); }, button),
+  'mind-ollama': () => App.api.mindOllama().catch(() => {}),
+});
+document.addEventListener('input', event => {
+  const field = { 'mind-url': 'url', 'mind-model': 'model', 'mind-keep': 'keepAlive' }[event.target.id];
+  if (!field) return;
+  App.state.mindForm = { ...(App.state.mindForm || {}), [field]: event.target.value };
+  if (event.target.id === 'mind-url') App.state.mindTest = null;
+});
 
 function dawnriseCard(d, running) {
   const on = !!(d?.available && d.enabled);
@@ -969,8 +1053,11 @@ Object.assign(App.actions, {
   'service-start-all': button => guard(async () => {
     // Starting the server takes a while (with realms: MySQL, their worlds, then the login): the home page says so meanwhile.
     App.state.startingAll = true;
+    App.state.startFailed = '';
     App.render();
+    // A failed start stays said on the home page (a toast goes after a few seconds) until the next start.
     try { App.state.server = await App.api.startService('all'); }
+    catch (error) { App.state.startFailed = String(error?.message || error); throw error; }
     finally { App.state.startingAll = false; App.render(); if (typeof loadRealms === 'function') loadRealms(); }
     App.refresh('server');
     toast(t('server.allGood', 'Everything is running'), 'success');

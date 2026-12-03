@@ -237,8 +237,21 @@ class ServerConfig {
       }
       return cache.get(fileId);
     };
+    // A group with needsDist (the old "llm" group, BotMinds.*: no module of ours reads those keys, Pilote 28/11) shows
+    // only the keys the installed .dist of their file knows. Nothing is removed from the player's file.
+    const distCache = new Map();
+    const distKnows = async setting => {
+      if (!distCache.has(setting.file)) {
+        const dist = files.find(item => item.id === setting.file)?.dist;
+        let known = null;
+        if (dist) try { known = parseValues(await this.read(dist)); } catch {}
+        distCache.set(setting.file, known);
+      }
+      return !!distCache.get(setting.file)?.get(setting.key);
+    };
     const settings = [];
     for (const setting of CATALOG.settings) {
+      if (CATALOG.groups.find(group => group.id === setting.group)?.needsDist && !(await distKnows(setting))) continue;
       const values = await valuesOf(setting.file);
       let current = values?.get(setting.key);
       // A setting of a newer core, absent from a file updated from an older one: shown at its default, its line written
@@ -247,8 +260,22 @@ class ServerConfig {
       if (!current) continue;
       settings.push({ ...setting, value: setting.kind === 'quoted' ? current.value.replace(/^"|"$/g, '') : current.value });
     }
+    // A master switch that is not shown here (hidden in the manifest, as AiPlayerbot.CoaMind.Enable, set on the IA MIND+
+    // card of Modules) still greys the settings it rules: its value comes from the file, else from the file's .dist.
+    const masters = {};
+    for (const setting of settings) {
+      const key = setting.offWhen?.key;
+      if (!key || Object.hasOwn(masters, key) || settings.some(item => item.key === key)) continue;
+      let current = (await valuesOf(setting.file))?.get(key);
+      if (!current) {
+        const dist = files.find(item => item.id === setting.file)?.dist;
+        if (dist) try { current = parseValues(await this.read(dist)).get(key); } catch {}
+      }
+      if (current) masters[key] = current.value.replace(/^"|"$/g, '');
+    }
     const changes = (await readJson(this.resolve(CHANGES))) || {};
     return {
+      masters,
       files: files.map(({ id, name, path: relative, scope, template }) => ({ id, name, path: relative, scope, template })),
       groups: CATALOG.groups,
       sections: CATALOG.sections || [],
@@ -368,7 +395,9 @@ class ServerConfig {
   }
 
   // changes: [{ file, key, value }]. Nothing is written unless every value is valid.
-  async save(changes, { record = true } = {}) {
+  // add: keys the caller may give a line of their own at the end of the file when it has none yet (IA MIND+: the CoA
+  // Mind keys of a module that knows them, in a playerbots.conf made before them).
+  async save(changes, { record = true, add = [] } = {}) {
     if (!Array.isArray(changes) || !changes.length || changes.length > 500) throw new Error('Nothing to save.');
     const files = await this.files();
     const byFile = new Map();
@@ -411,7 +440,7 @@ class ServerConfig {
         missing.delete(match[2]);
       }
       // A catalogued setting with a default (see overview) gets its line at the end of the file.
-      const added = [...missing].filter(key => CATALOG.settings.some(setting => setting.file === file.id && setting.key === key && setting.default !== undefined));
+      const added = [...missing].filter(key => add.includes(key) || CATALOG.settings.some(setting => setting.file === file.id && setting.key === key && setting.default !== undefined));
       for (const key of added) missing.delete(key);
       if (missing.size) throw new Error(`Not found in ${file.name}: ${[...missing].join(', ')}.`);
       if (added.length) {

@@ -370,7 +370,7 @@ function realmGlance(realm, c = false) {
   const toggle = (action, on, title, hint) => `<div class="realm-quick-row"><span${c ? '' : ` title="${esc(hint)}"`}>${esc(title)}</span>${c ? help(hint) : ''}${moduleSwitch(action, on, false).replace('<button', `<button data-key="${esc(target)}"`)}</div>`;
   // SquidChat (the bot chat, CoaLive.Chat.Enable): its switch lives here since its module card left (user, 26/11), with its settings.
   const chat = q.hasChat && CHAT_READY ? toggle('realm-chat', q.chat === '1', 'SquidChat', t('lw.chatText', 'Bots talk in the chat channels, greet and answer. Off: they stay silent, everything else goes on.'))
-    + `<div class="realm-quick-row"><button class="link-button" data-action="squidchat-settings" data-key="${esc(target)}">${icon('settings')}${esc(t('modules.squidchatSettings', 'Chat settings'))}</button></div>` : '';
+    + `<div class="realm-quick-row"><button class="link-button" data-action="squidchat-settings" data-key="${esc(target)}">${icon('settings')}${esc(t('modules.squidchatSettings', 'Chat settings'))}</button>${realm.main && typeof mindLink === 'function' ? mindLink() : ''}</div>` : '';
   const catchup = locked && q.hasCatchup ? toggle('realm-catchup', q.catchup === '1', t('realms.catchup', 'Bots catch up with players'), t('realms.catchupHint', 'Random bots behind the human players earn more experience.')) : '';
   const switches = chat || catchup ? `<div class="realm-quick glance-switches">${chat}${catchup}</div>` : '';
   if (!rows.length && !switches) return '';
@@ -760,7 +760,9 @@ function realmModulesView(key) {
     ${module.id === 'ahbot' && module.on ? `<div class="button-row module-actions"><button class="button ghost small" data-action="realm-ahbot-settings" data-key="${key}">${icon('settings')}${esc(t('ah.settings', 'Settings'))}</button></div>` : ''}</section>`;
   }).join('');
   const note = absent.length ? `<p class="modules-foot">${icon('info')} ${esc(t('realms.modAbsent', 'Not in this game mode: {list}.', { list: absent.join(', ') }))}</p>` : '';
-  return `<div class="grid-2 modules realm-mods">${cards}</div>${note}`;
+  // Dawnrise is in the world database every realm shares (user's test 27/11: « not switchable on Squidworld »): said here.
+  const dawnrise = `<p class="modules-foot">${icon('info')} ${esc(t('realms.modDawnrise', 'Dawnrise Island is for the whole server: switch it on the Conquest of Azeroth page (pick CoA above). Every realm then has it.'))}</p>`;
+  return `<div class="grid-2 modules realm-mods">${cards}</div>${note}${dawnrise}`;
 }
 
 // The realm picker and its banner above the modules (only when a realm exists besides CoA).

@@ -2,6 +2,7 @@
 // CoA Launcher Lite, main process: the game (install, update, addons, play) and a local server
 // (repack + bot package: services, updates, backups, upgrades). No account, no store, no web API:
 // every download is a signed static file.
+const netGuard = require('./net-guard.cjs');
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, session, clipboard, Tray, Menu, Notification, nativeImage, screen } = require('electron');
 const path = require('node:path');
 const os = require('node:os');
@@ -33,6 +34,7 @@ const { translate: translateTexts } = require('./translate.cjs');
 const cloud = require('./cloud.cjs');
 // By lrrry 2026-11-15：更新完问一句要不要清理这次的临时产物
 const cleanup = require('./cleanup.cjs');
+const folderRules = require('./folder-rules.cjs');
 const updateBackups = require('./update-backups.cjs');
 const settingsSince = require('./settings-since.cjs');
 const addonSync = require('./addon-sync.cjs');
@@ -45,6 +47,7 @@ const tweaks = require('./repack-tweaks.cjs');
 const live = require('./live.cjs');
 const modules = require('./modules.cjs');
 const dawnrise = require('./dawnrise.cjs');
+const mind = require('./mind.cjs');
 const realms = require('./realms.cjs');
 const { createNuma } = require('./numa.cjs');
 const eco = require('./eco.cjs');
@@ -150,7 +153,8 @@ function serverControl() {
   const services = config.server.services.map(service => ({ ...service, port: ports[service.id] || service.port }));
   const key = `${path.resolve(serverPath())}|${services.map(service => service.port).join(',')}`;
   if (!control || control.key !== key) {
-    control = new ServerControl({ root: serverPath(), services, commands: config.server.commands, notify: status => send('repack:services', status), onAuthStarted: () => realms.onlineRunning(serverPath()), pin: pinNuma });
+    control = new ServerControl({ root: serverPath(), services, commands: config.server.commands, notify: status => send('repack:services', status), onAuthStarted: () => realms.onlineRunning(serverPath()), pin: pinNuma,
+      shutdownWorld: () => live.raCommand(serverPath(), 'server shutdown 1s 0', 20000), realmPids: () => realms.realmPids(serverPath()) });
     control.key = key;
   }
   control.withBots = settings.modules?.squidbots !== false;
@@ -346,7 +350,13 @@ function assertFolder(folder) {
   const forbidden = [path.parse(target).root, app.getPath('home'), app.getPath('desktop'), app.getPath('documents'), process.env.WINDIR, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], app.getPath('userData')]
     .filter(Boolean).map(item => path.resolve(item).toLowerCase());
   if (forbidden.includes(target)) throw new Error('Choose a dedicated folder, for example C:\\Games\\Conquest.');
-  if (target === launcherRoot || target.startsWith(launcherRoot + path.sep) || launcherRoot.startsWith(target + path.sep)) throw new Error('The game cannot live inside the launcher folder.');
+  if (folderRules.launcherClash(target, launcherRoot)) throw new Error('The game cannot live inside the launcher folder.');
+}
+
+// A server folder: the same rules, and a test launcher keeps its servers under its own folder.
+function assertServerFolder(folder) {
+  assertFolder(folder);
+  if (!folderRules.serverAllowed(folder)) throw new Error(process.env.COA_SERVER_ONLY ? `This test launcher only uses the server folder ${process.env.COA_SERVER_ONLY}. Nothing was changed.` : `This test launcher only uses a server folder inside ${process.env.COA_UPDATE_ONLY_UNDER} (for example ${path.join(process.env.COA_UPDATE_ONLY_UNDER, "CoA-Repack")}). Nothing was changed.`);
 }
 
 // MySQL and the worldserver need a disk of this PC: on a network drive (a NAS, \\server\share) they lose or lock their files.
@@ -743,7 +753,7 @@ function registerIpc() {
         ? 'This is an update package, not the full repack. Choose the folder of the full repack you unpacked (the one with Start_All_Server.bat, Core and mysql inside), or import the full repack zip.'
         : 'This folder is not a complete repack: choose the one with Start_All_Server.bat, Core and mysql inside (or an empty folder).');
     }
-    assertFolder(folder);
+    assertServerFolder(folder);
     await assertLocalDrive(folder);
     if (gamePath() && path.resolve(gamePath()).toLowerCase() === folder.toLowerCase()) throw new Error('The server and the game need two different folders.');
     // The folder left and the one chosen both stay in the list of instances.
@@ -765,7 +775,7 @@ function registerIpc() {
     const result = await dialog.showOpenDialog(window, { title: 'Choose an EMPTY folder for the new server', properties: ['openDirectory', 'createDirectory'], defaultPath: serverPath() ? path.dirname(serverPath()) : 'C:\\' });
     if (result.canceled || !result.filePaths[0]) return null;
     const folder = path.resolve(result.filePaths[0]);
-    assertFolder(folder);
+    assertServerFolder(folder);
     await assertLocalDrive(folder);
     if ((await fs.readdir(folder).catch(() => [])).length) throw new Error('Choose an empty folder: the new server is installed there.');
     let ports = null;
@@ -840,7 +850,7 @@ function registerIpc() {
     const result = smokeDir && process.env.COA_SMOKE_IMPORT_DIR ? { filePaths: [process.env.COA_SMOKE_IMPORT_DIR] } : await dialog.showOpenDialog(window, { title: 'Choose an EMPTY folder for the server', properties: ['openDirectory', 'createDirectory'], defaultPath: created });
     if (result.canceled || !result.filePaths[0]) return null;
     const target = path.resolve(result.filePaths[0]);
-    assertFolder(target);
+    assertServerFolder(target);
     await assertLocalDrive(target);
     const ports = await repackImport.preparedPorts(target);
     if (!ports && (await fs.readdir(target).catch(() => [])).length) throw new Error('Choose an empty folder: the new server is installed there.');
@@ -1108,7 +1118,7 @@ function registerIpc() {
     if (update.busy) throw new Error('An update is already running.');
     assertServerFree();
     if (state.state !== 'available') throw new Error('No update to install for this server.');
-    if (!repackUpdate.updateAllowed(folder)) throw new Error(`This test launcher only updates the copy under ${process.env.COA_UPDATE_ONLY_UNDER}. Nothing was changed.`);
+    if (!repackUpdate.updateAllowed(folder)) throw new Error(`This test launcher only updates the copy in ${repackUpdate.allowedPlace()}. Nothing was changed.`);
     // The update stops and starts the MySQL and world of this folder: a port held by another server's program (the
     // original running beside its copy) would send the update's SQL to that other server's database.
     const foreign = await serverControl()?.foreignListeners().catch(() => []) || [];
@@ -1405,6 +1415,43 @@ function registerIpc() {
     const running = await worldRunning();
     const reloaded = running ? await live.raCommand(serverPath(), 'reload config', 30000).then(() => true, () => false) : false;
     return { ...(await modulesStatus()), reloaded };
+  });
+  // IA MIND+ (CoA Bots 3.4): Ollama, run by the player, connected and configured; never a condition to start.
+  handle('mind:status', () => mind.status(serverPath()));
+  handle('mind:test', url => mind.test(text(url, 300), { fetchImpl: netFetch }));
+  handle('mind:save', async value => {
+    if (!serverPath()) throw new Error('Choose the server folder first.');
+    if (!(await mind.status(serverPath())).known) throw new Error('IA MIND+ comes with CoA Bots 3.4: update the server first.');
+    const changes = mind.changes({ enable: value?.enable === true, url: text(value?.url, 300), model: text(value?.model, 120), keepAlive: text(value?.keepAlive, 4) });
+    // Turned on from here with LogConversations still 0: the answers only are recorded (2, user 01/12; the players'
+    // lines never by default). A value the player chose himself (1 or 2) stays.
+    const before = await mind.status(serverPath());
+    const logToo = value?.enable === true && before.logMode === 0 && before.answersOnly ? mind.logChange(false) : [];
+    await serverTools().config.save([...changes, ...logToo], { add: [...Object.values(mind.KEYS), mind.LOG_KEY] });
+    // A running world takes it now by `.coamind reload` (contract of IA MIND §2, the dashboard's Reload button: it
+    // reads the config files again, then applies AiPlayerbot.CoaMind.*); otherwise at its next start.
+    const running = await worldRunning();
+    const reloaded = running ? await live.raCommand(serverPath(), 'coamind reload', 30000).then(out => /settings read again/i.test(String(out || '')), () => false) : false;
+    return { ...(await mind.status(serverPath())), running, reloaded };
+  });
+  handle('mind:ollama', () => shell.openExternal('https://ollama.com/download'));
+  // The IA MIND+ page and home tile (user 01/12).
+  handle('mind:probe', value => mind.probe(text(value?.url, 300), text(value?.model, 120), { fetchImpl: netFetch }));
+  handle('mind:ask', async value => mind.ask(text(value?.url, 300), text(value?.model, 120), text(value?.keepAlive, 4), { language: settings.language, fetchImpl: netFetch, numCtx: (await mind.status(serverPath()).catch(() => ({}))).numCtx }));
+  handle('mind:watch', () => mind.watch(serverPath()).catch(() => false));
+  handle('mind:ollamaExe', () => !!mind.ollamaExe());
+  handle('mind:startOllama', () => {
+    const exe = mind.ollamaExe();
+    if (!exe) return { started: false };
+    require('node:child_process').spawn(exe, [], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    return { started: true };
+  });
+  handle('mind:log', async full => {
+    if (!serverPath() || !(await mind.status(serverPath())).known) throw new Error('IA MIND+ comes with CoA Bots 3.4: update the server first.');
+    await serverTools().config.save(mind.logChange(full === true, (await mind.status(serverPath())).answersOnly), { add: [mind.LOG_KEY] });
+    const running = await worldRunning();
+    const reloaded = running ? await live.raCommand(serverPath(), 'coamind reload', 30000).then(out => /settings read again/i.test(String(out || '')), () => false) : false;
+    return { ...(await mind.status(serverPath())), running, reloaded };
   });
   // The Dawnrise component's signed list: the one read at the last refresh, else the last one seen (offline: its size
   // is shown, nothing is downloaded from it).
@@ -2171,7 +2218,7 @@ function registerIpc() {
     if (upgradeState.running || busyFiles) throw new Error('Another operation is running.');
     assertServerFree();
     const target = path.resolve(text(options?.folder, 400));
-    assertFolder(target);
+    assertServerFolder(target);
     await assertLocalDrive(target);
     const old = inspectRepack(oldRoot);
     if (target.toLowerCase() === path.resolve(oldRoot).toLowerCase() || target.toLowerCase().startsWith(path.resolve(oldRoot).toLowerCase() + path.sep)) throw new Error('Install the new version next to the current one, not inside it.');
@@ -2301,7 +2348,7 @@ function registerIpc() {
     const free = freeBytes(path.dirname(old));
     if (free < need) throw new Error(`Free at least ${Math.ceil((need - free) / 1e9)} GB more on ${path.parse(old).root.replace(/\\$/, '')}: the new install goes next to the current one.`);
     const target = reinstallTarget(old);
-    assertFolder(target);
+    assertServerFolder(target);
     await assertLocalDrive(target);
     const before = inspectRepack(old);
     const oldRealms = (await realms.status(old, { live: false }).catch(() => ({ realms: [] }))).realms.filter(realm => realm.state !== 'absent').map(realm => realm.key);
@@ -2976,6 +3023,8 @@ function whatsNew() {
 }
 
 async function main() {
+  // A status Electron cannot hold (0, 600, 999…) is read as 502 and logged, never an error box (net-guard.cjs).
+  netGuard.guardSession(session.defaultSession, launcherLog);
   config = loadConfig(path.join(__dirname, '../launcher.config.json'), path.join(app.getPath('userData'), 'launcher.config.json'));
   settingsFile = path.join(app.getPath('userData'), 'settings.json');
   const firstRun = !(await statOrNull(settingsFile).catch(() => null));
@@ -3070,6 +3119,13 @@ async function main() {
   setTimeout(() => refreshComponents(), 6000).unref();
   setInterval(() => refreshComponents(), 30 * 60 * 1000).unref();
 }
+
+// launcher.log under the profile: what escaped, and the address and code of a status read as 502.
+function launcherLog(line) {
+  const logs = path.join(app.getPath('userData'), 'logs');
+  fs.mkdir(logs, { recursive: true }).then(() => fs.appendFile(path.join(logs, 'launcher.log'), `${new Date().toISOString()} ${line}\n`)).catch(() => {});
+}
+netGuard.guardProcess(process, { log: launcherLog, showErrorBox: (title, body) => dialog.showErrorBox(title, body) });
 
 if (!smokeDir && !app.requestSingleInstanceLock()) app.quit();
 else {
