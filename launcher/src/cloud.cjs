@@ -16,6 +16,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { once } = require('node:events');
 
 // 自用仓库：改了以后这里跟着改（或者以后挪到 launcher.config.json）
 const REPO = 'xpoo1xp/lrrry-updates';
@@ -73,10 +74,16 @@ async function latestRelease(fetchImpl) {
 }
 
 // 下载：先走代理，失败再直连；边下边报进度
-async function download(fetchImpl, url, target, onBytes) {
+// By lrrry 2026-12-20：原来直接写目标文件、且只拒绝小于 1 MB 的结果。gh-proxy 中途把 295 MB 的
+// 产物在 3.2 MB 处干净地截断（HTTP 200、无报错）时，下载被当成成功，随后 tar 解压报
+// "ZIP decompression failed (-5)"。改为写 .part、结束后按 GitHub API 给的 asset.size 严格校验，
+// 不一致就删掉换下一个源（直连）；中途失败也会关闭流，避免句柄残留。
+async function download(fetchImpl, url, target, onBytes, expectedSize = 0) {
   await fsp.mkdir(path.dirname(target), { recursive: true });
   const errors = [];
+  const part = `${target}.part`;
   for (const candidate of withProxy(url)) {
+    let file = null;
     try {
       const response = await fetchImpl(candidate, {
         headers: { 'User-Agent': 'lrrry-launcher' },
@@ -84,21 +91,26 @@ async function download(fetchImpl, url, target, onBytes) {
         signal: AbortSignal.timeout(30 * 60 * 1000),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const total = Number(response.headers.get('content-length') || 0);
-      const file = fs.createWriteStream(target);
+      const total = Number(response.headers.get('content-length') || 0) || Number(expectedSize || 0);
+      file = fs.createWriteStream(part);
       let done = 0;
       for await (const chunk of response.body) {
-        file.write(chunk);
+        if (!file.write(chunk)) await once(file, 'drain');
         done += chunk.length;
         onBytes?.(done, total);
       }
       await new Promise((resolve, reject) => file.end(error => (error ? reject(error) : resolve())));
-      const size = (await fsp.stat(target)).size;
+      file = null;
+      const size = (await fsp.stat(part)).size;
       if (size < 1024 * 1024) throw new Error(`文件太小（${size} 字节），可能被代理拦了`);
+      if (expectedSize && size !== Number(expectedSize)) throw new Error(`下载不完整（${size}/${expectedSize} 字节）`);
+      await fsp.rm(target, { force: true }).catch(() => {});
+      await fsp.rename(part, target);
       return { path: target, size, via: candidate };
     } catch (error) {
       errors.push(`${candidate}：${error.message}`);
-      await fsp.rm(target, { force: true }).catch(() => {});
+      if (file) { try { file.destroy(); } catch { } }
+      await fsp.rm(part, { force: true }).catch(() => { });
     }
   }
   throw new Error(`下载失败：${errors.join('；')}`);

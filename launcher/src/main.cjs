@@ -2776,7 +2776,18 @@ async function cloudCheck() {
 }
 
 // 下载云端产物（先走 gh-proxy，失败退回直链）→ 交给 tools\lrrry-cloud.mjs pack 落地出包
+let cloudApplying = false;
 async function cloudApply() {
+  if (cloudApplying) throw new Error('云端更新正在进行中，请稍候。');
+  cloudApplying = true;
+  try {
+    return await cloudApplyOnce();
+  } finally {
+    cloudApplying = false;
+  }
+}
+
+async function cloudApplyOnce() {
   const latest = await cloud.latestRelease(netFetch);
   if (!latest) throw new Error('云端还没有可下载的编译产物。');
   const folder = path.join(cloud.WORKSPACE, 'TempFiles', 'cloud');
@@ -2797,7 +2808,7 @@ async function cloudApply() {
     ? { via: 'cache', size: cachedStat.size }
     : await cloud.download(netFetch, latest.asset.url, zip, (done, total) => {
       send('cloud:event', { event: 'bytes', done, total: total || latest.asset.size });
-    });
+    }, Number(latest.asset.size || 0));
   // End By lrrry 2026-11-14
   // By lrrry 2026-11-14
   // 落地要换 worldserver.exe / authserver.exe / *.dll。服务器还在跑的时候这些文件被占用，

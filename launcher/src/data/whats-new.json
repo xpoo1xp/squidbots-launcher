@@ -1,5 +1,28 @@
 [
     {
+        "version": "0.4.15",
+        "title": {
+            "en": "Safer cloud updates",
+            "fr": "Mises à jour cloud plus sûres",
+            "ru": "Надёжнее облачные обновления",
+            "zh": "云端更新下载更可靠"
+        },
+        "items": {
+            "en": [
+                "Downloading a cloud build now checks the full file size: a cut download is retried from the direct link instead of being unpacked and failing."
+            ],
+            "fr": [
+                "Le téléchargement d'une version cloud vérifie désormais la taille complète du fichier : un téléchargement coupé est relancé par le lien direct au lieu d'être décompressé et d'échouer."
+            ],
+            "ru": [
+                "Загрузка облачной сборки теперь проверяет полный размер файла: оборванная загрузка повторяется по прямой ссылке, а не распаковывается с ошибкой."
+            ],
+            "zh": [
+                "下载云端编译版时现在会校验完整文件大小：中转截断的下载会自动改用直连重下，不再解压出损坏的 zip 报错；同时避免重复点击造成两次下载互相覆盖。"
+            ]
+        }
+    },
+    {
         "version": "0.4.14",
         "title": {
             "en": "The settings of CoA Bots 3.5.2",
