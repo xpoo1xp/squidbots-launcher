@@ -1,7 +1,7 @@
 {
   "name": "lrrry-launcher",
   "productName": "lrrry登录器",
-  "version": "0.4.13",
+  "version": "0.4.14",
   "description": "Open-source game launcher: signed client updates, addons, and a local server (repack + bots) with backups and upgrades.",
   "license": "MIT",
   "author": "CoA Launcher Lite contributors",
@@ -55,7 +55,7 @@
   },
   "lrrry": {
     "upstream": "Zyth45/squidbots-launcher",
-    "upstreamVersion": "0.5.4",
-    "note": "功能与上游 0.5.4（IA MIND+ 模块与独立页面、网络错误不再弹窗、Living World 3.4 设置、启动更稳）同步；本地版本号一路先行，合并上游 0.5.4 后编 0.4.13。"
+    "upstreamVersion": "0.6.2",
+    "note": "功能与上游 0.6.2（端口占用面板、世界控制台账号、黎明岛并入服务器、账号权限、CoA Bots 3.5.2 设置等，覆盖 0.5.5–0.6.2）同步；本地版本号一路先行，合并上游 0.6.2 后编 0.4.14。"
   }
 }

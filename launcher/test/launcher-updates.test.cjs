@@ -21,7 +21,7 @@ async function build(dist, installer, proof = true) {
   const hash = crypto.createHash('sha512').update(installer).digest('base64');
   await fsp.writeFile(path.join(dist, 'latest.yml'), `version: 1.2.0\nfiles:\n  - url: Setup-1.2.0.exe\n    sha512: ${hash}\npath: Setup-1.2.0.exe\nsha512: ${hash}\n`);
   // What tools/prove-launcher.mjs writes once the installer installed and reached its home screen.
-  if (proof) await fsp.writeFile(path.join(dist, 'Setup-1.2.0.exe.proof.json'), JSON.stringify({ installer: 'Setup-1.2.0.exe', sha512: hash, version: '1.2.0', home: 'ACCUEIL' }));
+  if (proof) await fsp.writeFile(path.join(dist, 'Setup-1.2.0.exe.proof.json'), JSON.stringify({ installer: 'Setup-1.2.0.exe', sha512: hash, version: '1.2.0', home: 'ACCUEIL', clicks: { total: 2, previous: { clicks: 1 }, new: { clicks: 1 } }, relaunch: { of: 10 } }));
 }
 
 test('publish-launcher publishes nothing without a proof that this installer installs and starts (user, 13/11)', async () => {
@@ -136,4 +136,32 @@ test('an update host that fails (404, 504, timeout, no network) gives a neutral 
   assert.strictEqual(updates.status.phase, 'error');
   assert.strictEqual(hostUnavailable(Object.assign(new Error('The release signature is invalid.'), { badSignature: true })), false);
   assert.strictEqual(hostUnavailable(new Error('The new launcher does not match its signature.')), false);
+});
+
+test('launcher.json one release behind the installer (02/12): logged, a neutral note, read past the cache and again later', async () => {
+  const { createLauncherUpdates } = require('../src/launcher-updates.cjs');
+  const { EventEmitter } = require('node:events');
+  const { publicKey: pub, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const key = pub.export({ type: 'spki', format: 'der' }).subarray(12).toString('base64');
+  const dir = await tempDir();
+  const file = path.join(dir, 'Setup-0.5.4.exe');
+  await fsp.writeFile(file, 'the new installer');
+  const shaNew = crypto.createHash('sha512').update('the new installer').digest('base64');
+  let served = '0.5.3';
+  const asked = [];
+  const body = () => Buffer.from(JSON.stringify({ schema: 1, version: served, file: `Setup-${served}.exe`, sha512: served === '0.5.4' ? shaNew : 'A'.repeat(86) + '==', size: 1 }));
+  const fetchImpl = async url => { asked.push(String(url)); const b = body(); return new Response(String(url).includes('.sig') ? crypto.sign(null, b, privateKey).toString('base64') : b); };
+  const logged = [], seen = [];
+  const updater = Object.assign(new EventEmitter(), { setFeedURL() {}, checkForUpdates: async () => updater.emit('update-downloaded', { version: '0.5.4', downloadedFile: file }) });
+  const updates = createLauncherUpdates({ isPackaged: true }, { feedUrl: 'http://updates.test/', key, updater, fetchImpl, retryDelay: 5, retryLater: 60, log: line => logged.push(line) }, status => seen.push(status.phase), async () => {});
+  await updates.check();
+  for (let i = 0; i < 100 && !logged.length; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.strictEqual(updates.status.phase, 'unavailable');
+  assert.ok(!seen.includes('error'));
+  assert.match(logged[0], /refused: installer 0\.5\.4 \S+, launcher\.json 0\.5\.3 A{86}==/);
+  assert.ok(asked.some(url => /launcher\.json\?fresh=/.test(url)), 'read again past the cache');
+  // The host catches up: the next check installs nothing unsigned and finds the update ready.
+  served = '0.5.4';
+  for (let i = 0; i < 200 && updates.status.phase !== 'downloaded'; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.strictEqual(updates.status.phase, 'downloaded');
 });

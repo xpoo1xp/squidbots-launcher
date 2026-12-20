@@ -57,14 +57,35 @@ const App = {
     const banner = $('#launcher-banner');
     if (banner) banner.innerHTML = App.state.config.edition === 'server' && typeof launcherBanner === 'function' ? launcherBanner() : '';
     const page = App.pages[App.state.tab];
+    // An account being typed outlives the redraw of its page.
+    const typed = [...document.querySelectorAll('#home-account input, #game-account input')].map(input => [input.id, input.value]);
+    const focused = document.activeElement?.closest?.('#home-account, #game-account') ? document.activeElement.id : '';
     $('#view').innerHTML = page.render();
+    for (const [id, value] of typed) { const input = document.getElementById(id); if (input && value) input.value = value; }
+    if (focused) document.getElementById(focused)?.focus();
     applyBars();
     page.mount?.();
   },
-  refresh(tab) { if (!tab || App.state.tab === tab || (tab === 'play' && App.state.tab === 'addons') || (tab === 'server' && App.state.tab === 'home')) App.render(); },
+  refresh(tab) { if (!tab || App.state.tab === tab || (tab === 'play' && App.state.tab === 'addons') || (tab === 'server' && App.state.tab === 'home')) App.redraw(); },
+  // A redraw between the press and the release of the mouse would lose the click: it waits for the release.
+  // A list being chosen in (a select with the focus: its list may be open) waits too: a redraw closed it and the
+  // choice was lost, e.g. the rights of a new account left at Player (Pilote, 05/12). It is drawn once the choice is made.
+  redraw() { if (Date.now() - pressedAt < 2000 || choosing()) redrawDue = true; else App.render(); },
   go(tab) { App.state.tab = tab; if (tab === 'dash') App.state.dashFresh = false; if (tab === 'modules') { App.state.modulesFresh = false; markSeen('modules'); } App.render(); if (tab === 'home' && typeof refreshLive === 'function') refreshLive(); },
 };
 window.App = App;
+let pressedAt = 0;
+let redrawDue = false;
+addEventListener('pointerdown', () => { pressedAt = Date.now(); }, true);
+// Choosing: a select took the focus or a key less than 15 s ago (a list left open does not hold the page for ever).
+let selectAt = 0;
+const choosing = () => document.activeElement?.tagName === 'SELECT' && Date.now() - selectAt < 15000;
+// The redraw put off, once nothing holds it any more (the press released, the choice made).
+const redrawLater = () => setTimeout(() => { if (!redrawDue || Date.now() - pressedAt < 2000 || choosing()) return; redrawDue = false; App.render(); }, 50);
+// « blur » of the window only: every press also takes the focus off something.
+for (const name of ['pointerup', 'pointercancel', 'blur']) addEventListener(name, event => { if (name === 'blur' && event.target !== window) return; pressedAt = 0; if (redrawDue) redrawLater(); }, true);
+for (const name of ['pointerdown', 'focusin', 'keydown']) addEventListener(name, event => { if (event.target?.tagName === 'SELECT') selectAt = Date.now(); }, true);
+for (const name of ['change', 'focusout']) addEventListener(name, event => { if (event.target?.tagName !== 'SELECT') return; selectAt = 0; if (redrawDue) redrawLater(); }, true);
 
 // New core or bots published? Drives the red dots on "Local server" and on its sub-tabs.
 // By lrrry 2026-11-12: 红点提示要覆盖三种"有新东西"：
@@ -79,7 +100,7 @@ async function refreshUpdates() {
   if (!App.state.config?.server) return;
   const before = JSON.stringify(App.state.updates);
   try { App.state.updates = await App.api.peekUpdates(); } catch { return; }
-  if (JSON.stringify(App.state.updates) !== before && !$('#dialog').open) App.render();
+  if (JSON.stringify(App.state.updates) !== before && !$('#dialog').open) App.redraw();
 }
 
 // One look: the classic skin with the SquidBots emblem (older settings may still name another one).

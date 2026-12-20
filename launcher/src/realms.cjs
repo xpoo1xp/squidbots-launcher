@@ -900,6 +900,9 @@ function endKind({ code, log = '' } = {}) {
   const last = String(log).split(/\r?\n/).filter(line => line.trim()).slice(-15).join('\n');
   return /Halting process/i.test(last) ? 'shutdown' : 'crash';
 }
+// A world that ends by itself closes its port first and saves for a few seconds more: its process alive with no port
+// reads as « starting ». Followed as still running until it is gone, or its end would never be seen.
+const followed = (before, now) => (before === 'running' && now === 'starting' ? 'running' : now);
 async function logTail(file, bytes = 8192) {
   const handle = await fsp.open(file, 'r').catch(() => null);
   if (!handle) return '';
@@ -1379,4 +1382,10 @@ async function resetCoa(root, { confirmName, realmName, backup, io = { ...realIo
   return { backup: saved, structure: dir, preview, emptied };
 }
 
-module.exports = { RESETTABLE, coaPreview, resetCoa, COA_BOT_STATE, sellerOf, sameRealmName, worldPreview, backupRealm, resetWorld, realmBackups, restoreRealm, auctionPurgeSql, changedCount, imposedNow, lastWorldExit, endKind, logTail, realmEnd, stoppedOnPurpose, setPinner, livingOwn, clearOffline, setRealmName, ahbotSettingsOf, setAhbotSettingsOf, onlineRunning, shippedTables, syncShippedTables, MODES, queueMarked, memoryFor, neededMb, botsOnline, setDisabled, versionReady, modulesOf, setModule, coaAutostart, setCoaAutostart, skipCoaAtStart, anotherStarting, worldsRunning, realmPids, halted, stopTiming: timing, refreshBotConfigs, status, create, start, stop, stopAll, stopServer, startMarked, setOptions, settingsOf, saveSettings, purgeBots, writeConfigs, setKey };
+// A world that ends within 5 minutes of a stop or a task of the launcher (an update, an upgrade, a reset...) was ended on
+// purpose, not crashed: the update tool stops the test world by itself (manage.py stop-all), unseen by the launcher, and
+// may end it after 5 minutes (Pilote 13/12, laptop: the world alone was started again after an update).
+const PURPOSE_MS = 5 * 60 * 1000;
+function endedOnPurpose(now, ...times) { return times.some(at => at && now - at < PURPOSE_MS); }
+
+module.exports = { endedOnPurpose, followed, RESETTABLE, coaPreview, resetCoa, COA_BOT_STATE, sellerOf, sameRealmName, worldPreview, backupRealm, resetWorld, realmBackups, restoreRealm, auctionPurgeSql, changedCount, imposedNow, lastWorldExit, endKind, logTail, realmEnd, stoppedOnPurpose, setPinner, livingOwn, clearOffline, setRealmName, ahbotSettingsOf, setAhbotSettingsOf, onlineRunning, shippedTables, syncShippedTables, MODES, queueMarked, memoryFor, neededMb, botsOnline, setDisabled, versionReady, modulesOf, setModule, coaAutostart, setCoaAutostart, skipCoaAtStart, anotherStarting, worldsRunning, realmPids, halted, stopTiming: timing, refreshBotConfigs, status, create, start, stop, stopAll, stopServer, startMarked, setOptions, settingsOf, saveSettings, purgeBots, writeConfigs, setKey };

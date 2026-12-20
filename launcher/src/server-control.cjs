@@ -136,14 +136,12 @@ class ServerControl {
   async portOwner(port) {
     if (process.platform !== 'win32') return null;
     const stdout = await listening();
-    // By lrrry 2026-11-16: 只认 LISTENING 时，某些环境（虚拟化/沙箱、TCP 状态枚举不返回 Listen）
-    // 会把这些端口显示成 CLOSED，于是「谁在占用」永远查不到。两种状态都接受，
-    // ESTABLISHED / TIME_WAIT 仍排除：那是连接，不是监听。
-    const pattern = new RegExp(`:${port}\\s+\\S+\\s+(?:LISTENING|CLOSED)\\s+(\\d+)\\s*$`);
-    const line = stdout.split(/\r?\n/).map(row => pattern.exec(row)).find(Boolean);
-    let pid = Number(line?.[1]);
-    // netstat 在某些虚拟化/沙箱里根本不列出这些端口，用 Get-NetTCPConnection 兜底（一次查全部，缓存 3 秒）
-    if (!pid) pid = (await listeningPs()).find(row => row.port === Number(port))?.pid || 0;
+    const line = stdout.split(/\r?\n/).find(row => new RegExp(`:${port}\\s+\\S+\\s+LISTENING\\s+\\d+`).test(row));
+    let pid = Number(line?.trim().split(/\s+/).pop());
+    // Some sandboxed or virtualised Windows list no listener in netstat (or give it process 0); Get-NetTCPConnection
+    // still has the socket, sometimes without a state: a socket with no remote end (port 0) is a listener.
+    // Fallback taken from xpoo1xp's squidbots-launcher (MIT).
+    if (!pid) pid = (await listeningSockets()).find(row => row.port === Number(port))?.pid || 0;
     if (!pid) return null;
     this.paths ||= new Map();
     if (!this.paths.has(pid)) {
@@ -163,6 +161,50 @@ class ServerControl {
 
   inside(file) { return !!file && path.resolve(file).toLowerCase().startsWith(this.root.toLowerCase() + path.sep); }
 
+  // Who holds each port of this server (its services, plus the extra ones given: the realms' worlds), for the Ports
+  // panel: [{ port, label, busy, pid, file, inside }]. inside: true = a program of this server, false = another one,
+  // null = listening but its path could not be read (another user's or a system process).
+  // Idea taken from the port check of xpoo1xp's squidbots-launcher (MIT), with the end of a process asked for below.
+  async portScan(extra = []) {
+    const wanted = this.services.map(service => ({ port: service.port, label: service.name }));
+    for (const item of extra) {
+      const port = Number(item?.port);
+      if (!Number.isInteger(port) || port < 1 || port > 65535 || wanted.some(row => row.port === port)) continue;
+      wanted.push({ port, label: String(item.label || `Port ${port}`).slice(0, 40) });
+    }
+    const rows = [];
+    for (const item of wanted) {
+      const owner = await this.portOwner(item.port).catch(() => null);
+      rows.push({ port: item.port, label: item.label, busy: !!owner?.pid, pid: owner?.pid || 0, file: owner?.file || '', inside: owner?.pid ? owner.inside : false });
+    }
+    return { ports: rows };
+  }
+
+  // Ends the program that holds a port, asked from the Ports panel after its confirmation. Only the very process the
+  // panel showed: the port is read again and nothing is ended if another process holds it now, if it is a program of
+  // this server (those stop with Stop, which saves), the launcher itself or a Windows process. Never by name, never /T.
+  async killPort(port, pid) {
+    const wanted = Number(port);
+    const expected = Number(pid);
+    if (!Number.isInteger(wanted) || wanted < 1 || wanted > 65535) throw new Error('Invalid port.');
+    netstatCache = { at: 0, job: null }; socketsCache = { at: 0, job: null };
+    const owner = await this.portOwner(wanted);
+    if (!owner?.pid) throw new Error(`Port ${wanted} is free already.`);
+    if (owner.pid !== expected) throw new Error(`Port ${wanted} is held by another process now (${owner.pid}). Check the ports again.`);
+    if (owner.inside) throw new Error(`Port ${wanted} is held by a program of this server: stop it with Stop.`);
+    if (owner.pid === process.pid || owner.pid <= 4) throw new Error(`Process ${owner.pid} cannot be ended from here.`);
+    await this.endPortProcess(owner.pid).catch(error => {
+      const detail = String(error?.stderr || error?.stdout || error?.message || '').trim();
+      throw new Error(`Could not end process ${owner.pid}${detail ? `: ${detail}` : ''}`);
+    });
+    for (let i = 0; i < 50 && await portOpen(wanted).catch(() => false); i++) await pause(100);
+    netstatCache = { at: 0, job: null }; socketsCache = { at: 0, job: null };
+    this.paths?.delete(owner.pid);
+    return { port: wanted, pid: owner.pid, file: owner.file || '' };
+  }
+
+  endPortProcess(pid) { return exec('taskkill.exe', ['/PID', String(Number(pid)), '/F'], { windowsHide: true, timeout: 15000 }); }
+
   // The ports of this server held by a program of another folder (the original beside its copy, another repack with
   // the same ports): [{ name, port, file }]. Its scripts would take that program for their own MySQL or world.
   async foreignListeners() {
@@ -172,58 +214,6 @@ class ServerControl {
       if (owner?.inside === false) found.push({ name: service.name, port: service.port, file: owner.file });
     }
     return found;
-  }
-
-  // By lrrry 2026-11-16: 端口占用一览（服务端口 + 调用方给的额外端口，例如国度）。
-  // inside === null 表示端口在监听但读不到进程路径（权限不够），按「外部占用」处理，
-  // 因为它本来就不是本 repack 的进程（本 repack 的路径一定能读到）。
-  async portScan(extra = []) {
-    const wanted = this.services.map(service => ({ port: service.port, label: service.name }));
-    for (const item of extra) {
-      const port = Number(item?.port);
-      if (!Number.isInteger(port) || port < 1 || port > 65535) continue;
-      if (wanted.some(row => row.port === port)) continue;
-      wanted.push({ port, label: String(item.label || `Port ${port}`).slice(0, 40) });
-    }
-    const rows = [];
-    for (const item of wanted) {
-      const owner = await this.portOwner(item.port).catch(() => null);
-      rows.push({
-        port: item.port,
-        label: item.label,
-        busy: !!owner,
-        pid: owner?.pid || 0,
-        file: owner?.file || '',
-        inside: owner ? owner.inside === true : false,
-      });
-    }
-    return { root: this.root, ports: rows };
-  }
-
-  // 强制结束占用某个端口的进程。只认此刻真正 LISTENING 在这个端口上的 PID，
-  // 不按进程名杀，避免误伤同名的另一个 MySQL / worldserver。
-  async killPort(port) {
-    const wanted = Number(port);
-    if (!Number.isInteger(wanted) || wanted < 1 || wanted > 65535) throw new Error('Invalid port.');
-    const owner = await this.portOwner(wanted);
-    if (!owner?.pid) throw new Error(`Port ${wanted} is not in use.`);
-    if (owner.pid === process.pid) throw new Error('That is the launcher itself.');
-    try {
-      await exec('taskkill.exe', ['/PID', String(owner.pid), '/F'], { windowsHide: true, timeout: 15000 });
-    } catch (error) {
-      const detail = String(error?.stderr || error?.stdout || error?.message || '').trim();
-      throw new Error(`Could not end process ${owner.pid}${detail ? `: ${detail}` : ''}`);
-    }
-    // 端口释放有一小段延迟：等它真的关掉再回给界面，免得刚点完还显示「被占用」
-    for (let i = 0; i < 20; i++) {
-      if (!(await portOpen(wanted).catch(() => true))) break;
-      await pause(100);
-    }
-    // 两个探测结果都缓存 3 秒：不清掉的话，刚结束完再扫描会读到旧 PID，界面看起来「没生效」
-    netstatCache = { at: 0, job: null };
-    psCache = { at: 0, job: null };
-    if (this.paths) this.paths.delete(owner.pid);
-    return { port: wanted, pid: owner.pid, file: owner.file || '' };
   }
 
   // The programs of this server still running, whoever started them (a previous launcher, the repack's own scripts):
@@ -588,15 +578,25 @@ class ServerControl {
   }
 
   // Creates a game account (or gives an existing one a new password) through the repack console command, or the worldserver we started.
-  async createAccount(name, password, gm, { change = false } = {}) {
+  // level: its rights on every realm (0 player to 3 administrator), see accounts.cjs.
+  async createAccount(name, password, level, { change = false } = {}) {
     if (!ACCOUNT.test(name) || !PASSWORD.test(password)) throw new Error('Account names use 3-17 letters or digits; passwords 6-16 characters without spaces.');
-    const commands = change ? [`account set password ${name} ${password} ${password}`] : [`account create ${name} ${password}`, ...(gm ? [`account set gmlevel ${name} 3 -1`] : [])];
+    const commands = change ? [`account set password ${name} ${password} ${password}`] : [`account create ${name} ${password}`, ...(level ? [`account set gmlevel ${name} ${Number(level)} -1`] : [])];
+    return this.accountCommands(commands, password);
+  }
+
+  accountLevel(name, level) {
+    if (!ACCOUNT.test(name)) throw new Error('Account names use 3 to 17 letters or digits.');
+    return this.accountCommands([`account set gmlevel ${name} ${Number(level)} -1`]);
+  }
+
+  async accountCommands(commands, password = '') {
     if (this.commands.console) {
       const lines = [...commands, 'exit'];
-      const output = await this.run(this.commands.console, 'console', lines, [password]);
+      const output = await this.run(this.commands.console, 'console', lines, password ? [password] : []);
       // The password went through stdin only; strip it from anything we keep or show.
       // The console echoes its "AC>" prompt around each answer: keep the answers only.
-      return output.split(password).join('********').split(/\r?\n/).map(line => line.replace(/AC>\s*/g, '').trim())
+      return (password ? output.split(password).join('********') : output).split(/\r?\n/).map(line => line.replace(/AC>\s*/g, '').trim())
         .filter(line => line && !/^World console/i.test(line)).slice(-6).join('\n');
     }
     const world = this.services.find(service => service.console);
@@ -624,6 +624,18 @@ class ServerControl {
 
 }
 
+// The listening sockets seen by Get-NetTCPConnection, [{ port, pid }], read once for every question of the same tick.
+let socketsCache = { at: 0, job: null };
+function listeningSockets() {
+  if (process.platform !== 'win32') return Promise.resolve([]);
+  if (socketsCache.job && Date.now() - socketsCache.at < 3000) return socketsCache.job;
+  const script = "Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -eq 0 -and $_.OwningProcess -gt 0 } | ForEach-Object { '{0}|{1}' -f $_.LocalPort, $_.OwningProcess }";
+  socketsCache = { at: Date.now(), job: exec('powershell.exe', ['-NoProfile', '-Command', script], { windowsHide: true, timeout: 15000 })
+    .then(result => String(result.stdout).split(/\r?\n/).map(line => line.trim().split('|').map(Number)).filter(([port, pid]) => port > 0 && pid > 0).map(([port, pid]) => ({ port, pid })))
+    .catch(() => []) };
+  return socketsCache.job;
+}
+
 // netstat once for every question of the same tick (status() asks it for each running service).
 let netstatCache = { at: 0, job: null };
 function listening() {
@@ -631,25 +643,6 @@ function listening() {
   if (netstatCache.job && Date.now() - netstatCache.at < 3000) return netstatCache.job;
   netstatCache = { at: Date.now(), job: exec('netstat.exe', ['-ano', '-p', 'TCP'], { windowsHide: true, timeout: 10000 }).then(result => result.stdout).catch(() => '') };
   return netstatCache.job;
-}
-
-// By lrrry 2026-11-16: netstat 的兜底。某些环境（虚拟化 / 沙箱 / TCP 状态枚举异常）里
-// netstat 不返回正在监听的端口，而 Get-NetTCPConnection 有记录。一次查全部端口，结果缓存 3 秒。
-let psCache = { at: 0, job: null };
-function listeningPs() {
-  if (process.platform !== 'win32') return Promise.resolve([]);
-  if (psCache.job && Date.now() - psCache.at < 3000) return psCache.job;
-  const script = "Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $_.State -in 'Listen','Closed' } | ForEach-Object { '{0} {1}' -f $_.LocalPort, $_.OwningProcess }";
-  psCache = {
-    at: Date.now(),
-    job: exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 20000 })
-      .then(result => String(result.stdout).trim().split(/\r?\n/).filter(Boolean).map(line => {
-        const [port, pid] = line.trim().split(/\s+/);
-        return { port: Number(port), pid: Number(pid) };
-      }).filter(row => row.port > 0 && row.pid > 0))
-      .catch(() => []),
-  };
-  return psCache.job;
 }
 
 module.exports = { ServerControl, validateServices, validateCommand, portOpen };

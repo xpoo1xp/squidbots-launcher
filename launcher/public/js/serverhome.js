@@ -333,7 +333,7 @@ App.pages.verify = {
     if (!App.state.verify && !App.state.verifying && App.state.server?.path && !App.state.server.assembly?.needed) runVerify(false);
     if (!App.state.reinstall && !App.state.reinstallLoading && App.state.server?.path) {
       App.state.reinstallLoading = true;
-      App.api.reinstallPrepare().then(info => { App.state.reinstall = info; if (App.state.tab === 'verify') App.render(); }).catch(() => {}).finally(() => { App.state.reinstallLoading = false; });
+      App.api.reinstallPrepare().then(info => { App.state.reinstall = info; if (App.state.tab === 'verify') App.redraw(); }).catch(() => {}).finally(() => { App.state.reinstallLoading = false; });
     }
   },
 };
@@ -384,7 +384,7 @@ function homeView() {
   if (info.installed && s.updateFor !== info.path) {
     s.updateFor = info.path;
     setTimeout(() => {
-      App.api.updateRefresh().then(state => { if (state) { s.update.state = state; if (s.tab === 'home' && !$('#dialog').open) App.render(); } }).catch(() => {});
+      App.api.updateRefresh().then(state => { if (state) { s.update.state = state; if (s.tab === 'home' && !$('#dialog').open) App.redraw(); } }).catch(() => {});
       refreshAddon(true);
     }, 0);
   }
@@ -483,6 +483,7 @@ function homeView() {
         ${dash?.available ? `<button class="side-card" data-action="${dash.running ? 'dashboard-open' : 'dashboard-start'}">${icon('chart')}<span><strong>${esc(t('home.dashboard', 'Bots dashboard'))}</strong><small>${esc(dash.running ? t('home.dashboardOpen', 'Running on localhost:{port}: open it', { port: dash.port }) : t('home.dashboardStart', 'Map, bots, stats, chat: start it'))}</small></span>${icon('next')}</button>` : ''}
         ${typeof mindTile === 'function' ? mindTile() : ''}
         <button class="side-card" data-action="network-open">${icon('globe')}<span><strong>${esc(t('net.card', 'Who can join'))}</strong><small>${esc(s.network?.mode === 'open' ? t('net.cardOpen', 'Other PCs: {address}', { address: s.network.address }) : t('net.cardLocal', 'This PC only'))}</small></span>${icon('next')}</button>
+        ${botLangControl('home')}
       </aside>
     </section>
     ${feedNewsRow(false)}
@@ -623,7 +624,7 @@ let liveBusy = false;
 function homeAccount() {
   return `<div class="live-account"><strong>${icon('user')}${esc(t('server.account', 'Game account'))}</strong>
     <p class="muted small">${esc(t('home.accountHint', 'Create your game accounts here.'))}</p>
-    <form id="home-account" class="home-account-form"><input id="ha-name" maxlength="17" placeholder="${esc(t('server.accountName', 'Account name'))}" autocomplete="off"><input id="ha-password" type="password" maxlength="16" placeholder="${esc(t('server.password', 'Password'))}" autocomplete="new-password"><label class="check"><input type="checkbox" class="ga-gm"><span>${esc(t('server.gm', 'Game master'))}</span></label><button class="button primary small" type="submit">${esc(t('server.create', 'Create'))}</button></form></div>`;
+    <form id="home-account" class="home-account-form"><input id="ha-name" maxlength="17" placeholder="${esc(t('server.accountName', 'Account name'))}" autocomplete="off"><input id="ha-password" type="password" maxlength="16" placeholder="${esc(t('server.password', 'Password'))}" autocomplete="new-password">${accountRights()}<button class="button ghost small" type="button" data-action="accounts-open">${esc(t('accounts.open', 'Rights of the accounts'))}</button><button class="button primary small" type="submit">${esc(t('server.create', 'Create'))}</button></form></div>`;
 }
 
 App.actions['live-wait-close'] = () => { App.state.waitClosed = true; document.querySelector('.live-toast')?.remove(); };
@@ -650,7 +651,7 @@ async function refreshLive() {
     live.querySelector('.live-toast')?.remove();
     if (toast) live.append(toast);
     if (typeof applyBars === 'function') applyBars(live);
-  } else App.render();
+  } else App.redraw();
 }
 setInterval(refreshLive, 10000);
 setTimeout(refreshLive, 1500);
@@ -864,12 +865,123 @@ function launcherBanner() {
   return '';
 }
 
+// ---------------------------------------------------------------- Bots' language (user, 02/12)
+// One choice next to « Who can join »: AiPlayerbot.BotTextLocale of the main realm, the key the dashboard offers too
+// (contract 3.4.2). IA MIND+ and the message banks follow it from CoA Bots 3.4.2; before, or without the key, the
+// choice is greyed and nothing is written. Written only when the player changes it, and only this key.
+const BOT_LANG_KEY = 'AiPlayerbot.BotTextLocale';
+const BOT_LANG_SINCE = [3, 4, 2];
+function botLangOld(version) {
+  const nums = (/^\d+(?:\.\d+)*/.exec(String(version || '').trim())?.[0] || '0').split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((nums[i] || 0) !== BOT_LANG_SINCE[i]) return (nums[i] || 0) < BOT_LANG_SINCE[i];
+  return false;
+}
+let botLangLoading = false;
+async function botLangLoad() {
+  if (botLangLoading || !App.state.server?.path) return;
+  botLangLoading = true;
+  const before = JSON.stringify(App.state.botLang);
+  try {
+    const conf = await App.api.serverSettings('');
+    App.state.botLang = { setting: (conf?.settings || []).find(item => item.key === BOT_LANG_KEY && item.file === 'playerbots.conf') || null };
+  } catch { App.state.botLang = { setting: null }; }
+  finally { botLangLoading = false; }
+  // Drawn again only when something changed: drawing the home page reads this again (mount). Without this test the page
+  // was redrawn without end and no click got through (0.5.5, 03/12).
+  if (JSON.stringify(App.state.botLang) !== before && ['home', 'mind'].includes(App.state.tab)) App.render();
+}
+// The languages offered, in this order: one line each (code, BotTextLocale value, name, flag). Adding Russian (8) or
+// Chinese (4) later is one more line and its flag; the button and its list take any number of them.
+// Flags drawn here (simple SVG, no licensed pack). English: the US flag (user 02/12 16:28), stars drawn as dots; Spain: without the coat of arms.
+const BOT_LANGS = [
+  { code: 'en', value: '0', name: 'English', flag: '<svg viewBox="0 0 7410 3900" preserveAspectRatio="none" aria-hidden="true"><rect width="7410" height="3900" fill="#B22234"/><path d="M0,450H7410M0,1050H7410M0,1650H7410M0,2250H7410M0,2850H7410M0,3450H7410" stroke="#fff" stroke-width="300"/><rect width="2964" height="2100" fill="#3C3B6E"/><path d="M247,210h0M741,210h0M1235,210h0M1729,210h0M2223,210h0M2717,210h0M494,420h0M988,420h0M1482,420h0M1976,420h0M2470,420h0M247,630h0M741,630h0M1235,630h0M1729,630h0M2223,630h0M2717,630h0M494,840h0M988,840h0M1482,840h0M1976,840h0M2470,840h0M247,1050h0M741,1050h0M1235,1050h0M1729,1050h0M2223,1050h0M2717,1050h0M494,1260h0M988,1260h0M1482,1260h0M1976,1260h0M2470,1260h0M247,1470h0M741,1470h0M1235,1470h0M1729,1470h0M2223,1470h0M2717,1470h0M494,1680h0M988,1680h0M1482,1680h0M1976,1680h0M2470,1680h0M247,1890h0M741,1890h0M1235,1890h0M1729,1890h0M2223,1890h0M2717,1890h0" stroke="#fff" stroke-width="150" stroke-linecap="round"/></svg>' },
+  { code: 'fr', value: '2', name: 'Français', flag: '<svg viewBox="0 0 3 2" preserveAspectRatio="none" aria-hidden="true"><rect width="1" height="2" fill="#0055A4"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#EF4135"/></svg>' },
+  { code: 'es', value: '6', name: 'Español', flag: '<svg viewBox="0 0 3 2" preserveAspectRatio="none" aria-hidden="true"><rect width="3" height="2" fill="#AA151B"/><rect y=".5" width="3" height="1" fill="#F1BF00"/></svg>' },
+];
+const botLangValues = () => BOT_LANGS.map(lang => lang.value);
+// null while not known; else { off, reason, value, active, other }.
+// The game client is English only (user, 02/12): -1 (each player's game language) works as English, so English shows
+// as chosen; the file keeps -1 until the player picks a language. Another value (3 German, 8 Russian…) stays as it is,
+// no language ticked, named on a small line.
+function botLangModel() {
+  const info = App.state.server, s = App.state.botLang;
+  if (!info?.bots?.installed || !s) return null;
+  const setting = s.setting;
+  const off = botLangOld(info.bots.version) || !setting;
+  const value = setting ? String(setting.value).trim() : '0';
+  const active = value === '-1' ? '0' : botLangValues().includes(value) ? value : '';
+  const choice = (setting?.choices || []).find(item => String(item.value) === value);
+  const other = active ? '' : (choice ? loc(choice.label) : value);
+  return { off, value, active, other, reason: off ? t('botLang.needs', 'Comes with CoA Bots 3.4.2: update the bots to choose it here.') : '' };
+}
+// One button (the flag and name of the language in use, a chevron); a click opens a small list of its own (not the
+// select of Windows): a line per language, the one in use ticked. App.state.botLangOpen: where it is open.
+function botLangPicker(m, where) {
+  const lang = BOT_LANGS.find(item => item.value === m.active);
+  const open = !m.off && App.state.botLangOpen === where;
+  const face = lang ? `${lang.flag}<span>${esc(lang.name)}</span>` : `${icon('globe')}<span>${esc(m.other)}</span>`;
+  const list = open ? `<div class="lang-menu" role="listbox" aria-label="${esc(t('botLang.title', 'Bots\' language'))}">${BOT_LANGS.map(item => `<button class="lang-option${item.value === m.active ? ' active' : ''}" role="option" aria-selected="${item.value === m.active}" data-action="bot-lang" data-value="${item.value}">${item.flag}<span>${esc(item.name)}</span>${item.value === m.active ? icon('check') : ''}</button>`).join('')}</div>` : '';
+  const other = m.other ? `<small class="bot-lang-other">${esc(t('botLang.other', 'Set elsewhere: {name}. Kept as it is until you choose a language.', { name: m.other }))}</small>` : '';
+  return `<div class="lang-pick-wrap${open ? ' open' : ''}" data-lang-where="${where}"><button class="lang-pick" data-action="bot-lang-open" data-where="${where}" aria-haspopup="listbox" aria-expanded="${open}" ${m.off ? 'disabled' : ''}>${face}${icon('chevron')}</button>${list}</div>${other}`;
+}
+// where: 'home' (a side card) or 'mind' (a panel of the IA MIND+ page).
+function botLangControl(where = 'home') {
+  if (!App.state.botLang) botLangLoad();
+  const m = botLangModel();
+  if (!m) return '';
+  const hint = m.off ? m.reason : t('botLang.everywhere', 'The bots speak this language everywhere. If a player writes to them in another language, they answer in theirs.');
+  if (where === 'mind') return `<section class="panel bot-lang-panel${m.off ? ' off' : ''}"><header><h2>${icon('globe')}${esc(t('botLang.title', 'Bots\' language'))}</h2></header><p class="muted small">${esc(hint)}</p>${botLangPicker(m, 'mind')}${m.off ? '' : `<p class="muted small">${esc(t('botLang.mindHint', 'The language the bots answer in by default. An order in the game (« speak english ») or the flag of an alt in the dashboard comes first.'))}</p>`}</section>`;
+  const sub = m.off ? m.reason : t('botLang.sub', 'The language bots speak by default');
+  return `<div class="side-card bot-lang${m.off ? ' off' : ''}">${icon('chat')}<span><strong>${esc(t('botLang.title', 'Bots\' language'))}</strong><small title="${esc(hint)}">${esc(sub)}</small></span>${botLangPicker(m, 'home')}</div>`;
+}
+// A language picked: written only when it changes the file (-1 picked as English writes 0, the player chose it).
+async function botLangSave(value) {
+  const s = App.state.botLang, m = botLangModel();
+  if (!s?.setting || !m || m.off || !botLangValues().includes(value) || value === m.value) return;
+  await App.api.saveServerSettings([{ file: 'playerbots.conf', key: BOT_LANG_KEY, value, kind: s.setting.kind }], '');
+  s.setting.value = value;
+  if (App.state.conf && !App.state.conf.error && confRealm() === '') for (const setting of App.state.conf.settings || []) if (setting.key === BOT_LANG_KEY) setting.value = value;
+  if (worldRunning(App.state.server)) {
+    await App.api.consoleRun('reload config', '')
+      .then(() => toast(t('conf.reloaded', 'Applied at once: the server read its settings again.'), 'success'))
+      .catch(() => toast(t('conf.reloadFailed', 'The server did not answer: these settings apply at its next start.'), 'info'));
+  } else toast(t('net.saved', 'Saved: the server uses it at its next start.'), 'success');
+  App.render();
+}
+// The list: opened by the button, closed by a pick, Escape or a click beside it; arrows move between the languages.
+function botLangSetOpen(where) {
+  App.state.botLangOpen = where || '';
+  App.render();
+  if (where) setTimeout(() => (document.querySelector('.lang-menu .lang-option.active') || document.querySelector('.lang-menu .lang-option'))?.focus(), 0);
+  else setTimeout(() => document.querySelector(`.lang-pick-wrap[data-lang-where] .lang-pick`)?.focus(), 0);
+}
+// end of the bots' language block
+Object.assign(App.actions, {
+  'bot-lang-open': button => botLangSetOpen(App.state.botLangOpen === button.dataset.where ? '' : button.dataset.where),
+  'bot-lang': button => { App.state.botLangOpen = ''; guard(() => botLangSave(button.dataset.value).then(() => { App.render(); setTimeout(() => document.querySelector('.lang-pick-wrap .lang-pick')?.focus(), 0); }), button); },
+});
+document.addEventListener('click', event => {
+  if (App.state.botLangOpen && !event.target.closest?.('.lang-pick-wrap')) botLangSetOpen('');
+});
+document.addEventListener('keydown', event => {
+  if (!App.state.botLangOpen) return;
+  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); botLangSetOpen(''); return; }
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+  const items = [...document.querySelectorAll('.lang-menu .lang-option')];
+  if (!items.length) return;
+  event.preventDefault();
+  const at = items.indexOf(document.activeElement);
+  const next = { ArrowDown: Math.min(items.length - 1, at + 1), ArrowUp: Math.max(0, at - 1), Home: 0, End: items.length - 1 }[event.key];
+  items[next].focus();
+});
+
 App.pages.home = {
   render: homeView,
   mount() {
+    if (App.state.server?.path) botLangLoad();
     if (!App.state.server) App.api.serverInfo().then(info => { App.state.server = info; App.refresh('home'); }).catch(() => {});
     if (!App.state.dashboard) refreshDashboard();
-    if (!App.state.network && App.state.server?.path) App.api.networkInfo().then(data => { App.state.network = data.network; if (App.state.tab === 'home') App.render(); }).catch(() => {});
+    if (!App.state.network && App.state.server?.path) App.api.networkInfo().then(data => { App.state.network = data.network; if (App.state.tab === 'home') App.redraw(); }).catch(() => {});
     if (!App.state.verify && !App.state.verifying && App.state.server?.path && !App.state.server.assembly?.needed) runVerify(false);
   },
 };
@@ -1182,13 +1294,17 @@ Object.assign(App.actions, {
     dialog.open(`${dialog.header(t('net.title', 'Who can join'), t('net.subtitle', 'Kept by the launcher: written again after every update of the server'))}<div class="dialog-content">
       <label class="toggle-row"><input type="radio" name="net-mode" value="local" ${n.mode === 'local' ? 'checked' : ''}><span><strong>${esc(t('net.local', 'This PC only'))}</strong><small>${esc(t('net.localHint', 'The game on this PC connects to 127.0.0.1{suffix}. Nobody else can join.', { suffix }))}</small></span></label>
       <label class="toggle-row"><input type="radio" name="net-mode" value="open" ${n.mode === 'open' ? 'checked' : ''}><span><strong>${esc(t('net.open', 'Other PCs too (home network or Internet)'))}</strong><small>${esc(t('net.openHint', 'The server listens on every network card and gives the address below to the players.'))}</small></span></label>
+      ${localAccountNote(n.mode === 'open')}
       <div class="field-pair"><div class="field"><span>${esc(t('net.address', 'Address given to the players'))}</span><input id="net-address" value="${esc(n.address)}" spellcheck="false"><small>${esc(t('net.addressHint', 'Home: the IP of this PC. Internet: your public IP, ports {auth} and {world} forwarded to this PC.', { auth: authPort, world: worldPort }))}</small>${chips ? `<div class="button-row">${chips}</div>` : ''}</div>
       <div class="field"><span>${esc(t('net.name', 'Realm name'))}</span><input id="net-name" value="${esc(n.name)}" maxlength="32"></div></div>
-      <div class="line-action">${icon('shield')}<span>${esc(t('net.firewall', 'Windows Firewall: open ports {auth} and {world} (administrator).', { auth: authPort, world: worldPort }))}</span><button class="button ghost small" data-action="network-firewall">${esc(t('net.firewallButton', 'Open the firewall'))}</button></div>
+      <div class="line-action">${icon('shield')}<span>${esc(n.mode === 'open' && ['on', 'off', 'restart'].includes(data.dashboard?.state)
+        ? t('net.firewallDash', 'Windows Firewall: open ports {auth}, {world} and {dash} (bots dashboard) (administrator).', { auth: authPort, world: worldPort, dash: data.dashboard.port })
+        : t('net.firewall', 'Windows Firewall: open ports {auth} and {world} (administrator).', { auth: authPort, world: worldPort }))}</span><button class="button ghost small" data-action="network-firewall">${esc(t('net.firewallButton', 'Open the firewall'))}</button></div>
+      ${dashboardNote(data.dashboard, n.mode === 'open')}
       <div class="line-action" title="Data\\enUS\\realmlist.wtf">${icon('user')}<span>${esc(t('net.friends', 'Your friends, in their realmlist.wtf:'))}<code id="net-friends" data-suffix="${esc(suffix)}">set realmlist ${esc(n.address)}${esc(suffix)}</code></span><button class="button ghost small" data-action="network-copy">${icon('copy')}${esc(t('common.copy', 'Copy'))}</button></div>
     </div><footer class="dialog-foot"><button class="button ghost" data-action="dialog-close">${esc(t('common.cancel', 'Cancel'))}</button><button class="button primary" data-action="network-save">${esc(t('common.save', 'Save'))}</button></footer>`, 'wide');
   }, button),
-  'network-ip': button => { const input = $('#net-address'); if (input) input.value = button.dataset.ip; const open = $('input[name=net-mode][value=open]'); if (open) open.checked = true; friendsLine(); },
+  'network-ip': button => { const input = $('#net-address'); if (input) input.value = button.dataset.ip; const open = $('input[name=net-mode][value=open]'); if (open) open.checked = true; friendsLine(); showLocalNote(); },
   'network-copy': async () => {
     const line = friendsLine();
     try { await App.api.copyText(line); toast(t('net.copied', 'Copied: {line}', { line }), 'success'); }
@@ -1200,10 +1316,24 @@ Object.assign(App.actions, {
     App.state.network = result.network;
     dialog.close();
     refreshAddon();
-    toast(result.running ? t('net.savedRestart', 'Saved. Restart the server for it to take effect.') : t('net.saved', 'Saved: the server uses it at its next start.'), 'success');
+    const saved = result.running ? t('net.savedRestart', 'Saved. Restart the server for it to take effect.') : t('net.saved', 'Saved: the server uses it at its next start.');
+    // Opened to other PCs (or its dashboard page just turned on): the firewall rules too (Windows asks the
+    // administrator), the dashboard's rule with them.
+    if (result.firewall) {
+      try {
+        const done = await App.api.openFirewall();
+        toast(`${saved} ${t('net.firewallDone', 'Firewall rules added.')} ${dashboardSaid(done.dashboard)}`.trim(), 'success');
+      } catch { toast(`${saved} ${t('net.firewallLater', 'The firewall was not changed: use « Open the firewall » in « Who can join ».')} ${dashboardSaid(result.dashboard)}`.trim(), 'info'); }
+    } else toast(`${saved} ${mode === 'open' ? dashboardSaid(result.dashboard) : ''}`.trim(), 'success');
     App.render();
   }, button),
-  'network-firewall': button => guard(async () => { await App.api.openFirewall(); toast(t('net.firewallDone', 'Firewall rules added.'), 'success'); }, button),
+  'network-firewall': button => guard(async () => {
+    const done = await App.api.openFirewall();
+    toast(`${t('net.firewallDone', 'Firewall rules added.')} ${dashboardSaid(done?.dashboard)}`.trim(), 'success');
+    // The dialog stays open: its dashboard line now says what was done.
+    const note = $('#net-dashboard-note');
+    if (note && done?.dashboard) note.outerHTML = dashboardNote(done.dashboard, true);
+  }, button),
   // A clean instance: an empty folder, the repack and its bots installed there; the others stay as they are.
   'instance-new': () => {
     dialog.open(`${dialog.header(t('instance.title', 'Create a new server'), t('instance.subtitle', 'A clean instance in a folder of its own'))}<div class="dialog-content">
@@ -1247,6 +1377,43 @@ Object.assign(App.actions, {
   }, button),
   'instance-forget': button => guard(async () => { await App.api.forgetInstance(button.dataset.path); App.actions['instance-pick'](button); }, button),
 });
+
+// The administrator account LOCAL, told as soon as other PCs may connect.
+function localAccountNote(shown) {
+  const via = App.state.addon?.realmlist?.viaNetwork;
+  const game = via ? `<div class="line-action">${icon('warning')}<span>${esc(t('net.localVia', 'The game of this PC connects through {address}: LOCAL is refused there. With {expected} it works.', { address: via, expected: App.state.addon.realmlist.expected }))}</span><button class="button ghost small" data-action="addon-realmlist">${esc(t('game.realmSet', 'Set the realmlist'))}</button></div>` : '';
+  return `<div id="net-local-note" ${shown ? '' : 'hidden'}><div class="line-action net-local warn">${icon('shield')}<span>${esc(t('net.localLock', 'The account LOCAL is an administrator. When other PCs may connect, the launcher locks it to this PC (unless you changed its password): it only works in the game of this PC, with 127.0.0.1.'))}<br>${esc(t('net.localAdvice', 'Create your own account and one for each friend (Game account, server running), and never give LOCAL to anyone.'))}</span></div>${game}</div>`;
+}
+App.api.onLocalLocked?.(() => { toast(t('net.localDone', 'The administrator account LOCAL is now locked to this PC (127.0.0.1). Other PCs need an account of their own.'), 'info'); refreshAddon(); });
+// The bots dashboard for the other PCs, shown while « Other PCs too » is chosen: its address, or why it has none.
+function dashboardNote(d, shown) {
+  if (!d || d.state === 'none') return '';
+  const who = `<small>${esc(t('net.dashboardWho', 'Visitors see the public pages without an account. Staff sign in with their game account; an Administrator account can restart or stop the world from this page.'))}</small>`;
+  const body = d.state === 'on' ? `${esc(t('net.dashboard', 'Bots dashboard for the home network:'))}<code>${esc(d.url)}</code>${who}`
+    : d.state === 'restart' ? `${esc(t('net.dashboard', 'Bots dashboard for the home network:'))}<code>${esc(d.url)}</code><small>${esc(t('net.dashboardRestart', 'Restart the bots dashboard for this page to open.'))}</small>${who}`
+    : d.state === 'off' ? `${esc(t('net.dashboardOff', 'Bots dashboard for the home network: turned on (port {port}) when you save or open the firewall.', { port: d.port }))}${who}`
+    : d.state === 'local' ? esc(t('net.dashboardLocal', 'The shared page of the bots dashboard (port {port}) is set to listen on this PC only: the launcher leaves your setting and opens nothing for it.', { port: d.port }))
+    : d.state === 'declined' ? esc(t('net.dashboardDeclined', 'You turned off the shared page of the bots dashboard: the launcher leaves it off.'))
+    : d.state === 'old' ? esc(t('net.dashboardOld', 'The bots dashboard opens to other PCs from its version 3.4.3: update the bots.'))
+    : esc(t('net.dashboardBusy', 'Port 8090 is already used on this PC: the bots dashboard was not opened to the home network.'));
+  return `<div id="net-dashboard-note" ${shown ? '' : 'hidden'}><div class="line-action">${icon('globe')}<span>${body}</span></div></div>`;
+}
+// One sentence for a toast.
+function dashboardSaid(d) {
+  if (!d || d.state === 'none') return '';
+  if (d.state === 'on') return t('net.dashboardAt', 'Bots dashboard on the home network: {url}', { url: d.url });
+  if (d.state === 'restart') return `${t('net.dashboardAt', 'Bots dashboard on the home network: {url}', { url: d.url })} ${t('net.dashboardRestart', 'Restart the bots dashboard for this page to open.')}`;
+  if (d.state === 'declined') return t('net.dashboardDeclined', 'You turned off the shared page of the bots dashboard: the launcher leaves it off.');
+  if (d.state === 'old') return t('net.dashboardOld', 'The bots dashboard opens to other PCs from its version 3.4.3: update the bots.');
+  if (d.state === 'busy') return t('net.dashboardBusy', 'Port 8090 is already used on this PC: the bots dashboard was not opened to the home network.');
+  if (d.state === 'local') return t('net.dashboardLocal', 'The shared page of the bots dashboard (port {port}) is set to listen on this PC only: the launcher leaves your setting and opens nothing for it.', { port: d.port });
+  return '';
+}
+function showLocalNote() {
+  const open = $('input[name=net-mode]:checked')?.value === 'open';
+  for (const id of ['#net-local-note', '#net-dashboard-note']) { const note = $(id); if (note) note.hidden = !open; }
+}
+document.addEventListener('change', event => { if (event.target.name === 'net-mode') showLocalNote(); });
 
 // The line the friends put in their game: follows the address typed in "Who can join".
 function friendsLine() {

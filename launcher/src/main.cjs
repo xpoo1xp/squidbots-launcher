@@ -43,6 +43,7 @@ const components = require('./components.cjs');
 const sqlConsole = require('./sql-console.cjs');
 const realmCards = require('./realm-cards.cjs');
 const botAchievements = require('./bot-achievements.cjs');
+const accounts = require('./accounts.cjs');
 const tweaks = require('./repack-tweaks.cjs');
 const live = require('./live.cjs');
 const modules = require('./modules.cjs');
@@ -153,7 +154,7 @@ function serverControl() {
   const services = config.server.services.map(service => ({ ...service, port: ports[service.id] || service.port }));
   const key = `${path.resolve(serverPath())}|${services.map(service => service.port).join(',')}`;
   if (!control || control.key !== key) {
-    control = new ServerControl({ root: serverPath(), services, commands: config.server.commands, notify: status => send('repack:services', status), onAuthStarted: () => realms.onlineRunning(serverPath()), pin: pinNuma,
+    control = new ServerControl({ root: serverPath(), services, commands: config.server.commands, notify: status => { send('repack:services', status); if (status.some(service => service.id === 'mysql' && service.state === 'running')) protectLocal(); else localGuard.at = 0; }, onAuthStarted: () => realms.onlineRunning(serverPath()), pin: pinNuma,
       shutdownWorld: () => live.raCommand(serverPath(), 'server shutdown 1s 0', 20000), realmPids: () => realms.realmPids(serverPath()) });
     control.key = key;
   }
@@ -449,6 +450,33 @@ function publicConfig() {
 // choice, the bots installer, the preparation...) is stopped again when it ends, so the home page never shows
 // « 1 service of 3 running » that the player did not start. Left as it was when it already ran, or when a world,
 // the authserver or a realm runs.
+// The administrator account LOCAL, locked to this PC while other PCs may connect (network.cjs): as soon as MySQL runs,
+// whoever started it, then looked at again every minute (a database made again has it unlocked).
+const localGuard = { root: '', at: 0, busy: false, console: '' };
+// The shared page of the dashboard as other PCs reach it: the address given to the players when it is one of this PC,
+// else its first address on the home network (the page answers the home network only).
+async function sharedDashboard(current, lan) {
+  const { state, port } = await dashboard.sharedState(serverPath());
+  // A page of the player that listens on this PC only (listen 127.0.0.1) is left so: nothing opened, the dialog says it.
+  const host = lan.includes(current.address) ? current.address : lan[0];
+  return { state, port, url: ['on', 'restart'].includes(state) && host ? `http://${host}:${port}/` : '' };
+}
+
+async function protectLocal({ now = false } = {}) {
+  const root = serverPath();
+  if (smokeDir || previewMode || !config.server || !root || localGuard.busy) return;
+  if (!now && localGuard.root === root && Date.now() - localGuard.at < 60 * 1000) return;
+  localGuard.busy = true;
+  try {
+    const done = await network.protectLocal(root, serverTools().backup);
+    Object.assign(localGuard, { root, at: done === 'closed' ? 0 : Date.now() });
+    if (done === 'done') send('local:locked', {});
+    // The console account of repack.json, checked on the same round: told to the window when its state changes.
+    const account = await network.consoleAccount(root, serverTools().backup).catch(() => null);
+    if (account && account.state !== localGuard.console) { localGuard.console = account.state; send('console:state', account); }
+  } catch { localGuard.at = 0; /* MySQL stopped, or still starting: tried again */ }
+  finally { localGuard.busy = false; }
+}
 const mysqlState = async () => (serverControl() ? await serverControl().status().catch(() => []) : []);
 const anyRealmRunning = async () => (serverPath() ? (await realms.status(serverPath(), { live: false })).realms.some(realm => ['running', 'starting', 'stopping'].includes(realm.state)) : false);
 // The worldservers of this repack alive besides the CoA world: its realms (by name), and any other worldserver.exe of
@@ -687,7 +715,7 @@ function registerIpc() {
   // ---- the SquidBots dashboard of the bots package
   handle('dashboard:status', () => dashboard.status(serverPath()));
   handle('dashboard:start', async () => { if (!serverPath()) throw new Error('Choose the server folder first.'); return dashboard.start(serverPath()); });
-  handle('dashboard:stop', async () => { dashboard.stop(); return dashboard.status(serverPath()); });
+  handle('dashboard:stop', async () => { await dashboard.stop(); return dashboard.status(serverPath()); });
   handle('dashboard:open', async realm => {
     const status = await dashboard.status(serverPath());
     if (!status.running) throw new Error('Start the dashboard first.');
@@ -702,35 +730,40 @@ function registerIpc() {
   // ---- who can join: this PC only, or other PCs (LAN / Internet)
   handle('network:get', async () => {
     if (!serverPath()) throw new Error('Choose the server folder first.');
-    return { network: await network.readNetwork(serverPath()), lan: network.lanAddresses(), ports: inspectRepack(serverPath()).ports };
+    const current = await network.readNetwork(serverPath());
+    const lan = network.lanAddresses();
+    return { network: current, lan, ports: inspectRepack(serverPath()).ports, dashboard: await sharedDashboard(current, lan) };
   });
+  // The dashboard follows the mode: its shared page is turned on when the server opens to other PCs, off when it
+  // goes back to « This PC only » (Dashboard.setShared says when it is left as it is).
   handle('network:save', async value => {
     if (!serverPath()) throw new Error('Choose the server folder first.');
+    const before = (await network.readNetwork(serverPath())).mode;
     const result = await network.saveNetwork(serverPath(), { mode: text(value?.mode, 10), address: text(value?.address, 253), name: text(value?.name, 32) });
-    return { ...result, running: (await serverControl().status()).some(service => service.state === 'running') };
+    await protectLocal({ now: true });
+    const open = result.network.mode === 'open';
+    // Open: turned on at every Save (a server opened before this launcher gets it too); back to local: turned off.
+    const shared = open ? await dashboard.setShared(serverPath(), true).catch(() => 'kept') : before === 'open' ? await dashboard.setShared(serverPath(), false).catch(() => 'kept') : 'same';
+    return { ...result, shared, firewall: open && (before !== 'open' || shared === 'on'), dashboard: await sharedDashboard(result.network, network.lanAddresses()), running: (await serverControl().status()).some(service => service.state === 'running') };
   });
   handle('network:firewall', async () => {
     if (!serverPath()) throw new Error('Choose the server folder first.');
     const ports = inspectRepack(serverPath()).ports;
     const extra = (await realms.status(serverPath(), { live: false }).catch(() => ({ realms: [] }))).realms.map(realm => realm.worldPort).filter(Boolean);
-    return network.openFirewall(serverPath(), { auth: ports.auth || 3724, world: ports.world || 8085, extra });
-  });
-  // By lrrry 2026-11-16: 端口占用检测与强制释放（服务端口 + 国度端口）。
-  // 检测只读；结束进程只认「此刻 LISTENING 在这个端口上的那个 PID」，不按名字杀。
-  handle('server:ports', async () => {
-    requireServer();
-    const found = serverControl();
-    if (!found) return { root: '', ports: [] };
-    const extra = (await realms.status(serverPath(), { live: false }).catch(() => ({ realms: [] }))).realms
-      .map(realm => ({ port: Number(realm.worldPort) || 0, label: String(realm.name || realm.key || '') }))
-      .filter(item => item.port);
-    return found.portScan(extra);
-  });
-  handle('server:port-kill', async port => {
-    requireServer();
-    const found = serverControl();
-    if (!found) throw new Error('Choose the server folder first.');
-    return found.killPort(Number(port));
+    const current = await network.readNetwork(serverPath());
+    const open = current.mode === 'open';
+    // A server already open to other PCs: its dashboard page is turned on here too, its rule in the same prompt.
+    const shared = open ? await dashboard.setShared(serverPath(), true).catch(() => 'kept') : 'same';
+    const page = open ? await dashboard.shared(serverPath()) : { port: 0 };
+    const dashboardPort = page.network ? page.port : 0;
+    const done = async () => ({ shared, dashboardPort, dashboard: await sharedDashboard(current, network.lanAddresses()) });
+    // Tests from the sources only: the script is written to this file instead of run as the administrator.
+    if (!app.isPackaged && process.env.COA_TEST_FIREWALL_SCRIPT) {
+      await fs.writeFile(process.env.COA_TEST_FIREWALL_SCRIPT, network.firewallScript(serverPath(), { auth: ports.auth || 3724, world: ports.world || 8085, extra }, { dashboardPort }).join('\r\n'));
+      return done();
+    }
+    await network.openFirewall(serverPath(), { auth: ports.auth || 3724, world: ports.world || 8085, extra }, { dashboardPort });
+    return done();
   });
   handle('updates:peek', () => (config.server ? peekUpdates({ folder: serverPath(), repack: repackUpdater, bots }) : { core: null, bots: null }));
   handle('repack:choose', async () => {
@@ -1070,7 +1103,7 @@ function registerIpc() {
     componentsBusy = true;
     let restart = false;
     try {
-      if (id === 'dashboard') { restart = (await dashboard.status(serverPath())).running; if (restart) dashboard.stop(); }
+      if (id === 'dashboard') { restart = (await dashboard.status(serverPath())).running; if (restart) await dashboard.stop(); }
       const dirs = { cacheDir: path.join(app.getPath('userData'), 'updates'), backupDir: path.join(app.getPath('userData'), 'component-backups'), fetchImpl: netFetch };
       const version = await components.install(serverPath(), offer, dirs);
       let game = '';
@@ -1130,7 +1163,7 @@ function registerIpc() {
     const wasRunning = await serverControl()?.status().then(services => services.some(service => /world/i.test(service.id) && service.state === 'running')).catch(() => false);
     let mmapsPaused = false;
     try {
-      dashboard.stop();
+      await dashboard.stop();
       // The extra realms use the same worldserver and MySQL: stopped before the update, started again after it.
       // A realm still saving stops the update before anything is changed (MySQL must stay up for it).
       await realms.stopAll(serverPath()).catch(error => { throw Object.assign(new Error(error.message), { launcherCode: 'realm' }); });
@@ -1462,6 +1495,7 @@ function registerIpc() {
   // Dawnrise (3.3.1): SQL on the databases, so MySQL runs and the world server is stopped.
   handle('modules:dawnrise', async on => {
     if (!serverPath()) throw new Error('Choose the server folder first.');
+    if (dawnrise.coreProvides(serverPath())) throw new Error(`Dawnrise Island is part of this server since CoA Bots ${dawnrise.CORE_FROM}: nothing to switch.`);
     if (await worldRunning()) throw new Error('Stop the world server first: Dawnrise is read when it starts (MySQL stays on).');
     // The island is in the world database every realm shares, and switching it off moves characters in each realm.
     const realmsUp = await realms.worldsRunning(serverPath());
@@ -1488,6 +1522,7 @@ function registerIpc() {
   // Never asked twice: the answer (Yes or Later) is kept in the profile.
   handle('modules:dawnriseProposal', async () => {
     if (!serverPath() || settings.dawnriseAsked) return { propose: false };
+    if (dawnrise.coreProvides(serverPath())) return { propose: false };
     const offer = componentLists.dawnrise;
     if (!offer || components.blocker(serverPath(), offer)) return { propose: false };
     if (offer.minLauncher && repackUpdate.compareVersions(app.getVersion(), offer.minLauncher) < 0) return { propose: false };
@@ -1648,7 +1683,17 @@ function registerIpc() {
     const coa = (await requireControl().status()).some(service => /world/i.test(service.id) && service.state === 'running');
     await realms.clearOffline(serverPath(), { coa }).catch(() => {});
   };
-  const prepareStart = async () => { await new ServerConfig(serverPath()).removeBoms().catch(() => {}); await new ServerConfig(serverPath()).storeStatisticsOnce().catch(() => {}); await eco.wakeStopped(serverPath()).catch(() => {}); await fixManage(serverPath()).catch(() => {}); await applyCards(serverPath()).catch(() => {}); await network.applyNetwork(serverPath()).catch(() => {}); await modules.keepRotationOff(serverPath()); await quietLogs(serverPath()); };
+  const prepareStart = async () => { await new ServerConfig(serverPath()).removeBoms().catch(() => {}); await new ServerConfig(serverPath()).storeStatisticsOnce().catch(() => {}); await eco.wakeStopped(serverPath()).catch(() => {}); await fixManage(serverPath()).catch(() => {}); await applyCards(serverPath()).catch(() => {}); await network.applyNetwork(serverPath()).catch(() => {}); await modules.keepRotationOff(serverPath()); await quietLogs(serverPath()); await dawnriseCore(); };
+  // 0.6.1: once, on a server whose core has Dawnrise (CoA Bots 3.5.1 or newer), the component's leftovers go before a world
+  // starts (its spawns twice, its Lua mini-games twice). Every world stopped, MySQL started for it; a failure is said and
+  // tried again at the next start, the start itself goes on.
+  const dawnriseCore = async () => {
+    const root = serverPath();
+    if (!root || !dawnrise.coreProvides(root) || fs_exists(path.join(root, dawnrise.CORE_DONE))) return;
+    if (await worldRunning().catch(() => true) || (await realms.worldsRunning(root).catch(() => ['?'])).length) return;
+    try { await ensureMysql(); const done = await dawnrise.migrateToCore(root, serverTools().backup); if (done) send('dawnrise:core', done); }
+    catch (error) { send('dawnrise:core', { error: error.message }); }
+  };
   const startEverything = async () => {
     baseByRealm = false;
     await prepareStart();
@@ -1716,6 +1761,20 @@ function registerIpc() {
   };
   handle('repack:stop', async id => { if (id === 'all') { baseByRealm = false; await stopEverything(); } else await stopOne(text(id, 30)); return serverInfo(); });
   handle('repack:tail', id => requireControl().tail(text(id, 30)));
+  // Ports panel: who holds the ports of the server and of its realms (read only); ending one is asked in the page first.
+  const realmPorts = async () => (await realms.status(serverPath(), { live: false }).catch(() => ({ realms: [] }))).realms
+    .map(realm => ({ port: Number(realm.worldPort) || 0, label: String(realm.name || realm.key || '') })).filter(item => item.port);
+  handle('repack:console', async () => (serverPath() ? network.consoleAccount(serverPath(), serverTools().backup) : null));
+  // The player's choice only (a button): never done by the launcher alone.
+  handle('repack:console-own', async () => { if (serverBusy()) throw new Error(`Wait for the end of ${serverBusy()}.`); const done = await network.ownConsoleAccount(serverPath(), serverTools().backup); localGuard.console = done.state; return done; });
+  handle('repack:ports', async () => { const control = requireControl(); return control.portScan(await realmPorts()); });
+  // Only a port of this server or of its realms: the page never ends what holds any other port of the PC.
+  handle('repack:port-kill', async (port, pid) => {
+    const control = requireControl();
+    const ours = [...control.services.map(service => service.port), ...(await realmPorts()).map(item => item.port)];
+    if (!ours.includes(Number(port))) throw new Error(`Port ${Number(port)} is not a port of this server.`);
+    return control.killPort(Number(port), Number(pid));
+  });
   // ---- extra realms (Wildcard, Warcraft Reborn, Free Pick) beside the CoA realm: same MySQL, authserver and bot worldserver
   // The CoA realm (the repack's own world) beside the extra ones, for the Realms page.
   const coaRealm = async () => {
@@ -1938,8 +1997,10 @@ function registerIpc() {
       return { answer };
     } finally { await fs.unlink(copy).catch(() => {}); }
   });
-  handle('repack:account', (name, password, gm) => requireControl().createAccount(text(name, 20), text(password, 20), gm === true));
-  handle('repack:accountPassword', (name, password) => requireControl().createAccount(text(name, 20), text(password, 20), false, { change: true }));
+  handle('repack:account', (name, password, level) => accounts.create(serverPath(), serverTools().backup, requireControl(), text(name, 20), text(password, 20), level));
+  handle('repack:accountPassword', (name, password) => accounts.password(serverPath(), requireControl(), text(name, 20), text(password, 20)));
+  handle('repack:accounts', () => accounts.list(serverPath(), serverTools().backup));
+  handle('repack:accountLevel', (name, level) => accounts.setLevel(serverPath(), serverTools().backup, requireControl(), text(name, 20), level));
   // The server's logs (CoreLogs): the console scrolls too fast, the files keep everything.
   handle('repack:openLogs', async () => {
     if (!serverPath()) throw new Error('Choose the server folder first.');
@@ -2047,11 +2108,13 @@ function registerIpc() {
     return { ...(await sqlConsole.run(serverPath(), String(query).slice(0, 20000), { allowChanges: allowChanges === true })), backup };
   });
   const verify = require('./verify.cjs');
-  const watch = { world: null, crashes: null, restarts: [], backupDay: '', ecoAt: 0, realms: {}, realmRestarts: {}, runningSince: 0, realmSince: {} };
+  const watch = { world: null, crashes: null, restarts: [], backupDay: '', ecoAt: 0, realms: {}, realmRestarts: {}, runningSince: 0, realmSince: {}, busyAt: 0 };
   // A world that stops within this time of reaching « running » failed at start: it is not started again by itself.
   const EARLY_STOP_MS = 3 * 60 * 1000;
   // A realm started again after a crash: its world alone (MySQL and the authserver if they are not up), never CoA.
   const restartRealm = async key => { await realmBase(false); await realms.start(serverPath(), key); await requireControl().start('auth'); await realmsOnline(); };
+  // The CoA world alone, the same way: « Start all » leaves it out when the player chose so, and starts stopped realms.
+  const restartCoa = async () => { await prepareStart(); await ensureMysql(); const c = requireControl(); await c.start(c.services.find(service => /world/i.test(service.id)).id); await c.start('auth'); await realmsOnline(); };
   serverStartOnOpen = async () => {
     if (!serverPath() || !inspectRepack(serverPath()).repack || serverBusy()) return;
     const services = await requireControl().status();
@@ -2065,11 +2128,12 @@ function registerIpc() {
     // The states are always followed (a start by the launcher is seen as starting, then running); the actions wait.
     if (!root || !found) return;
     const quiet = !serverBusy() && !found.states.size;
+    if (serverBusy()) watch.busyAt = Date.now();
     const services = await found.status().catch(() => null);
     if (!services) return;
     // Eco mode of the worlds (eco.cjs): a look every minute, never during an update or another server task.
     if (quiet && Date.now() - watch.ecoAt >= 60000) { watch.ecoAt = Date.now(); await eco.tick(root).catch(() => {}); }
-    const world = services.find(service => /world/i.test(service.id))?.state || null;
+    const world = realms.followed(watch.world, services.find(service => /world/i.test(service.id))?.state || null);
     const count = (await verify.crashes(root, 2).catch(() => [])).length;
     const crashed = watch.crashes !== null && count > watch.crashes;
     const before = watch.world;
@@ -2082,14 +2146,14 @@ function registerIpc() {
     // The CoA world ended without the launcher (it was running, no task of the launcher): a crash file, or no clean
     // end in its console log, is a crash; "Halting process" is a GM's .server shutdown (it stays stopped). The repack's
     // supervisor keeps no exit code, so a .server restart reads as a shutdown here.
-    const stoppedByUs = Date.now() - (found.lastStop || 0) < 5 * 60 * 1000;
+    const stoppedByUs = realms.endedOnPurpose(Date.now(), found.lastStop, watch.busyAt);
     const coaEnd = stoppedByUs ? '' : before === 'running' && world === 'stopped' && quiet ? (crashed ? 'crash' : realms.endKind({ code: realms.lastWorldExit(await realms.logTail(path.join(root, 'Core', 'Logs', 'supervisor.log'))), log: await realms.logTail(path.join(root, 'Core', 'Logs', 'world-console.log')) })) : before === 'running' && world !== 'running' && crashed ? 'crash' : '';
     // A GM's .server restart (exit 2, read from the 3.0 supervisor): started again once, not counted.
-    if (coaEnd === 'restart') startEverything().catch(() => {});
+    if (coaEnd === 'restart') restartCoa().catch(() => {});
     if (coaEnd === 'crash') {
       // At most 3 restarts an hour: a world that crashes at every start is left stopped.
       watch.restarts = watch.restarts.filter(at => Date.now() - at < 3600000);
-      if (quiet && settings.restartWorldOnCrash && world === 'stopped' && ranLong && watch.restarts.length < 3) { watch.restarts.push(Date.now()); notifyUser('restarted'); startEverything().catch(() => {}); }
+      if (quiet && settings.restartWorldOnCrash && world === 'stopped' && ranLong && watch.restarts.length < 3) { watch.restarts.push(Date.now()); notifyUser('restarted'); restartCoa().catch(() => {}); }
       else notifyUser('crash');
     }
     // The realm worlds: one that was running and ended without the launcher stopping it is a crash, handled like the
@@ -2097,9 +2161,10 @@ function registerIpc() {
     const realmList = await realms.status(root, { live: false }).then(result => result.realms).catch(() => null);
     for (const realm of realmList || []) {
       const was = watch.realms[realm.key];
+      realm.state = realms.followed(was, realm.state);
       watch.realms[realm.key] = realm.state;
       if (realm.state === 'running' && was !== 'running') watch.realmSince[realm.key] = Date.now();
-      if (was !== 'running' || realm.state !== 'stopped' || realms.stoppedOnPurpose(realm.key)) continue;
+      if (was !== 'running' || realm.state !== 'stopped' || realms.stoppedOnPurpose(realm.key) || realms.endedOnPurpose(Date.now(), watch.busyAt)) continue;
       // A GM's .server shutdown stays stopped; a .server restart is started again once, not counted.
       const end = await realms.realmEnd(root, realm.key).catch(() => 'crash');
       if (end === 'shutdown') continue;
@@ -3103,6 +3168,8 @@ async function main() {
   if (config.edition === 'server' && !smokeDir) createTray().catch(() => {});
   // The server watched every 20 seconds, window shown or not: ready, crash (and restart), the daily backup.
   if (!smokeDir) setInterval(() => serverWatch?.().catch(() => {}), 20000).unref();
+  // A server already open when the launcher starts, or started by its own scripts.
+  if (!smokeDir) { setTimeout(() => protectLocal(), 3000).unref(); setInterval(() => protectLocal(), 15000).unref(); }
   // Eco mode of the realms: the player's value back at once for the worlds that do not run (then serverWatch).
   if (!smokeDir) eco.wakeStopped(serverPath()).catch(() => {});
   // Scripts/manage.py fixed at once: a realm task can start MySQL before any server start.

@@ -266,3 +266,71 @@ test('the old "llm" group (BotMinds.*) shows only when the installed .dist knows
   assert.deepEqual(await llm(), ['BotMinds.Enable']);
   assert.equal(await fsp.readFile(file, 'utf8'), text);
 });
+
+// Discord report (05/12): a new server (Base 3.4.2) has a Settings\coa.conf.template of 43 keys out of 259. The 11
+// catalogued CoA.* settings it lacks (creature difficulty, Callboard cache, collections for bots) are shown at the
+// value the core takes without them (its own default, not the .dist: CreatureScaling.Enable is 1 there, 0 in the
+// core), and a change adds its line to the template (manage.py and coa_bots.py copy it on at every start).
+test('CoA.* settings absent from a new template are shown at the core default and added when changed', async () => {
+  const root = await tempDir();
+  await fsp.mkdir(path.join(root, 'Settings'), { recursive: true });
+  await fsp.mkdir(path.join(root, 'Core', 'configs', 'modules'), { recursive: true });
+  await fsp.writeFile(path.join(root, 'Settings', 'coa.conf.template'), 'HighRisk.Losses = 0\n');
+  await fsp.writeFile(path.join(root, 'Core', 'configs', 'modules', 'coa.conf'), 'HighRisk.Losses = 0\n');
+  await fsp.writeFile(path.join(root, 'Core', 'configs', 'modules', 'coa.conf.dist'), 'HighRisk.Losses = 0\nCoA.CreatureScaling.Enable = 1\n');
+  const config = new ServerConfig(root);
+  const overview = await config.overview();
+  const shown = key => overview.settings.find(setting => setting.key === key)?.value;
+  for (const key of ['CoA.CreatureScaling.Enable', 'CoA.CreatureScaling.World.Health', 'CoA.CreatureScaling.Dungeon.Health', 'CoA.CreatureScaling.Raid.Health', 'CoA.CreatureScaling.World.Damage', 'CoA.CreatureScaling.Dungeon.Damage', 'CoA.CreatureScaling.Raid.Damage', 'Ascension.CallboardCache.CachePoints', 'Ascension.CallboardCache.GoldMin', 'Ascension.CallboardCache.GoldMax', 'CoA.CollectionsForBots']) assert.ok(shown(key) !== undefined, key);
+  assert.equal(shown('CoA.CreatureScaling.Enable'), '0');
+  assert.equal(shown('HighRisk.Losses'), '0');
+  await config.save([{ file: 'coa.conf', key: 'CoA.CreatureScaling.Enable', value: '1' }, { file: 'coa.conf', key: 'CoA.CreatureScaling.Dungeon.Health', value: '3.1' }]);
+  const template = fs.readFileSync(path.join(root, 'Settings', 'coa.conf.template'), 'utf8');
+  assert.match(template, /^CoA\.CreatureScaling\.Enable = 1$/m);
+  assert.match(template, /^CoA\.CreatureScaling\.Dungeon\.Health = 3\.1$/m);
+  assert.match(template, /^HighRisk\.Losses = 0$/m);
+  assert.equal((await config.overview()).settings.find(setting => setting.key === 'CoA.CreatureScaling.Enable').value, '1');
+  await assert.rejects(config.save([{ file: 'coa.conf', key: 'CoA.NoSuchKey', value: '1' }]), /Not found/);
+});
+
+// 0.6.2: coa_bots.py copies a module file of the repack over the bot server's only when that one starts with « # Copied
+// from ». Until 0.6.1 the launcher wrote the repack's only: with the bots, the change had no effect.
+test('a module file the bot server keeps as its own is the one read and written, the repack\'s follows', async () => {
+  const root = await copyRepack();
+  const bots = path.join(root, 'CoA-Bots/Core/configs/modules/mod_dungeon_clear.conf');
+  const core = path.join(root, 'Core/configs/modules/mod_dungeon_clear.conf');
+  const text = value => `[worldserver]\r\n# fill\r\nDungeonClear.BgQueueFill.Enable = ${value}\r\n`;
+  await fsp.mkdir(path.dirname(bots), { recursive: true });
+  await fsp.mkdir(path.dirname(core), { recursive: true });
+  await fsp.writeFile(bots, text(1));
+  await fsp.writeFile(core, text(0));
+  const config = new ServerConfig(root);
+  const shown = async () => (await config.overview()).settings.find(setting => setting.key === 'DungeonClear.BgQueueFill.Enable').value;
+  const change = value => config.save([{ file: 'mod_dungeon_clear.conf', key: 'DungeonClear.BgQueueFill.Enable', value }]);
+  assert.equal(await shown(), '1', 'the value the bot server reads');
+  await change('0');
+  const saved = await change('1');
+  assert.deepEqual(saved.written, ['mod_dungeon_clear.conf']);
+  assert.equal(fs.readFileSync(bots, 'utf8'), text(1));
+  assert.equal(fs.readFileSync(core, 'utf8'), text(1));
+  await config.restore(saved.backup);
+  assert.equal(fs.readFileSync(bots, 'utf8'), text(0));
+  assert.equal(fs.readFileSync(core, 'utf8'), text(0));
+  // A setting the file has no line for yet: one line in each.
+  await config.save([{ file: 'mod_dungeon_clear.conf', key: 'DungeonClear.DungeonQueueFill.Enable', value: '1' }]);
+  for (const file of [bots, core]) assert.equal(fs.readFileSync(file, 'utf8').match(/DungeonQueueFill\.Enable = 1/g).length, 1);
+});
+
+test('a module file copied from the repack at every start is edited at its source only', async () => {
+  const root = await copyRepack();
+  const bots = path.join(root, 'CoA-Bots/Core/configs/modules/mod_dungeon_clear.conf');
+  const core = path.join(root, 'Core/configs/modules/mod_dungeon_clear.conf');
+  const copied = '# Copied from the repack\'s Core\\configs\\modules by CoA-Bots\\coa_bots.py at every start.\nDungeonClear.BgQueueFill.Enable = 0\n';
+  await fsp.mkdir(path.dirname(bots), { recursive: true });
+  await fsp.mkdir(path.dirname(core), { recursive: true });
+  await fsp.writeFile(bots, copied);
+  await fsp.writeFile(core, 'DungeonClear.BgQueueFill.Enable = 0\n');
+  await new ServerConfig(root).save([{ file: 'mod_dungeon_clear.conf', key: 'DungeonClear.BgQueueFill.Enable', value: '1' }]);
+  assert.equal(fs.readFileSync(core, 'utf8'), 'DungeonClear.BgQueueFill.Enable = 1\n');
+  assert.equal(fs.readFileSync(bots, 'utf8'), copied);
+});

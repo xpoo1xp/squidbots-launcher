@@ -93,7 +93,9 @@
   "AiPlayerbot.CoaLive.LevelupTeleportGuard",
   "AiPlayerbot.CoaLive.LootNeedRecipe",
   "AiPlayerbot.CoaEconomy.HighRiskReward.Enable",
-  "AiPlayerbot.CoaEconomy.ItemTrail.Enable"
+  "AiPlayerbot.CoaEconomy.ItemTrail.Enable",
+  "AiPlayerbot.CoaLive.QuestAreaTriggers",
+  "AiPlayerbot.CoaLive.HealerDrinksWithGroup"
  ],
  "groups": [
   {
@@ -1223,6 +1225,121 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaLive.HealerDrinksWithGroup",
+   "file": "playerbots.conf",
+   "group": "lw-combat",
+   "type": "bool",
+   "default": 1,
+   "when": "reload",
+   "label": {
+    "en": "Healers drink with the group",
+    "fr": "Les soigneurs boivent avec le groupe",
+    "ru": "Лекари пьют вместе с группой",
+    "zh": "治疗与队伍一起喝水"
+   },
+   "help": {
+    "en": "In a dungeon, out of combat, a healer bot below 90% mana drinks while a nearby group member drinks or eats, instead of stopping the group alone afterwards.",
+    "fr": "En donjon, hors combat, un bot soigneur sous 90 % de mana boit pendant qu'un membre proche du groupe boit ou mange, au lieu d'arrêter le groupe seul ensuite.",
+    "ru": "В подземелье вне боя бот-лекарь с маной ниже 90% пьёт, пока рядом кто-то из группы пьёт или ест, а не останавливает группу позже в одиночку.",
+    "zh": "在副本中脱战时，法力低于 90% 的治疗机器人会在附近队友喝水或进食时一起喝水，而不是之后单独让队伍停下等待。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaLive.NecromancerMinions",
+   "file": "playerbots.conf",
+   "group": "lw-combat",
+   "type": "choice",
+   "default": 1,
+   "when": "reload",
+   "choices": [
+    {
+     "value": 0,
+     "label": {
+      "en": "Off",
+      "fr": "Non",
+      "ru": "Выключено",
+      "zh": "关闭"
+     }
+    },
+    {
+     "value": 1,
+     "label": {
+      "en": "Skeletal Warriors",
+      "fr": "Guerriers squelettes",
+      "ru": "Воины-скелеты",
+      "zh": "骷髅战士"
+     }
+    },
+    {
+     "value": 2,
+     "label": {
+      "en": "Abomination first",
+      "fr": "Abomination d'abord",
+      "ru": "Сначала поганище",
+      "zh": "优先憎恶"
+     }
+    }
+   ],
+   "label": {
+    "en": "Necromancer bots raise their minions between fights",
+    "fr": "Les bots nécromanciens relèvent leurs serviteurs entre les combats",
+    "ru": "Боты-некроманты поднимают прислужников между боями",
+    "zh": "死灵法师机器人在战斗间隙召唤仆从"
+   },
+   "help": {
+    "en": "New in 3.5.2. A Necromancer bot (random bot or alt) raises Skeletal Warriors between fights until its Life Force is full: the first from half its mana, the others from 90%. Not while it moves, drinks, rides or casts. Abomination first: one Abomination before them, when the bot knows it and has 3 Life Force. Off: its rotation still raises one in a fight when none stands.",
+    "fr": "Nouveau en 3.5.2. Un bot nécromancien (bot aléatoire ou alt) relève des Guerriers squelettes entre les combats jusqu'à remplir sa Force vitale : le premier dès la moitié de son mana, les autres à partir de 90 %. Pas quand il se déplace, boit, chevauche ou incante. Abomination d'abord : une Abomination avant eux, quand le bot la connaît et a 3 points de Force vitale. Non : sa rotation en relève toujours un en combat quand il n'en a aucun.",
+    "ru": "Новое в 3.5.2. Бот-некромант (случайный бот или альт) между боями поднимает воинов-скелетов, пока не заполнит Жизненную силу: первого с половины маны, остальных с 90%. Не во время движения, питья, езды верхом или произнесения заклинаний. «Сначала поганище»: перед ними одно поганище, если бот его знает и имеет 3 единицы Жизненной силы. «Выключено»: в бою ротация всё равно поднимает одного, если нет ни одного.",
+    "zh": "3.5.2 新增。死灵法师机器人（随机机器人或小号）在战斗间隙召唤骷髅战士，直到生命之力用满：第一个在法力过半时召唤，其余在法力 90% 以上时召唤。移动、喝水、骑乘或施法时不召唤。优先憎恶：机器人学会憎恶且有 3 点生命之力时，先召唤一个憎恶。关闭：战斗中没有仆从时，其循环仍会召唤一个。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaLive.NecromancerMinionsNeedPlayer",
+   "file": "playerbots.conf",
+   "group": "lw-combat",
+   "type": "bool",
+   "default": 1,
+   "when": "reload",
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaLive.NecromancerMinions",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Necromancer bots raise minions only near players",
+    "fr": "Les bots nécromanciens ne relèvent leurs serviteurs que près des joueurs",
+    "ru": "Боты-некроманты поднимают прислужников только рядом с игроками",
+    "zh": "死灵法师机器人仅在玩家附近召唤仆从"
+   },
+   "help": {
+    "en": "New in 3.5.2. A random Necromancer bot alone in the open world raises no minion between fights until a player is in its group or within 150 yards. Your own bots, dungeons, raids and battlegrounds are not concerned.",
+    "fr": "Nouveau en 3.5.2. Un bot nécromancien aléatoire, seul dans le monde ouvert, ne relève aucun serviteur entre les combats tant qu'aucun joueur n'est dans son groupe ou à moins de 150 mètres. Vos propres bots, les donjons, les raids et les champs de bataille ne sont pas concernés.",
+    "ru": "Новое в 3.5.2. Случайный бот-некромант, один в открытом мире, не поднимает прислужников между боями, пока в его группе или в пределах 150 ярдов нет игрока. Ваших собственных ботов, подземелий, рейдов и полей боя это не касается.",
+    "zh": "3.5.2 新增。独自在野外的随机死灵法师机器人，在队伍中或 150 码内没有玩家时，不会在战斗间隙召唤仆从。你自己的机器人、副本、团队副本和战场不受影响。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaSummonRecheck",
+   "file": "playerbots.conf",
+   "group": "lw-combat",
+   "type": "bool",
+   "default": 1,
+   "when": "reload",
+   "label": {
+    "en": "Tinker bots keep their turret",
+    "fr": "Les bots Tinker gardent leur tourelle",
+    "ru": "Боты-Tinker сохраняют свою турель",
+    "zh": "Tinker 机器人保留自己的炮塔"
+   },
+   "help": {
+    "en": "New in 3.5.2. After a bot casts a summon from its rotation, it looks for the creature again before casting another. A Tinker no longer takes its own Sentry Turret down just after building it. Necromancers are not concerned.",
+    "fr": "Nouveau en 3.5.2. Après une invocation lancée par sa rotation, un bot cherche de nouveau la créature avant d'en lancer une autre. Un Tinker ne démonte plus sa propre tourelle (Sentry Turret) juste après l'avoir construite. Les nécromanciens ne sont pas concernés.",
+    "ru": "Новое в 3.5.2. После призыва из своей ротации бот снова ищет существо, прежде чем призывать другое. Tinker больше не разбирает собственную турель (Sentry Turret) сразу после постройки. Некромантов это не касается.",
+    "zh": "3.5.2 新增。机器人在循环中施放召唤后，会先重新查找该召唤物，再决定是否再次召唤。Tinker 不再刚建好自己的炮塔（Sentry Turret）就把它拆掉。死灵法师不受影响。"
+   }
+  },
+  {
    "file": "playerbots.conf",
    "group": "lw-population",
    "when": "reload",
@@ -1288,6 +1405,88 @@
     "fr": "0 (le défaut depuis la 3.3) : un groupe par camp pour 250 bots en ligne (500 bots = 2, 1 000 = 4, 2 000 = 8). Un nombre : autant de groupes par camp, quel que soit le nombre de bots en ligne. 2 avant la 3.3.",
     "ru": "0 (по умолчанию с 3.3): одна группа на сторону на каждые 250 ботов онлайн (500 ботов = 2, 1000 = 4, 2000 = 8). Число: столько групп на сторону, сколько бы ботов ни было онлайн. До 3.3 — 2.",
     "zh": "0（3.3 起的默认值）：每 250 个在线机器人每个阵营一队（500 个 = 2 队，1000 个 = 4 队，2000 个 = 8 队）。填数字：每个阵营固定这么多队，与在线机器人数无关。3.3 之前为 2。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "when": "reload",
+   "group": "lw-population",
+   "key": "AiPlayerbot.CoaWorld.DungeonSim.HeroicMinItemLevel",
+   "type": "int",
+   "default": 52,
+   "min": 0,
+   "max": 300,
+   "onlyWhen": {
+    "key": "AiPlayerbot.CoaWorld.DungeonSim.Enable",
+    "values": [
+     1
+    ]
+   },
+   "label": {
+    "en": "Bot dungeons in heroic from this item level",
+    "fr": "Donjons des bots en héroïque à partir de ce niveau d'objet",
+    "ru": "Подземелья ботов в героическом режиме с этого уровня предметов",
+    "zh": "机器人副本从此物品等级起为英雄难度"
+   },
+   "help": {
+    "en": "A group of five level 60 bots goes heroic when its worst geared member wears this mean item level (15 pieces, an empty slot counts 0): the heroic loot of the bosses, a run 25 % longer. 0: never.",
+    "fr": "Un groupe de cinq bots de niveau 60 passe en héroïque quand son membre le moins bien équipé porte ce niveau d'objet moyen (15 pièces, un emplacement vide compte 0) : le butin héroïque des boss, une sortie 25 % plus longue. 0 : jamais.",
+    "ru": "Группа из пяти ботов 60 уровня идёт в героический режим, когда хуже всех одетый участник носит этот средний уровень предметов (15 предметов, пустой слот считается за 0): героическая добыча боссов, поход на 25 % дольше. 0: никогда.",
+    "zh": "五个 60 级机器人的队伍中，装备最差的成员平均物品等级达到此值（15 件，空位按 0 计）时进入英雄难度：首领的英雄战利品，耗时多 25%。0：从不。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "when": "reload",
+   "group": "lw-population",
+   "key": "AiPlayerbot.CoaWorld.DungeonSim.MythicMinItemLevel",
+   "type": "int",
+   "default": 61,
+   "min": 0,
+   "max": 300,
+   "onlyWhen": {
+    "key": "AiPlayerbot.CoaWorld.DungeonSim.Enable",
+    "values": [
+     1
+    ]
+   },
+   "label": {
+    "en": "Bot dungeons in mythic from this item level",
+    "fr": "Donjons des bots en mythique à partir de ce niveau d'objet",
+    "ru": "Подземелья ботов в мифическом режиме с этого уровня предметов",
+    "zh": "机器人副本从此物品等级起为史诗难度"
+   },
+   "help": {
+    "en": "The same rule for mythic: the mythic loot of the bosses, a run 50 % longer. 0: never.",
+    "fr": "La même règle pour le mythique : le butin mythique des boss, une sortie 50 % plus longue. 0 : jamais.",
+    "ru": "То же правило для мифического режима: мифическая добыча боссов, поход на 50 % дольше. 0: никогда.",
+    "zh": "史诗难度同理：首领的史诗战利品，耗时多 50%。0：从不。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "when": "reload",
+   "group": "lw-population",
+   "key": "AiPlayerbot.CoaWorld.DungeonSim.Reputation",
+   "type": "bool",
+   "default": 1,
+   "onlyWhen": {
+    "key": "AiPlayerbot.CoaWorld.DungeonSim.Enable",
+    "values": [
+     1
+    ]
+   },
+   "label": {
+    "en": "Bot dungeon runs give reputation",
+    "fr": "Les donjons des bots donnent de la réputation",
+    "ru": "Подземелья ботов дают репутацию",
+    "zh": "机器人副本给予声望"
+   },
+   "help": {
+    "en": "The bots of a run get the reputation its bosses give on kill, as a player would: the Argent Dawn of Stratholme and Scholomance, on the way to the reputation vendors' epics. Bosses only.",
+    "fr": "Les bots d'une sortie reçoivent la réputation que ses boss donnent à leur mort, comme un joueur : l'Aube d'argent de Stratholme et de Scholomance, sur le chemin des épiques des vendeurs de réputation. Les boss seulement.",
+    "ru": "Боты в походе получают репутацию, которую дают его боссы при убийстве, как игрок: Серебряный Рассвет в Стратхольме и Некроситете, на пути к эпическим предметам торговцев репутации. Только боссы.",
+    "zh": "副本中的机器人像玩家一样获得首领击杀给予的声望：斯坦索姆和通灵学院的银色黎明，为声望商人的史诗装备做准备。仅限首领。"
    }
   },
   {
@@ -1878,12 +2077,6 @@
    "type": "bool",
    "default": 1,
    "when": "restart",
-   "idleWhen": {
-    "key": "AiPlayerbot.CoaWorld.BgSim.Enable",
-    "values": [
-     0
-    ]
-   },
    "label": {
     "en": "Bots buy PvP pieces with their honor",
     "fr": "Les bots achètent des pièces JcJ avec leur honneur",
@@ -1891,10 +2084,232 @@
     "zh": "机器人用荣誉购买 PvP 装备"
    },
    "help": {
-    "en": "Only a piece that improves its gear, from a vendor in the world that sells it for honor.",
-    "fr": "Seulement une pièce qui améliore son équipement, chez un vendeur du monde qui la vend contre de l'honneur.",
-    "ru": "Только предмет, улучшающий снаряжение, у торговца в мире, продающего его за честь.",
-    "zh": "只购买能提升装备的部件，且来自世界中以荣誉出售的商人。"
+    "en": "Only a piece that improves its gear, from a vendor in the world that sells it for honor. Since CoA Bots 3.4.2, with the honor of real battlegrounds too, even with simulated battlegrounds off: when a bot leaves one, and in rounds.",
+    "fr": "Seulement une pièce qui améliore son équipement, chez un vendeur du monde qui la vend contre de l'honneur. Depuis CoA Bots 3.4.2, aussi avec l'honneur des vrais champs de bataille, même avec les champs de bataille simulés coupés : quand un bot en sort, et par tournées.",
+    "ru": "Только предмет, улучшающий снаряжение, у торговца в мире, продающего его за честь. С CoA Bots 3.4.2 также за честь из настоящих полей боя, даже если симулированные выключены: когда бот выходит с поля боя и во время регулярных закупок.",
+    "zh": "只购买能提升装备的部件，且来自世界中以荣誉出售的商人。自 CoA Bots 3.4.2 起也使用真实战场的荣誉，即使模拟战场已关闭：机器人离开战场时，以及定期采购时。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-pvp",
+   "type": "int",
+   "when": "reload",
+   "key": "AiPlayerbot.CoaWorld.BgSim.ShopEveryMinutes",
+   "default": 20,
+   "min": 0,
+   "max": 1440,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaWorld.BgSim.Shop",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Honor shop: a round of purchases every (minutes)",
+    "fr": "Boutique d'honneur : une tournée d'achats toutes les (minutes)",
+    "ru": "Магазин чести: закупки каждые (минут)",
+    "zh": "荣誉商店：每（分钟）一轮采购"
+   },
+   "help": {
+    "en": "The honor of real battlegrounds is spent too: random bots with enough honor go shopping, even with simulated battlegrounds off. 0: no rounds; bots still shop after a simulated battleground and when they leave a real one.",
+    "fr": "L'honneur des vrais champs de bataille est dépensé lui aussi : les bots aléatoires qui en ont assez vont faire leurs achats, même avec les champs de bataille simulés coupés. 0 : pas de tournée ; les bots achètent encore après un champ de bataille simulé et à la sortie d'un vrai.",
+    "ru": "Честь из настоящих полей боя тоже тратится: случайные боты, у которых её достаточно, идут за покупками, даже если симулированные поля боя выключены. 0: без регулярных закупок; боты всё равно покупают после симулированного поля боя и при выходе с настоящего.",
+    "zh": "真实战场的荣誉也会被花掉：荣誉足够的随机机器人会去采购，即使模拟战场已关闭。0：不做定期采购；机器人在模拟战场之后以及离开真实战场时仍会采购。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-pvp",
+   "type": "int",
+   "when": "reload",
+   "key": "AiPlayerbot.CoaWorld.BgSim.ShopPieces",
+   "default": 3,
+   "min": 1,
+   "max": 17,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaWorld.BgSim.Shop",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Honor shop: pieces a bot may buy per visit",
+    "fr": "Boutique d'honneur : pièces qu'un bot peut acheter par visite",
+    "ru": "Магазин чести: предметов за один визит бота",
+    "zh": "荣誉商店：机器人每次最多购买的部件数"
+   },
+   "help": {
+    "en": "The best upgrade first, worn at once.",
+    "fr": "La meilleure amélioration d’abord, portée tout de suite.",
+    "ru": "Сначала лучшее улучшение, надевается сразу.",
+    "zh": "先买提升最大的，买后立即穿上。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-pvp",
+   "type": "int",
+   "when": "reload",
+   "key": "AiPlayerbot.CoaWorld.BgSim.ShopBotsPerTick",
+   "default": 4,
+   "min": 1,
+   "max": 50,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaWorld.BgSim.Shop",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Honor shop: bots that shop every 30 seconds",
+    "fr": "Boutique d'honneur : bots qui font leurs achats toutes les 30 secondes",
+    "ru": "Магазин чести: ботов за покупками каждые 30 секунд",
+    "zh": "荣誉商店：每 30 秒采购的机器人数"
+   },
+   "help": {
+    "en": "Spreads a round over time, so the server does not feel it.",
+    "fr": "Étale une tournée dans le temps, pour que le serveur ne la sente pas.",
+    "ru": "Растягивает закупки во времени, чтобы сервер их не почувствовал.",
+    "zh": "把一轮采购分散开，服务器不会感到负担。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-pvp",
+   "when": "reload",
+   "key": "AiPlayerbot.CoaWorld.BgSim.RepShop",
+   "type": "bool",
+   "default": 1,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaWorld.BgSim.Shop",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Bots buy reputation epics with their gold",
+    "fr": "Les bots achètent des épiques de réputation avec leur or",
+    "ru": "Боты покупают эпические предметы за репутацию на своё золото",
+    "zh": "机器人用金币购买声望史诗装备"
+   },
+   "help": {
+    "en": "In the same visits as the honor shop: the blues and epics the factions' quartermasters sell for gold at honored or better, at the price a player of that reputation pays. Only an upgrade, for its class, side, level and slot, worn at once. Random bots only.",
+    "fr": "Pendant les mêmes visites que la boutique d'honneur : les bleus et les épiques que les intendants des factions vendent contre de l'or à partir d'Honoré, au prix que paie un joueur de cette réputation. Seulement une amélioration, pour sa classe, son camp, son niveau et son emplacement, portée tout de suite. Bots aléatoires seulement.",
+    "ru": "Во время тех же визитов, что и в магазин чести: синие и эпические предметы, которые интенданты фракций продают за золото от уровня «Уважение», по цене для игрока с такой репутацией. Только улучшение, по классу, стороне, уровню и слоту, надевается сразу. Только случайные боты.",
+    "zh": "与荣誉商店同一次采购中进行：阵营军需官在尊敬及以上声望时以金币出售的蓝装和史诗装备，价格按该声望的玩家计算。仅购买提升装备的部件，符合职业、阵营、等级和部位，买后立即穿上。仅限随机机器人。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-pvp",
+   "when": "reload",
+   "key": "AiPlayerbot.CoaWorld.BgSim.RepShopGoldFloor",
+   "type": "int",
+   "default": 100,
+   "min": 0,
+   "max": 100000,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaWorld.BgSim.RepShop",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Reputation shop: gold a bot keeps after a purchase",
+    "fr": "Boutique de réputation : or qu'un bot garde après un achat",
+    "ru": "Магазин репутации: золото, которое бот сохраняет после покупки",
+    "zh": "声望商店：购买后机器人保留的金币"
+   },
+   "help": {
+    "en": "In gold pieces. A bot never spends below this.",
+    "fr": "En pièces d'or. Un bot ne descend jamais en dessous.",
+    "ru": "В золотых монетах. Бот никогда не тратит ниже этого.",
+    "zh": "以金币计。机器人的花费不会低于此值。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-pvp",
+   "when": "reload",
+   "key": "AiPlayerbot.CoaWorld.BgSim.RepShopMaxPercent",
+   "type": "int",
+   "default": 50,
+   "min": 1,
+   "max": 100,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaWorld.BgSim.RepShop",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Reputation shop: most of its gold for one piece (%)",
+    "fr": "Boutique de réputation : part de son or au plus pour une pièce (%)",
+    "ru": "Магазин репутации: не больше этой доли золота на один предмет (%)",
+    "zh": "声望商店：单件最多花费金币的比例（%）"
+   },
+   "help": {
+    "en": "A piece costing more than this share of the bot’s gold waits.",
+    "fr": "Une pièce qui coûte plus que cette part de l'or du bot attend.",
+    "ru": "Предмет дороже этой доли золота бота откладывается.",
+    "zh": "价格超过机器人金币此比例的部件暂不购买。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-pvp",
+   "when": "reload",
+   "key": "AiPlayerbot.CoaWorld.BgSim.RepShopBotDays",
+   "type": "int",
+   "default": 7,
+   "min": 0,
+   "max": 365,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaWorld.BgSim.RepShop",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Reputation shop: one piece per bot every (days)",
+    "fr": "Boutique de réputation : une pièce par bot tous les (jours)",
+    "ru": "Магазин репутации: один предмет на бота раз в (дней)",
+    "zh": "声望商店：每个机器人每（天）一件"
+   },
+   "help": {
+    "en": "0: no wait between two pieces of the same bot; the limit per day still holds.",
+    "fr": "0 : pas d'attente entre deux pièces d'un même bot ; la limite par jour reste.",
+    "ru": "0: без ожидания между покупками одного бота; дневной предел остаётся.",
+    "zh": "0：同一机器人两次购买之间无需等待；每日上限仍然有效。"
+   }
+  },
+  {
+   "file": "playerbots.conf",
+   "group": "lw-pvp",
+   "when": "reload",
+   "key": "AiPlayerbot.CoaWorld.BgSim.RepShopPerDay",
+   "type": "int",
+   "default": 20,
+   "min": 0,
+   "max": 1000,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaWorld.BgSim.RepShop",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Reputation shop: pieces a day, all bots together",
+    "fr": "Boutique de réputation : pièces par jour, tous les bots ensemble",
+    "ru": "Магазин репутации: предметов в день, все боты вместе",
+    "zh": "声望商店：所有机器人每天合计购买件数"
+   },
+   "help": {
+    "en": "0: none.",
+    "fr": "0 : aucune.",
+    "ru": "0: ни одного.",
+    "zh": "0：不购买。"
    }
   },
   {
@@ -3306,6 +3721,28 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaLive.GuildLevelUpStep",
+   "file": "playerbots.conf",
+   "group": "lw-social",
+   "type": "int",
+   "default": 10,
+   "min": 0,
+   "max": 80,
+   "when": "reload",
+   "label": {
+    "en": "Guild congratulations every N levels",
+    "fr": "Félicitations de la guilde tous les N niveaux",
+    "ru": "Поздравления гильдии каждые N уровней",
+    "zh": "公会每 N 级祝贺一次"
+   },
+   "help": {
+    "en": "New in 3.5.2. The guild congratulates a member only at the multiples of this number: with 10, at levels 10, 20, 30... 1: every level. 0: never. Bots next to you still congratulate every level.",
+    "fr": "Nouveau en 3.5.2. La guilde ne félicite un membre qu'aux multiples de ce nombre : avec 10, aux niveaux 10, 20, 30... 1 : à chaque niveau. 0 : jamais. Les bots à côté de vous félicitent toujours chaque niveau.",
+    "ru": "Новое в 3.5.2. Гильдия поздравляет участника только на уровнях, кратных этому числу: при 10 это уровни 10, 20, 30... 1: каждый уровень. 0: никогда. Боты рядом с вами по-прежнему поздравляют с каждым уровнем.",
+    "zh": "3.5.2 新增。公会只在成员等级为此数值的倍数时祝贺：设为 10 时，即 10、20、30 级……1：每级都祝贺。0：从不祝贺。你身边的机器人仍会祝贺每次升级。"
+   }
+  },
+  {
    "key": "AiPlayerbot.CoaLive.TradeMessagesPerMinute",
    "file": "playerbots.conf",
    "group": "lw-social",
@@ -4319,6 +4756,26 @@
     "fr": "Un bot de votre groupe qui ne peut pas prendre la quête que vous prenez ou partagez, ou rendre une quête qu'il n'a jamais eue, dit pourquoi (niveau N requis, [quête] requise d'abord, journal de quêtes plein...) au milieu de l'écran et dans le chat, une fois par quête.",
     "ru": "Бот вашей группы, который не может взять задание, которое вы берёте или которым делитесь, или сдать задание, которого у него никогда не было, объясняет почему (нужен уровень N, сначала нужно [задание], журнал заданий полон...) в центре экрана и в чате, один раз за задание.",
     "zh": "队伍中的机器人如果无法接取你接取或共享的任务，或无法交付它从未接过的任务，会在屏幕中央和聊天中说明原因（需要 N 级、需要先完成[任务]、任务日志已满……），每个任务一次。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaLive.QuestAreaTriggers",
+   "file": "playerbots.conf",
+   "group": "lw-social",
+   "type": "bool",
+   "default": 1,
+   "when": "reload",
+   "label": {
+    "en": "Bots complete area-trigger quest objectives",
+    "fr": "Les bots valident les objectifs de quête par zone",
+    "ru": "Боты выполняют цели заданий по зонам-триггерам",
+    "zh": "机器人完成区域触发类任务目标"
+   },
+   "help": {
+    "en": "A random bot that walks into the area trigger of a quest it has fires it, as a player's client does (exploration objectives and scripted credits such as « The Carrion Road »). Once per trigger while the quest is open; never a teleporter; bots grouped with a real player are unchanged. Takes effect with the next server update.",
+    "fr": "Un bot aléatoire qui entre dans la zone déclencheuse d'une de ses quêtes la valide, comme le fait le client d'un joueur (objectifs d'exploration et crédits scriptés comme « The Carrion Road »). Une fois par zone tant que la quête est ouverte ; jamais un téléporteur ; rien ne change pour les bots groupés avec un vrai joueur. Prend effet avec la prochaine mise à jour du serveur.",
+    "ru": "Случайный бот, входящий в зону-триггер своего задания, срабатывает её, как клиент игрока (цели исследования и скриптовые зачёты, например «The Carrion Road»). Один раз на зону, пока задание открыто; никогда не телепорт; боты в группе с живым игроком работают как раньше. Вступит в силу со следующим обновлением сервера.",
+    "zh": "随机机器人走进其任务的区域触发点时会像玩家客户端一样触发它（探索目标和脚本化的完成条件，例如“The Carrion Road”）。任务未完成时每个触发点只触发一次；从不触发传送点；与真人玩家组队的机器人不受影响。下次服务器更新后生效。"
    }
   },
   {
@@ -5669,6 +6126,62 @@
    }
   },
   {
+   "key": "AiPlayerbot.CoaEconomy.BotAuctions.MaxPerMaterial",
+   "file": "playerbots.conf",
+   "group": "lw-economy",
+   "type": "int",
+   "default": 30,
+   "when": "reload",
+   "min": 0,
+   "max": 1000,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.BotAuctions.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Auctions per material",
+    "fr": "Enchères par matériau",
+    "ru": "Лотов на один материал",
+    "zh": "每种材料的拍卖数"
+   },
+   "help": {
+    "en": "New in 3.5.2. A random bot lists a trade good (cloth, leather, ore, herbs...) only while an auction house holds fewer auctions of it than this, players' included. 0 = no limit.",
+    "fr": "Nouveau en 3.5.2. Un bot aléatoire ne met en vente un matériau (tissu, cuir, minerai, herbes...) que si l'hôtel des ventes contient moins d'enchères de ce matériau que ce nombre, celles des joueurs comprises. 0 = sans limite.",
+    "ru": "Новое в 3.5.2. Случайный бот выставляет материал (ткань, кожа, руда, травы...), только пока на аукционе меньше лотов этого материала, чем указано, включая лоты игроков. 0 = без ограничения.",
+    "zh": "3.5.2 新增。只有当拍卖行中某种材料（布料、皮革、矿石、草药等）的拍卖数（包括玩家的）少于此数时，随机机器人才会上架该材料。0 = 不限制。"
+   }
+  },
+  {
+   "key": "AiPlayerbot.CoaEconomy.BotAuctions.UnsoldGreenTries",
+   "file": "playerbots.conf",
+   "group": "lw-economy",
+   "type": "int",
+   "default": 0,
+   "when": "reload",
+   "min": 0,
+   "max": 1000,
+   "idleWhen": {
+    "key": "AiPlayerbot.CoaEconomy.BotAuctions.Enable",
+    "values": [
+     0
+    ]
+   },
+   "label": {
+    "en": "Give up on unsold green gear",
+    "fr": "Abandonner l'équipement vert invendu",
+    "ru": "Не выставлять непроданные зелёные вещи без конца",
+    "zh": "放弃卖不出的绿色装备"
+   },
+   "help": {
+    "en": "New in 3.5.2. How many times, on average, a random bot lists a green weapon or armor that does not sell before it takes a vendor's price for it. 0 = it keeps listing it; 2 = it gives it up after about two listings. Never a blue or an epic item.",
+    "fr": "Nouveau en 3.5.2. Combien de fois, en moyenne, un bot aléatoire met en vente une arme ou une armure verte qui ne se vend pas avant d'en prendre le prix d'un marchand. 0 = il la remet toujours en vente ; 2 = il la cède après environ deux mises en vente. Jamais un objet bleu ou épique.",
+    "ru": "Новое в 3.5.2. Сколько раз в среднем случайный бот выставляет зелёное оружие или доспех, которые не продаются, прежде чем взять за них цену торговца. 0 = выставляет снова и снова; 2 = отдаёт торговцу примерно после двух попыток. Никогда не касается синих и эпических предметов.",
+    "zh": "3.5.2 新增。随机机器人平均把卖不出去的绿色武器或护甲上架多少次后，才按商人价格处理掉。0 = 一直重新上架；2 = 大约上架两次后放弃。绝不涉及蓝色或史诗物品。"
+   }
+  },
+  {
    "key": "AiPlayerbot.CoaEconomy.DataFile.Enable",
    "file": "playerbots.conf",
    "group": "lw-economy",
@@ -6345,6 +6858,93 @@
    }
   },
   {
+   "key": "UnseenBots.AuraTargetInterval",
+   "file": "worldserver.conf",
+   "group": "lw-performance",
+   "type": "choice",
+   "default": 2500,
+   "when": "restart",
+   "choices": [
+    {
+     "value": 0,
+     "label": {
+      "en": "Off: every 0.5 s, as before",
+      "fr": "Non : toutes les 0,5 s, comme avant",
+      "ru": "Выключено: каждые 0,5 с, как раньше",
+      "zh": "关闭：每 0.5 秒，与以前相同"
+     }
+    },
+    {
+     "value": 1000,
+     "label": {
+      "en": "Every 1 s",
+      "fr": "Toutes les 1 s",
+      "ru": "Каждые 1 с",
+      "zh": "每 1 秒"
+     }
+    },
+    {
+     "value": 1500,
+     "label": {
+      "en": "Every 1.5 s",
+      "fr": "Toutes les 1,5 s",
+      "ru": "Каждые 1,5 с",
+      "zh": "每 1.5 秒"
+     }
+    },
+    {
+     "value": 2500,
+     "label": {
+      "en": "Every 2.5 s",
+      "fr": "Toutes les 2,5 s",
+      "ru": "Каждые 2,5 с",
+      "zh": "每 2.5 秒"
+     }
+    },
+    {
+     "value": 5000,
+     "label": {
+      "en": "Every 5 s",
+      "fr": "Toutes les 5 s",
+      "ru": "Каждые 5 с",
+      "zh": "每 5 秒"
+     }
+    }
+   ],
+   "label": {
+    "en": "Aura updates around bots nobody sees",
+    "fr": "Mise à jour des auras autour des bots que personne ne voit",
+    "ru": "Обновление аур вокруг ботов, которых никто не видит",
+    "zh": "无人看见的机器人周围的光环更新"
+   },
+   "help": {
+    "en": "New in 3.5.2 (no effect on an older server). How often the auras of bots far from any player look for their targets, to spare the server. Nothing changes near a player, in a dungeon, a raid or a battleground.",
+    "fr": "Nouveau en 3.5.2 (sans effet sur un serveur plus ancien). À quelle fréquence les auras des bots loin de tout joueur cherchent leurs cibles, pour soulager le serveur. Rien ne change près d'un joueur, en donjon, en raid ou en champ de bataille.",
+    "ru": "Новое в 3.5.2 (на более старом сервере не действует). Как часто ауры ботов вдали от игроков ищут свои цели, чтобы разгрузить сервер. Рядом с игроком, в подземелье, рейде и на поле боя ничего не меняется.",
+    "zh": "3.5.2 新增（在旧版服务器上无效）。远离所有玩家的机器人，其光环多久搜索一次目标，以减轻服务器负担。在玩家附近、副本、团队副本或战场中没有任何变化。"
+   }
+  },
+  {
+   "key": "Aura.OwnerFastPath",
+   "file": "worldserver.conf",
+   "group": "lw-performance",
+   "type": "bool",
+   "default": 1,
+   "when": "restart",
+   "label": {
+    "en": "Faster aura updates",
+    "fr": "Mise à jour des auras plus rapide",
+    "ru": "Ускоренное обновление аур",
+    "zh": "更快的光环更新"
+   },
+   "help": {
+    "en": "New in 3.5.2 (no effect on an older server). An aura that can only be on its owner, and is already there, does not search for its targets again. Same result in game, less work for the server.",
+    "fr": "Nouveau en 3.5.2 (sans effet sur un serveur plus ancien). Une aura qui ne peut être que sur son porteur, et qui y est déjà, ne cherche plus ses cibles. Même résultat en jeu, moins de travail pour le serveur.",
+    "ru": "Новое в 3.5.2 (на более старом сервере не действует). Аура, которая может быть только на своём владельце и уже на нём, больше не ищет цели. В игре результат тот же, а нагрузка на сервер меньше.",
+    "zh": "3.5.2 新增（在旧版服务器上无效）。只能作用于自身且已经生效的光环不再重新搜索目标。游戏中的效果相同，服务器负担更小。"
+   }
+  },
+  {
    "key": "AiPlayerbot.CoaFreshStart.Enable",
    "file": "playerbots.conf",
    "group": "lw-population",
@@ -6839,6 +7439,7 @@
     "AiPlayerbot.CoaCombat.PullGuardSight.Enable": 1,
     "AiPlayerbot.CoaLive.Sessions.Enable": 0,
     "AiPlayerbot.CoaWorld.DungeonSim.Enable": 1,
+    "AiPlayerbot.CoaWorld.DungeonSim.Reputation": 1,
     "AiPlayerbot.CoaWorld.Recovery.Enable": 1,
     "AiPlayerbot.CoaWorld.Travel.Enable": 1,
     "AiPlayerbot.CoaWorld.Travel.Hearthstone": 1,
@@ -6888,6 +7489,7 @@
     "AiPlayerbot.CoaWorld.Events.Addon": 1,
     "AiPlayerbot.CoaWorld.BgSim.ReplaceAutoJoin": 0,
     "AiPlayerbot.CoaWorld.BgSim.Shop": 1,
+    "AiPlayerbot.CoaWorld.BgSim.RepShop": 1,
     "AiPlayerbot.CoaWorld.BgSim.Announce": 1,
     "AiPlayerbot.CoaWorld.Guilds.Charters": 1,
     "AiPlayerbot.CoaWorld.Guilds.PlayerGuildOnline": 1,
@@ -6949,7 +7551,9 @@
     "AiPlayerbot.CoaMind.Events": 1,
     "AiPlayerbot.CoaEconomy.HighRiskReward.Enable": 1,
     "AiPlayerbot.CoaEconomy.HighRiskReward.Item": 1,
-    "AiPlayerbot.CoaEconomy.ItemTrail.Enable": 1
+    "AiPlayerbot.CoaEconomy.ItemTrail.Enable": 1,
+    "AiPlayerbot.CoaLive.QuestAreaTriggers": "1",
+    "AiPlayerbot.CoaLive.HealerDrinksWithGroup": "1"
    }
   }
  ]

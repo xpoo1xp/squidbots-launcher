@@ -84,7 +84,9 @@ const portList = values => [...new Set(values.map(Number).filter(port => port > 
 // programs are removed only when the player asked for it (blocks, from firewallBlocks): Windows makes them when its
 // "allow access" window is cancelled, and a block rule wins over every allow rule. Needs the administrator: Windows
 // asks the player (UAC); nothing is done without that consent.
-function openFirewall(root, ports, { blocks = [] } = {}) {
+// The shared page of the dashboard (dashboardPort, 0 = off) gets its own rule, for the home network only
+// (remoteip=LocalSubnet): its account page is not for the Internet. Off, its rule is removed.
+function firewallScript(root, ports, { blocks = [], dashboardPort = 0 } = {}) {
   const name = `SquidBots ${path.basename(root)}`.replace(/[^\w .-]/g, '');
   const list = portList([ports.auth, ports.world, ...(ports.extra || [])]);
   const worlds = portList([ports.world, ...(ports.extra || [])]);
@@ -100,7 +102,14 @@ function openFirewall(root, ports, { blocks = [] } = {}) {
     ...PROGRAMS.world.flatMap((exe, index) => program(`world ${index}`, exe, worlds)),
     ...PROGRAMS.auth.flatMap((exe, index) => program(`auth ${index}`, exe, portList([ports.auth]))),
     ...blocks.filter(rule => /^[\w{}-]{1,80}$/.test(rule.name)).map(rule => `Remove-NetFirewallRule -Name '${rule.name}' -ErrorAction SilentlyContinue`),
+    `netsh advfirewall firewall delete rule name="${name} dashboard" | Out-Null`,
+    ...portList([dashboardPort]).map(port => `netsh advfirewall firewall add rule name="${name} dashboard" dir=in action=allow protocol=TCP localport=${port} remoteip=LocalSubnet`),
   ];
+  return lines;
+}
+
+function openFirewall(root, ports, options = {}) {
+  const lines = firewallScript(root, ports, options);
   // The commands go in a script file run elevated: no quoting through two shells.
   const script = path.join(os.tmpdir(), `squidbots-firewall-${process.pid}.ps1`);
   return fs.writeFile(script, lines.join('\r\n') + '\r\n').then(() => new Promise((resolve, reject) => {
@@ -131,4 +140,89 @@ function firewallBlocks(root) {
   });
 }
 
-module.exports = { readNetwork, saveNetwork, applyNetwork, lanAddresses, openFirewall, firewallBlocks, parseBlocks };
+// The account made at the install (LOCAL, password LOCAL) is an administrator. While other PCs may connect, it is locked
+// to this PC (account.locked with last_ip): the game here (127.0.0.1) keeps it, any other address is refused. Only while
+// its password is still the one of the install: a player who changed it plays from any PC. The same rule as the
+// server's own Scripts/manage.py (3.4.3 and later), which also lifts the lock when the password was changed; the file
+// below tells both that the lock is ours, so a lock the player put is never lifted. Nothing here changes a password.
+const LOCK_MARK = '.state/local-account-locked';
+const SRP_N = BigInt('0x894B645E89E1535BBDAD5B8B290650530801B18EBFBF5E8FAB3C82872A3E9BB7');
+const littleEndian = bytes => BigInt(`0x${Buffer.from(bytes).reverse().toString('hex')}`);
+// The SRP6 verifier of the server (account.verifier, little-endian) for a name and a password, both in capitals.
+function verifierOf(name, password, salt) {
+  const sha1 = (...parts) => require('node:crypto').createHash('sha1').update(Buffer.concat(parts)).digest();
+  let exponent = littleEndian(sha1(Buffer.from(salt, 'hex'), sha1(Buffer.from(`${String(name).toUpperCase()}:${String(password).toUpperCase()}`))));
+  let base = 7n;
+  let result = 1n;
+  for (; exponent > 0n; exponent >>= 1n) { if (exponent & 1n) result = (result * base) % SRP_N; base = (base * base) % SRP_N; }
+  return result;
+}
+const passwordIs = (name, password, salt, verifier) => verifierOf(name, password, salt) === littleEndian(Buffer.from(verifier, 'hex'));
+const installPassword = (salt, verifier) => passwordIs('LOCAL', 'LOCAL', salt, verifier);
+const verifierHex = value => Buffer.from(value.toString(16).padStart(64, '0'), 'hex').reverse().toString('hex').toUpperCase();
+
+// rows: "locked, last_ip, hex salt, hex verifier". 'open' is the only state to act on, 'changed' when the password was
+// changed by the player.
+function localAccount(rows) {
+  if (!rows.length) return 'absent';
+  const [locked, ip, salt, verifier] = String(rows[0]).split('\t');
+  const here = Number(locked) === 1 && ip === '127.0.0.1';
+  if (!installPassword(salt, verifier)) return here ? 'changed-locked' : 'changed';
+  return here ? 'locked' : 'open';
+}
+
+// Back to « This PC only », the lock stays: 127.0.0.1 is then the only address anyway.
+// backup: the database of this server (ready() refuses the MySQL of another one). Returns what was done or why not.
+async function protectLocal(root, backup) {
+  if ((await readNetwork(root)).mode !== 'open') return 'closed';
+  await backup.ready();
+  const state = localAccount(await backup.query("SELECT locked, last_ip, HEX(salt), HEX(verifier) FROM acore_auth.account WHERE username = 'LOCAL'"));
+  const mark = path.join(root, LOCK_MARK);
+  if (state === 'changed-locked' && await fs.access(mark).then(() => true, () => false)) {
+    await backup.query("UPDATE acore_auth.account SET locked = 0 WHERE username = 'LOCAL'");
+    await fs.rm(mark, { force: true });
+    return 'released';
+  }
+  if (state !== 'open') return state;
+  await fs.mkdir(path.dirname(mark), { recursive: true }).then(() => fs.writeFile(mark, '')).catch(() => {});
+  await backup.query("UPDATE acore_auth.account SET locked = 1, last_ip = '127.0.0.1' WHERE username = 'LOCAL'");
+  return 'done';
+}
+
+// The account the launcher, the dashboard and the update tool log in to the world console with (Settings\repack.json
+// raUsername / raPassword, LOCAL / local at the install). A player who changes the password of LOCAL in the game breaks
+// that console everywhere (Pilote 13/12). 'ok', 'absent' (no such account) or 'changed' (its password is no longer the
+// one of repack.json). The password itself is never returned nor written to a log.
+const CONSOLE_NAME = 'SQUIDCONSOLE';
+const readRepack = async root => JSON.parse((await fs.readFile(path.join(root, 'Settings', 'repack.json'), 'utf8')).replace(/^﻿/, ''));
+async function consoleAccount(root, backup) {
+  const settings = await readRepack(root);
+  const name = String(settings.raUsername || 'local').toUpperCase();
+  if (!/^[A-Z0-9]{3,17}$/.test(name)) return { state: 'absent', name };
+  await backup.ready();
+  const rows = await backup.query(`SELECT HEX(salt), HEX(verifier) FROM acore_auth.account WHERE username = '${name}'`);
+  // No account at all: the database is still being made (first start), nothing to tell yet.
+  if (!rows.length) return Number((await backup.query('SELECT COUNT(*) FROM acore_auth.account'))[0]) > 0 ? { state: 'absent', name } : null;
+  const [salt, verifier] = String(rows[0]).split('\t');
+  return { state: passwordIs(name, settings.raPassword ?? 'local', salt, verifier) ? 'ok' : 'changed', name };
+}
+
+// On the player's choice only: an administrator account of the console alone (SQUIDCONSOLE, a random password, locked
+// to 127.0.0.1, where the console runs), written to raUsername / raPassword; the other keys of repack.json are kept.
+async function ownConsoleAccount(root, backup) {
+  const crypto = require('node:crypto');
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const password = [...crypto.randomBytes(16)].map(byte => letters[byte % letters.length]).join('');
+  const salt = crypto.randomBytes(32).toString('hex').toUpperCase();
+  const verifier = verifierHex(verifierOf(CONSOLE_NAME, password, salt));
+  await backup.ready();
+  await backup.query(`INSERT INTO acore_auth.account (username, salt, verifier, locked, last_ip, expansion) VALUES ('${CONSOLE_NAME}', UNHEX('${salt}'), UNHEX('${verifier}'), 1, '127.0.0.1', 2) ON DUPLICATE KEY UPDATE salt = VALUES(salt), verifier = VALUES(verifier), locked = 1, last_ip = '127.0.0.1'`);
+  await backup.query(`INSERT INTO acore_auth.account_access (id, gmlevel, RealmID) SELECT id, 3, -1 FROM acore_auth.account WHERE username = '${CONSOLE_NAME}' ON DUPLICATE KEY UPDATE gmlevel = 3`);
+  const file = path.join(root, 'Settings', 'repack.json');
+  const settings = await readRepack(root);
+  await fs.writeFile(`${file}.tmp`, JSON.stringify({ ...settings, raUsername: CONSOLE_NAME.toLowerCase(), raPassword: password }, null, 4));
+  await fs.rename(`${file}.tmp`, file);
+  return { state: 'ok', name: CONSOLE_NAME };
+}
+
+module.exports = { CONSOLE_NAME, verifierOf, verifierHex, passwordIs, consoleAccount, ownConsoleAccount, localAccount, protectLocal, readNetwork, saveNetwork, applyNetwork, lanAddresses, openFirewall, firewallScript, firewallBlocks, parseBlocks };

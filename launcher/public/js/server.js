@@ -55,42 +55,48 @@ function servicesView(info) {
   const numa = nodes.length > 1 ? `<label class="field page-option"><span>${esc(t('settings.numaNode', 'Processor node (NUMA) of the world and MySQL'))}</span><select data-setting="numaNode" data-page-setting="1" data-numeric="1"><option value="auto" ${App.state.settings.numaNode === 'auto' ? 'selected' : ''}>${esc(t('settings.numaAuto', 'Automatic (the node with the most free memory)'))}</option>${nodes.map(node => `<option value="${node.node}" ${App.state.settings.numaNode === node.node ? 'selected' : ''}>${esc(t('settings.numaNodeN', 'Node {n} ({free} free)', { n: node.node, free: formatBytes(node.free) }))}</option>`).join('')}</select><small class="muted">${esc(t('settings.numaHint', 'Applied at the next start of the world.'))}</small></label>` : '';
   return `${restart}${numa}<div class="grid-2">
     <section class="panel" id="srv-services"><header><h2>${icon('layers')}${esc(t('server.services', 'Services'))}</h2><div class="button-row"><button class="button primary small" data-action="service-start-all" ${info.installed ? '' : 'disabled'}>${icon('play')}${esc(t('server.startAll', 'Start all'))}</button><button class="button ghost small" data-action="service-stop-all" ${any ? '' : 'disabled'}>${icon('pause')}${esc(t('server.stopAll', 'Stop all'))}</button></div></header>
-      ${summary}<div class="service-list">${list}</div>${portCheckView()}</section>
+      ${summary}<div class="service-list">${list}</div>${consoleAccountView()}${portsView()}</section>
     <section class="panel"><header><h2>${icon('user')}${esc(t('server.account', 'Game account'))}</h2></header>
       <p class="muted">${esc(t('server.accountHint', 'Create the account you log in with on your own server. The worldserver must be running.'))}</p>
-      <form id="game-account" class="form-grid"><input id="ga-name" maxlength="17" placeholder="${esc(t('server.accountName', 'Account name'))}" autocomplete="off"><input id="ga-password" type="password" maxlength="16" placeholder="${esc(t('server.password', 'Password'))}" autocomplete="new-password"><label class="check"><input type="checkbox" id="ga-gm" class="ga-gm"><span>${esc(t('server.gm', 'Game master'))}</span></label><button class="button primary small" type="submit" ${worldRunning(info) ? '' : 'disabled'}>${esc(t('server.create', 'Create'))}</button><button class="button ghost small" type="button" data-action="account-password" title="${esc(t('server.passwordHint', 'Give this existing account the password typed here'))}" ${worldRunning(info) ? '' : 'disabled'}>${esc(t('server.newPassword', 'New password'))}</button></form>
+      <form id="game-account" class="form-grid"><input id="ga-name" maxlength="17" placeholder="${esc(t('server.accountName', 'Account name'))}" autocomplete="off"><input id="ga-password" type="password" maxlength="16" placeholder="${esc(t('server.password', 'Password'))}" autocomplete="new-password">${accountRights()}<button class="button primary small" type="submit" ${worldRunning(info) ? '' : 'disabled'}>${esc(t('server.create', 'Create'))}</button><button class="button ghost small" type="button" data-action="account-password" title="${esc(t('server.passwordHint', 'Give this existing account the password typed here'))}" ${worldRunning(info) ? '' : 'disabled'}>${esc(t('server.newPassword', 'New password'))}</button><button class="button ghost small" type="button" data-action="accounts-open" ${worldRunning(info) ? '' : 'disabled'}>${esc(t('accounts.open', 'Rights of the accounts'))}</button></form>
       ${info.bots?.installed && info.canPurgeBots ? `<div class="line-action">${icon('bot')}<span>${esc(t('server.purgeHint', 'Bots acting strangely after an update? Recreate them: your own characters stay.'))}</span><button class="button ghost small" data-action="purge-bots" ${worldRunning(info) ? 'disabled' : ''}>${esc(t('server.purge', 'Recreate the bots'))}</button>${worldRunning(info) ? `<small class="muted purge-stop">${esc(t('server.purgeStop', 'Stop the server first.'))}</small>` : ''}</div>` : ''}
     </section></div>`;
 }
 
-// By lrrry 2026-11-16: 端口占用检测。服务端口（MySQL/Auth/World）+ 国度端口，
-// 显示谁在监听；外部程序可一键结束（主进程只杀此刻监听该端口的那个 PID）。
-function portCheckView() {
-  const scan = App.state.portScan;
-  const head = `<div class="port-check-head"><span class="port-check-title">${icon('shield')}${esc(t('server.ports.title', 'Ports in use'))}</span><button class="button ghost small" data-action="ports-scan">${icon('refresh')}${esc(scan ? t('server.ports.rescan', 'Check again') : t('server.ports.scan', 'Check ports'))}</button></div>`;
-  if (!scan) {
-    return `<div class="port-check">${head}<small class="muted">${esc(t('server.ports.hint', 'See which program holds the ports of this server, and end it if it blocks a start.'))}</small></div>`;
-  }
-  if (scan.error) return `<div class="port-check">${head}<small class="muted">${esc(scan.error)}</small></div>`;
-  const busy = (scan.ports || []).filter(row => row.busy && !row.inside);
-  const rows = (scan.ports || []).map(row => {
-    const state = row.busy ? (row.inside ? 'inside' : 'foreign') : 'free';
-    const note = state === 'free'
-      ? t('server.ports.free', 'Free')
-      : state === 'inside'
-        ? t('server.ports.inside', 'A program of this server')
-        : `${t('server.ports.pid', 'PID {pid}', { pid: row.pid })}${row.file ? ` · ${String(row.file).replace(/^.*[\\/]/, '')}` : ''}`;
-    const kill = state === 'foreign'
-      ? `<button class="button ghost small" data-action="port-kill" data-port="${row.port}">${esc(t('server.ports.kill', 'End it'))}</button>`
-      : '';
-    return `<div class="port-row"><span class="light ${state === 'free' ? 'off' : state === 'inside' ? 'on' : 'busy'}"></span><strong>${row.port}</strong><span class="port-name">${esc(row.label)}</span><small>${esc(note)}</small>${kill}</div>`;
-  }).join('');
-  const clear = busy.length ? '' : `<small class="muted">${esc(t('server.ports.clear', 'No other program holds these ports.'))}</small>`;
-  return `<div class="port-check">${head}${clear}<div class="port-list">${rows}</div></div>`;
-}
-
 // ---------------------------------------------------------------- installation
 // The repack comes from Jealous: the player downloads the zip, the launcher checks it and unpacks it.
+// Who holds the ports of the server and of its realms, read on demand. A program of another folder can be ended,
+// after a confirmation that names it; a program of this server is stopped with its own Stop button.
+// The world console account of Settings\repack.json (raUsername / raPassword), used by the launcher, the dashboard and the
+// update: shown only when the server refuses it. Its password is never shown.
+function consoleAccountView() {
+  const account = App.state.consoleAccount;
+  if (!account || account.state === 'ok') return '';
+  const text = account.state === 'absent'
+    ? t('server.console.absent', 'The world console account {name} does not exist: the launcher, the dashboard and the updates cannot use the console. Write an existing administrator account in raUsername and raPassword of Settings\\repack.json, or give the console an account of its own.', { name: account.name })
+    : t('server.console.changed', 'The password of {name} was changed: the launcher, the dashboard and the updates can no longer use the world console. Write the new password in raPassword of Settings\\repack.json, or give the console an account of its own.', { name: account.name });
+  return `<div class="line-action">${icon('warning')}<span>${esc(text)}</span><button class="button ghost small" data-action="console-own">${esc(t('server.console.own', 'Give the console its own account'))}</button></div>`;
+}
+App.api.onConsoleState?.(account => { App.state.consoleAccount = account; App.refresh?.('server'); });
+App.api.consoleAccount?.().then(account => { if (account) { App.state.consoleAccount = account; App.refresh?.('server'); } }).catch(() => {});
+
+function portsView() {
+  const scan = App.state.portScan;
+  const head = `<div class="line-action">${icon('shield')}<span><strong>${esc(t('server.ports.title', 'Ports in use'))}</strong><br><small class="muted">${esc(t('server.ports.hint', 'See which program holds the ports of this server and its realms.'))}</small></span><button class="button ghost small" data-action="ports-scan">${icon('search')}${esc(scan ? t('server.ports.again', 'Check again') : t('server.ports.check', 'Check the ports'))}</button></div>`;
+  if (!scan) return head;
+  if (scan.error) return `${head}<p class="status-line warn">${icon('warning')}${esc(scan.error)}</p>`;
+  const rows = (scan.ports || []).map(row => {
+    const state = !row.busy ? 'free' : row.inside ? 'inside' : 'other';
+    const note = state === 'free' ? t('server.ports.free', 'Free')
+      : state === 'inside' ? t('server.ports.inside', 'A program of this server')
+        : `${row.file ? String(row.file).replace(/^.*[\\/]/, '') : t('server.ports.unknown', 'A program the launcher cannot read')} · ${t('server.ports.pid', 'process {pid}', { pid: row.pid })}`;
+    const end = state === 'other' ? `<button class="button ghost small" data-action="port-kill" data-port="${row.port}" data-pid="${row.pid}">${esc(t('server.ports.end', 'End it'))}</button>` : '';
+    return `<div class="service"><span class="light ${state === 'free' ? 'off' : state === 'inside' ? 'on' : 'busy'}"></span><div class="service-text"><strong>${esc(row.label)}</strong><small>${esc(t('server.port', 'port {port}', { port: row.port }))} · ${esc(note)}</small></div>${end}</div>`;
+  }).join('');
+  const clear = (scan.ports || []).some(row => row.busy && !row.inside) ? '' : `<p class="muted small">${esc(t('server.ports.clear', 'No other program holds these ports.'))}</p>`;
+  return `${head}${clear}<div class="service-list">${rows}</div>`;
+}
+
 function importView(info) {
   const server = App.state.config.server || {};
   const p = App.state.importProgress;
@@ -514,6 +520,12 @@ async function maybeProposeDawnrise() {
   } finally { dawnriseAsking = false; }
 }
 
+// 0.6.1: the island moved into the server's core (3.5.1): the launcher took out what its component had left, once.
+App.api.onDawnriseCore?.(done => {
+  if (done?.error) toast(t('modules.dawnriseCoreFailed', 'Dawnrise Island is now in the server, but the old island could not be taken out: {error} It is tried again at the next start.', { error: translateError(done.error) }), 'error');
+  else if (done) toast(t('modules.dawnriseCoreDone', 'Dawnrise Island is now part of the server: the launcher took out its old copy (backup {backup}).', { backup: done.backup }));
+});
+
 // IA MIND+ (CoA Bots 3.4, user 28/11): the bots' chat written by an Ollama the player runs himself, on this PC or another
 // one of his network. The launcher connects and configures (Enable, Url, Model of playerbots.conf, as the dashboard
 // does); it never blocks a start: off, or with Ollama silent, the bots answer from their message banks.
@@ -595,6 +607,12 @@ document.addEventListener('input', event => {
 });
 
 function dawnriseCard(d, running) {
+  // CoA Bots 3.5.1 or newer: the island is in the server's core, always there; nothing to switch here.
+  if (d?.core) return `<section class="panel module-card">${moduleArt('manastorm')}<header><h2>${icon('map')}${esc(t('modules.dawnrise', 'Dawnrise Island'))}</h2><span class="pill ok">${esc(t('modules.dawnriseCoreTag', 'In the server'))}</span></header>
+      <p class="muted">${esc(t('modules.dawnriseCoreText', 'A new island and the Azzar Faire with its mini-games, reached by portal tents in Stormwind and Orgrimmar.'))}</p>
+      <p class="module-note">${icon('info')}${esc(t('modules.dawnriseCore', 'Part of the server since CoA Bots {version}: always there, nothing to switch or download. The portal tents can be hidden with AzzarFaire.Enable in mod-azzar-faire.conf.', { version: d.coreFrom }))}</p>
+      <p class="module-credit"><span>${esc(t('modules.createdBy', 'Created by {author}', { author: 'Nightlund' }))}</span></p>
+    </section>`;
   const on = !!(d?.available && d.enabled);
   const usable = !!(d?.available || d?.download);
   const mb = size => Math.max(1, Math.round((size || 0) / 1048576));
@@ -1014,6 +1032,38 @@ async function installBotsNow() {
   if (App.state.verify && typeof runVerify === 'function') runVerify(false);
 }
 
+// What an account may do (accounts.cjs), from the lowest rights. The choice outlives the redraws of the page.
+const accountLevels = () => [
+  [t('accounts.player', 'Player'), t('accounts.playerAbout', 'Plays. No command of the game masters, no dashboard.')],
+  [t('accounts.moderator', 'Moderator (1)'), t('accounts.moderatorAbout', 'GM mode, and goes anywhere or to any player. No dashboard.')],
+  [t('accounts.gm', 'Game master (2)'), t('accounts.gmAbout', 'Also gives items, money and levels, kicks and bans. Can log in to the dashboard.')],
+  [t('accounts.admin', 'Administrator (3)'), t('accounts.adminAbout', 'Everything: the rights of the accounts, stopping and restarting the server. Can log in to the dashboard. For you only.')],
+];
+const levelOptions = level => accountLevels().map(([name], value) => `<option value="${value}" ${value === level ? 'selected' : ''}>${esc(name)}</option>`).join('');
+// The answer is said in the form for 20 s: a message over the page would hide its buttons.
+function accountSay(text = '', ok = false) {
+  App.state.accountSaid = text ? { text, ok, until: Date.now() + 20000 } : null;
+  const rights = document.querySelector('.ga-rights');
+  if (rights) rights.outerHTML = accountRights();
+}
+function accountRights() {
+  const level = App.state.accountLevel || 0;
+  const said = App.state.accountSaid?.until > Date.now() ? App.state.accountSaid : null;
+  return `<label class="ga-rights"><select id="ga-level" data-account-new aria-label="${esc(t('accounts.rights', 'Rights'))}">${levelOptions(level)}</select><small class="muted">${esc(accountLevels()[level][1])}</small>${said ? `<small class="ga-said ${said.ok ? 'ok' : 'bad'}" role="status">${esc(said.text)}</small>` : ''}</label>`;
+}
+function accountsDialog(list) {
+  const rows = list.map(item => `<div class="account-row"><strong>${esc(item.name)}</strong><select data-account="${esc(item.name)}" data-now="${item.level}" aria-label="${esc(item.name)}">${levelOptions(item.level)}</select><button class="button primary small" data-action="account-apply" disabled>${esc(t('accounts.apply', 'Apply'))}</button></div>`).join('');
+  dialog.open(`${dialog.header(t('accounts.title', 'Rights of the accounts'), t('accounts.hint', 'On every realm of this server. A player already in the game must log in again.'))}<div class="dialog-content"><div class="account-list">${rows || `<p class="muted">${esc(t('accounts.none', 'No account yet: create one first.'))}</p>`}</div><ul class="muted small">${accountLevels().map(([name, about]) => `<li><strong>${esc(name)}</strong> : ${esc(about)}</li>`).join('')}</ul></div>`);
+}
+document.addEventListener('change', event => {
+  const select = event.target;
+  if (select.matches?.('[data-account-new]')) {
+    App.state.accountLevel = Number(select.value);
+    select.nextElementSibling.textContent = accountLevels()[App.state.accountLevel][1];
+  // Rights are only given by the button: the keyboard goes through every level of the list.
+  } else if (select.matches?.('[data-account]')) select.nextElementSibling.disabled = select.value === select.dataset.now;
+});
+
 document.addEventListener('submit', event => {
   const form = event.target;
   if (form.id !== 'game-account' && form.id !== 'home-account') return;
@@ -1022,14 +1072,31 @@ document.addEventListener('submit', event => {
   const [nameInput, passwordInput] = form.querySelectorAll('input');
   guard(async () => {
     const name = nameInput.value.trim();
-    const output = await App.api.createGameAccount(name, passwordInput.value, !!form.querySelector('#ga-gm, .ga-gm')?.checked);
-    passwordInput.value = '';
-    if (form.id === 'home-account') nameInput.value = '';
-    toast(output || t('server.accountCreated', 'Account {name} created.', { name: name.toUpperCase() }), 'success');
+    const password = passwordInput.value;
+    accountSay();
+    try { await App.api.createGameAccount(name, password, App.state.accountLevel || 0); }
+    catch (error) { accountSay(translateError(error.message)); return; }
+    const rights = accountLevels()[App.state.accountLevel || 0][0];
+    App.state.accountLevel = 0;
+    // The fields may have been drawn again meanwhile, or the next account may already be being typed.
+    const [nameNow, passwordNow] = document.querySelectorAll(`#${form.id} input`);
+    if (nameNow?.value.trim() === name) { passwordNow.value = ''; if (form.id === 'home-account') nameNow.value = ''; }
+    accountSay(t('accounts.changed', '{name}: {rights}.', { name: name.toUpperCase(), rights }), true);
   }, button);
 });
 
 Object.assign(App.actions, {
+  'account-apply': button => guard(async () => {
+    const select = button.previousElementSibling;
+    const name = select.dataset.account;
+    select.disabled = true;
+    try {
+      const list = await App.api.setAccountLevel(name, select.value);
+      select.dataset.now = select.value = list.find(item => item.name === name).level;
+      toast(t('accounts.changed', '{name}: {rights}.', { name, rights: accountLevels()[select.value][0] }), 'success');
+    } finally { select.disabled = false; }
+  }, button).then(() => { const select = button.previousElementSibling; button.disabled = select.value === select.dataset.now; }),
+  'accounts-open': button => guard(async () => accountsDialog(await App.api.gameAccounts()), button),
   // An existing account gets the password typed in the form (the console's account set password).
   'account-password': button => guard(async () => {
     const name = $('#ga-name').value.trim();
@@ -1068,6 +1135,37 @@ Object.assign(App.actions, {
     App.render();
     try { App.state.server = await App.api.stopService('all'); }
     finally { App.state.stoppingAll = false; App.render(); if (typeof loadRealms === 'function') loadRealms(); }
+  }, button),
+  'ports-scan': button => guard(async () => {
+    try { App.state.portScan = await App.api.portScan(); }
+    catch (error) { App.state.portScan = { ports: [], error: String(error?.message || error) }; }
+    App.refresh('server');
+  }, button),
+  'console-own': button => guard(async () => {
+    if (!await confirmDialog({
+      title: t('server.console.ownTitle', 'Give the console its own account?'),
+      body: esc(t('server.console.ownBody', 'The launcher creates the administrator account {name}, usable from this PC only, with a random password, and writes them in Settings\\repack.json. Your own accounts and LOCAL are not changed.', { name: 'SQUIDCONSOLE' })),
+      confirm: t('server.console.ownConfirm', 'Create it'),
+    })) return;
+    App.state.consoleAccount = await App.api.consoleOwn();
+    toast(t('server.console.done', 'The world console has its own account now.'), 'success');
+    App.refresh('server');
+  }, button),
+  'port-kill': button => guard(async () => {
+    const port = Number(button.dataset.port);
+    const row = (App.state.portScan?.ports || []).find(item => item.port === port);
+    const name = row?.file || t('server.ports.pid', 'process {pid}', { pid: button.dataset.pid });
+    if (!await confirmDialog({
+      title: t('server.ports.endTitle', 'End the program on port {port}?', { port }),
+      body: esc(t('server.ports.endBody', '{name} is closed at once: what it has not saved is lost.', { name })),
+      confirm: t('server.ports.end', 'End it'),
+      danger: true,
+    })) return;
+    await App.api.portKill(port, Number(button.dataset.pid));
+    toast(t('server.ports.ended', 'Port {port} is free again.', { port }), 'success');
+    App.state.portScan = await App.api.portScan().catch(error => ({ ports: [], error: String(error?.message || error) }));
+    App.state.server = await App.api.serverInfo().catch(() => App.state.server);
+    App.refresh('server');
   }, button),
   'service-log': button => guard(async () => {
     const text = await App.api.serviceLog(button.dataset.id);
@@ -1204,34 +1302,6 @@ Object.assign(App.actions, {
   'server-check': button => guard(() => checkServer(false), button),
   'server-repair': button => guard(async () => { const result = await checkServer(true, true); if (result.needsUpdate) await updateServer(true); else toast(t('play.nothingToRepair', 'Every file checked: nothing to repair.'), 'success'); }, button),
   'server-pause': () => App.api.pauseServer(),
-  // By lrrry 2026-11-16：端口占用检测 / 结束占用进程
-  'ports-scan': button => guard(async () => {
-    button.disabled = true;
-    try {
-      App.state.portScan = await App.api.portScan();
-    } catch (error) {
-      App.state.portScan = { root: '', ports: [], error: translateError(error.message) };
-    } finally {
-      button.disabled = false;
-      App.refresh('server');
-    }
-  }, button),
-  'port-kill': button => guard(async () => {
-    const port = Number(button.dataset.port);
-    const row = (App.state.portScan?.ports || []).find(item => item.port === port);
-    const name = row?.file ? String(row.file).replace(/^.*[\\/]/, '') : `PID ${row?.pid || '?'}`;
-    if (!await confirmDialog({
-      title: t('server.ports.killTitle', 'End the program on port {port}?', { port }),
-      body: esc(t('server.ports.killBody', '{name} is force-closed: whatever it has not saved is lost.', { name })),
-      confirm: t('server.ports.kill', 'End it'),
-      danger: true,
-    })) return;
-    const result = await App.api.portKill(port);
-    toast(t('server.ports.killed', 'Port {port} is free again ({name} ended).', { port, name }), 'success');
-    App.state.portScan = await App.api.portScan();
-    App.refresh('server');
-    return result;
-  }, button),
   'bots-check': button => guard(async () => { App.state.botsCheck = await App.api.checkBots(false); refreshUpdates(); if (!App.state.botsCheck.needsUpdate) toast(t('server.upToDate', 'Up to date'), 'success'); App.refresh('server'); }, button),
   'bots-install': button => guard(async () => {
     const b = App.state.server.bots;
@@ -1724,6 +1794,8 @@ async function saveConf(restart) {
   // a stopped server only saves them.
   const reloadable = changes.some(change => App.state.conf.settings.find(setting => setting.file === change.file && setting.key === change.key)?.when === 'reload');
   const running = realm ? realmList().some(item => item.key === realm && item.state === 'running') : worldRunning(App.state.server);
+  // The page shows the saved values at once: the console or the restart below may take a while.
+  await loadConf();
   if (!restart && reloadable && running && result.written.length) {
     await App.api.consoleRun('reload config', realm)
       .then(() => toast(t('conf.reloaded', 'Applied at once: the server read its settings again.'), 'success'))
@@ -1738,7 +1810,7 @@ async function saveConf(restart) {
     App.state.server = await App.api.startService('all');
     toast(t('conf.restarted', 'The server restarted with the new settings.'), 'success');
   }
-  await loadConf();
+  if (restart) await loadConf();
 }
 
 // Manastorm's client files: install them in the chosen game (zip of the signed feed), download the zip, or cancel.
